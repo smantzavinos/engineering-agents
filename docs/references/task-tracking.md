@@ -50,6 +50,11 @@ Every repo using this process should document the following hooks in `AGENTS.md`
 | Critical/blocking policy | What should an agent do when the item may affect current-plan correctness or safety? |
 | Tool/auth/fallback | What tool access is required, which operations mutate state, and what should agents do if the tool is unavailable? |
 
+Repos that run the [Delivery Pipeline](delivery-pipeline.md) also document
+that doc's [required repo hooks](delivery-pipeline.md#required-repo-hooks).
+Agents perform every tracker operation through the `backlog` skill, which
+reads the repo's mapping and holds the rules.
+
 Repos may implement these hooks with files, issue trackers, CLIs, project boards, labels, or any other durable system.
 
 ---
@@ -549,9 +554,9 @@ This repo uses GitHub Issues as canonical backlog items and the `<Project Name>`
 | Field | Purpose |
 |-------|---------|
 | `Status` | Workflow state: Inbox, Clarification needed, Ready, Up next, In progress, Awaiting approval, In review, Blocked, Done, Canceled, Icebox |
-| `Stage` | Optional; Design, Plan, Execute, PR (see [Delivery Pipeline](delivery-pipeline.md#item-fields)) |
+| `Stage` | Pipeline repos: `Design`, `Plan`, `Execute`, `Research`, `PR` (see [Delivery Pipeline](delivery-pipeline.md#item-fields)) |
 | `Autonomy` | Optional; `gated` (default) or `auto` (skips the plan gate) |
-| `Track` | Process depth: Fast path, Standard implementation, Analysis / spike, Docs / process |
+| `Track` | Process depth: `fast-path`, `standard-implementation`, `analysis-spike`, `docs-process` (use these exact values; routers match on them) |
 | `Priority` | P0–P3 |
 | `Area` | Optional; use only if useful for project views |
 
