@@ -238,7 +238,7 @@ Retired parallel and team-mode skills are archived under `docs/investigations/20
 
 ### Agent Definitions (`agents/`)
 
-Shared by T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`). The frontier pipeline uses the first six; the legacy sequential agents remain installed until Phase 2 cleanup (see [ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md)).
+Shared by T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`). The frontier pipeline uses the first six; `worker` and `vision` remain for ad-hoc and visual errands.
 
 | Agent | Model Tier | Role |
 |-------|-----------|------|
@@ -248,8 +248,7 @@ Shared by T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi
 | `helper` | Fast | Scouting, gate runs, model checks at close, digests, sweeps |
 | `researcher` | Execution | Web and external documentation research |
 | `oracle` | Frontier (highest) | Read-only second opinion |
-| `planner`, `plan-reviewer`, `code-reviewer` | Frontier | Legacy sequential roles (pending removal) |
-| `worker`, `worker-high`, `worker-low`, `ui-worker` | Execution | General implementation |
+| `worker` | Execution | General ad-hoc implementation outside the frontier pipeline |
 | `vision` | Visual | Screenshot, mockup, and visual analysis |
 
 Terminal Pi also installs `agents/preset.jsonc` defining three presets: **scope**, **run-plan**, and **run-epic**.

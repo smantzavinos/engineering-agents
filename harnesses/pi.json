@@ -10,47 +10,47 @@
   "roles": {
     "planner": {
       "kind": "agent",
-      "agent": "planner"
+      "agent": "plan-author"
     },
     "planReview": {
       "kind": "agent",
-      "agent": "plan-reviewer"
+      "agent": "reviewer"
     },
     "approachReview": {
       "kind": "agent",
-      "agent": "plan-reviewer"
+      "agent": "reviewer"
     },
     "epicReview": {
       "kind": "agent",
-      "agent": "plan-reviewer"
+      "agent": "reviewer"
     },
     "codeReview": {
       "kind": "agent",
-      "agent": "code-reviewer"
+      "agent": "reviewer"
     },
     "worklog": {
       "kind": "agent",
-      "agent": "worker"
+      "agent": "helper"
     },
     "executeTask": {
       "kind": "agent",
-      "agent": "worker"
+      "agent": "implementer"
     },
     "executeTaskHigh": {
       "kind": "agent",
-      "agent": "worker-high"
+      "agent": "implementer"
     },
     "executeTaskLow": {
       "kind": "agent",
-      "agent": "worker-low"
+      "agent": "helper"
     },
     "fix": {
       "kind": "agent",
-      "agent": "worker"
+      "agent": "implementer"
     },
     "research": {
       "kind": "agent",
-      "agent": "worker"
+      "agent": "helper"
     },
     "researchExternal": {
       "kind": "agent",
@@ -62,7 +62,7 @@
     }
   },
   "notes": {
-    "ui-implementation-target": "`ui-worker`",
+    "ui-implementation-target": "`implementer`",
     "discovery-design-handoff": "This looks ready for the Design phase. You can start a Design session to research the codebase and develop the approach.",
     "design-execute-standard": "The approach is ready. Create the plan with `/create-plan`, review it with `/review-plan`, and once you have approved it execute it task-by-task (`/execute-task` per task, sequential with opportunistic parallel dispatch).",
     "design-execute-epic": "The epic approach and decomposition are ready. Start execution at the child-plan level: `/create-plan` for a child plan, then `/execute-task` per task.",

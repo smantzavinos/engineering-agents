@@ -941,21 +941,16 @@ let
     (builtins.readDir "${self}/dist/skills/pi"));
 
   piAgents = [
-    "planner"
-    "plan-reviewer"
-    "code-reviewer"
-    "worker"
-    "worker-high"
-    "worker-low"
-    "ui-worker"
-    "researcher"
-    "vision"
-    "oracle"
-    # Frontier pipeline (pilot); oracle and researcher are shared.
+    # Frontier pipeline roles (shared by T3 Code and terminal Pi).
     "plan-author"
     "implementer"
     "reviewer"
     "helper"
+    "researcher"
+    "oracle"
+    # General ad-hoc & visual utilities.
+    "worker"
+    "vision"
   ];
 
 in

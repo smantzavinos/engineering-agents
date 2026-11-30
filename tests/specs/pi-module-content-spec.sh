@@ -116,9 +116,8 @@ done
 
 # Verify agent refs
 AGENT_REFS=(
-  "agents/planner.md" "agents/plan-reviewer.md" "agents/code-reviewer.md"
-  "agents/worker.md" "agents/worker-high.md" "agents/worker-low.md" "agents/ui-worker.md" "agents/researcher.md"
-  "agents/vision.md" "agents/oracle.md"
+  "agents/plan-author.md" "agents/implementer.md" "agents/reviewer.md" "agents/helper.md"
+  "agents/researcher.md" "agents/oracle.md" "agents/worker.md" "agents/vision.md"
 )
 for ref in "${AGENT_REFS[@]}"; do
   agent_name="$(basename "$ref" .md)"

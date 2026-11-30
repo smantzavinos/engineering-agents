@@ -94,11 +94,12 @@ Each `harnesses/<id>.json` declares:
 
 | Role | Pi | Hermes (`pi -p`) |
 |------|----|------------------|
-| `planner` | `planner` | `planner` |
-| `worklog`, `executeTask`, `fix` | `worker` | `worker` |
-| `research`, `researchExternal` | `worker` / `researcher` | `researcher` |
-| `planReview`, `approachReview`, `epicReview` | `plan-reviewer` | `plan-reviewer` / `approach-reviewer` / `epic-reviewer` |
-| `codeReview` | `code-reviewer` | `code-reviewer` |
+| `planner` | `plan-author` | `planner` |
+| `worklog`, `research` | `helper` | `worklog` / `researcher` |
+| `executeTask`, `executeTaskHigh`, `fix` | `implementer` | `worker` / `worker-high` |
+| `executeTaskLow` | `helper` | `worker-low` |
+| `researchExternal` | `researcher` | `researcher` |
+| `planReview`, `approachReview`, `epicReview`, `codeReview` | `reviewer` | `plan-reviewer` / `approach-reviewer` / `epic-reviewer` / `code-reviewer` |
 | `oracle` | `oracle` | `oracle` |
 
 No skill rendered for Pi uses a delegation macro today: the frontier-pipeline skills name their roles in prose and route through `delegate` (`role.mjs` + T3 `delegate_task` or terminal `subagent`), and the sequential pipeline is retired for Pi (ADR 0007). The Pi role map stays in `harnesses/pi.json` only for any future macro-based skill.

@@ -52,13 +52,19 @@ for mode in discovery design execute; do
   fi
 done
 
-# Verify agent definition files exist (agents are separate .md files)
-for agent in plan-author implementer reviewer helper researcher oracle \
-             planner plan-reviewer code-reviewer worker worker-high worker-low ui-worker vision; do
+# Verify active agent definition files exist and retired sequential Pi agents are absent
+for agent in plan-author implementer reviewer helper researcher oracle worker vision; do
   if [[ -f "$REPO_ROOT/agents/${agent}.md" ]]; then
     pass "Agent '${agent}' definition file exists"
   else
     fail "Agent '${agent}' definition file missing"
+  fi
+done
+for retired in planner plan-reviewer code-reviewer worker-high worker-low ui-worker; do
+  if [[ ! -e "$REPO_ROOT/agents/${retired}.md" ]]; then
+    pass "Retired agent '${retired}' is absent"
+  else
+    fail "Retired agent '${retired}' should not exist"
   fi
 done
 

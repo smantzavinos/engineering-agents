@@ -70,6 +70,6 @@
 - [x] **Phase 1.2:** Rewrite `README.md` as T3 Code + Pi front door
 - [x] **Phase 1.3:** Apply consistency polish (`docs/orchestration.md`, `plans/README.md`, `docs/plan-directory-structure.md`, `docs/references/agent-roles.md`, `docs/extension-spec.md`, `docs/repo-setup.md`, `pr-review-hooks.md`, `templates/default/flake.nix`)
 - [x] **Phase 1 Gate:** Pass `render-skills --check`, `run-tests.sh fast`, `flake-eval-spec.sh`, `pi-dev.sh --verify`
-- [ ] **Phase 2.1:** Align delegation docs & `role.mjs` config guidance around T3 Code + audit terminal-only vs T3 Pi config
-- [ ] **Phase 2.2:** Remove legacy Pi agents (`planner`, `plan-reviewer`, `code-reviewer`, plus confirmed unused workers) & clean `.pi/settings.json`
-- [ ] **Phase 2 Gate:** Pass `render-skills --check`, `run-tests.sh fast`, `pi-dev.sh --verify`, `run-tests.sh all`
+- [x] **Phase 2.1:** Align delegation docs & `role.mjs` config guidance around T3 Code + audit terminal-only vs T3 Pi config
+- [x] **Phase 2.2:** Remove legacy Pi agents (`planner`, `plan-reviewer`, `code-reviewer`, `worker-high`, `worker-low`, `ui-worker`); note `.pi/settings.json` is gitignored/local-only
+- [x] **Phase 2 Gate:** Pass `render-skills --check`, `run-tests.sh fast`, `pi-dev.sh --verify`, `run-tests.sh all`

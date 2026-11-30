@@ -420,13 +420,19 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module still links agent-kit ast-grep or does not remove stale links"
   fi
 
-  # Verify agents are linked
-  for agent in planner plan-reviewer code-reviewer worker worker-high worker-low ui-worker researcher vision oracle \
-               plan-author implementer reviewer helper; do
+  # Verify active agents are linked and retired sequential Pi agents are absent
+  for agent in plan-author implementer reviewer helper researcher oracle worker vision; do
     if [[ -f "$PI_FILES/.pi/agent/agents/$agent.md" ]]; then
       pass "Pi module links agent: $agent"
     else
       fail "Pi module missing agent: $agent"
+    fi
+  done
+  for retired in planner plan-reviewer code-reviewer worker-high worker-low ui-worker; do
+    if [[ -e "$PI_FILES/.pi/agent/agents/$retired.md" ]]; then
+      fail "Pi module must not link retired agent: $retired"
+    else
+      pass "Pi module omits retired agent: $retired"
     fi
   done
 
@@ -495,10 +501,8 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
   agent_model_expect "$PI_FILES" helper zai-coding-plan/glm-5.3-flash low
   agent_model_expect "$PI_FILES" oracle openai-codex/gpt-5.6-sol xhigh
   agent_model_expect "$PI_FILES" researcher zai-coding-plan/glm-5.3-flash low
-  agent_model_expect "$PI_FILES" planner openai-codex/gpt-5.6-sol high
+  agent_model_expect "$PI_FILES" worker openai-codex/gpt-5.6-sol medium
   agent_model_expect "$PI_FILES" vision openai-codex/gpt-5.6-sol medium
-  agent_model_expect "$PI_FILES" code-reviewer zai-coding-plan/glm-5.3 high
-  agent_model_expect "$PI_FILES" worker-low zai-coding-plan/glm-5.3-flash low
   if grep -v '^[[:space:]]*//' "$PI_FILES/.pi/agent/preset.jsonc" \
      | jq -e '.presets | length == 3 and all(.[]; .provider == "openai-codex" and .model == "gpt-5.6-sol")' >/dev/null; then
     pass "presets take the plan-author model of the direct set"

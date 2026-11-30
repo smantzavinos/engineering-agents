@@ -8,10 +8,12 @@ model or launcher for a missing role model; stop and report the model and set.
 
 1. From the project root, run `node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/delegate/role.mjs" <role>`.
    Use its `model`, `thinking`, `skills` and `skillPaths`: repo
-   `.pi/settings.json` override, then the user's override, then the installed
-   `agents/<role>.md` frontmatter, field by field. The resolver does not read
-   `agentOverridesByProvider`, `subagents.defaultModel`, `subagents.defaultProvider`,
-   or project `.pi/agents/<role>.md` files.
+   `.pi/settings.json` override (`subagents.agentOverrides.<role>` — the shared
+   per-repo override key used by both T3 and terminal Pi, even though
+   `pi-subagents` itself is not loaded under T3), then the user's override, then
+   the installed `agents/<role>.md` frontmatter, field by field. The resolver
+   does not read `agentOverridesByProvider`, `subagents.defaultModel`,
+   `subagents.defaultProvider`, or project `.pi/agents/<role>.md` files.
 2. Discover the local catalog with `orchestrator_capabilities` before the first
    launch. Use the Pi instance offering the resolved model. Launch with
    `delegate_task`, for example:

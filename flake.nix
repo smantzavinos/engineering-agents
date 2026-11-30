@@ -219,8 +219,11 @@
                    extensions/startup-staleness-warning/index.ts; do
             test -e "$cfgd/agent/$f" || { echo "MISSING: agent/$f"; exit 1; }
           done
-          for a in plan-author implementer reviewer helper planner plan-reviewer code-reviewer worker worker-high worker-low ui-worker researcher vision oracle; do
+          for a in plan-author implementer reviewer helper researcher oracle worker vision; do
             test -f "$cfgd/agent/agents/$a.md" || { echo "MISSING: agents/$a.md"; exit 1; }
+          done
+          for retired in planner plan-reviewer code-reviewer worker-high worker-low ui-worker; do
+            test ! -e "$cfgd/agent/agents/$retired.md" || { echo "FAIL: retired agent still installed: $retired"; exit 1; }
           done
           for s in $(ls ${self}/dist/skills/pi); do
             test -d "$cfgd/agent/skills/$s" || { echo "MISSING: skills/$s"; exit 1; }
@@ -282,14 +285,14 @@
           if grep -l '^fallbackModels:' "$cfgd"/agent/agents/*.md; then
             echo "FAIL: agent frontmatter declares unsupported fallbackModels"; exit 1
           fi
-          grep -Fqx 'model: zai-coding-plan/glm-5.3' "$cfgd/agent/agents/code-reviewer.md" \
-            || { echo "FAIL: unspecified fields must use the model set (code-reviewer)"; exit 1; }
+          grep -Fqx 'model: zai-coding-plan/glm-5.3' "$cfgd/agent/agents/reviewer.md" \
+            || { echo "FAIL: unspecified fields must use the model set (reviewer)"; exit 1; }
           grep -Fqx 'thinking: low' "$cfgd/agent/agents/oracle.md" \
             || { echo "FAIL: oracle thinking patch missing"; exit 1; }
           grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/oracle.md" \
             || { echo "FAIL: a thinking-only override must keep the selected model"; exit 1; }
-          grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/planner.md" \
-            || { echo "FAIL: legacy planner must use the plan-author model"; exit 1; }
+          grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/plan-author.md" \
+            || { echo "FAIL: plan-author must use the selected model"; exit 1; }
           # Settings passthrough.
           ${pkgs.jq}/bin/jq -e '.subagents.disableBuiltins == true and .subagents.defaultModel == "zai-coding-plan/glm-5" and .subagents.agentOverrides.researcher.model == "zai-coding-plan/glm-5-turbo"' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: subagent settings passthrough"; exit 1; }

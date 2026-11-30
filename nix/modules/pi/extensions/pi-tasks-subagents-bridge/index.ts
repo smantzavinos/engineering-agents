@@ -32,7 +32,7 @@ const V1 = {
 export const AGENT_TYPE_ALIASES: Record<string, string> = {
   "general-purpose": "worker",
   explore: "researcher",
-  plan: "planner",
+  plan: "plan-author",
 };
 
 export function resolveAgentType(type: string): string {

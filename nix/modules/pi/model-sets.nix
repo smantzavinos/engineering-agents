@@ -49,13 +49,7 @@ in
     "zai-coding-plan/glm-5.4"
   ];
   agentOverrides = (removeAttrs selected [ "default" ]) // {
-    planner = plan-author;
-    plan-reviewer = reviewer;
-    code-reviewer = reviewer;
     worker = implementer;
-    worker-high = implementer;
-    ui-worker = implementer;
-    worker-low = helper;
     vision = plan-author // { thinking = "medium"; };
   };
 }

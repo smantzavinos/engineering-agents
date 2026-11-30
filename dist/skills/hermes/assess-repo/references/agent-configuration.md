@@ -12,11 +12,17 @@ Default agent definitions use general-purpose models. Repos benefit from overrid
 
 ## How It Works
 
-Agent overrides live in `.pi/settings.json` at the project root under `subagents.agentOverrides`. They modify specific fields of your user-level agents **without copying the full agent file**. This means:
+Agent overrides live in `.pi/settings.json` at the project root under `subagents.agentOverrides`. **Both T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`) read this key** — even though `pi-subagents` itself is not loaded under T3 (`t3-profile.args`). Overrides modify specific fields of your user-level agents **without copying the full agent file**. This means:
 
 - Agent system prompts, skills, and tools stay centralized in `~/.pi/agent/agents/`
 - Updates to agent definitions automatically apply to all repos
 - Repos only override what's different (typically just `model` and `thinking`)
+
+Verify what T3 Code will pass to `delegate_task` for any role from the repo root:
+
+```bash
+node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/delegate/role.mjs" implementer
+```
 
 ## Configuration
 
@@ -39,38 +45,39 @@ For example, this repository-local override assumes `copilot`:
 
 ### Supported override fields
 
-| Field | What it does |
-|-------|-------------|
-| `model` | Override the model for this agent |
-| `thinking` | Override thinking level |
-| `skills` | Override injected skills |
-| `tools` | Override tool allowlist |
-| `systemPrompt` | Replace the system prompt entirely (avoid — use only if necessary) |
-| `systemPromptMode` | `replace` or `append` |
-| `inheritProjectContext` | Whether agent sees AGENTS.md/CLAUDE.md |
-| `inheritSkills` | Whether agent sees the skills catalog |
-| `disabled` | Set `true` to hide an agent from this project |
+| Field | Launcher support | What it does |
+|-------|------------------|--------------|
+| `model` | T3 + terminal | Override the `provider/model` for this role |
+| `thinking` | T3 + terminal | Override thinking level (`low`, `medium`, `high`, `xhigh`) |
+| `skills` | T3 + terminal | Override injected skills |
+| `skillPath` | T3 + terminal | Explicit extra skill path(s) |
+| `disabled` | T3 + terminal | Set `true` to disable a role for this project |
+| `tools` | terminal only | Override tool allowlist in `pi-subagents` |
+| `systemPrompt` | terminal only | Replace the system prompt entirely (avoid — use only if necessary) |
+| `systemPromptMode` | terminal only | `replace` or `append` |
+| `inheritProjectContext` | terminal only | Whether agent sees AGENTS.md/CLAUDE.md |
+| `inheritSkills` | terminal only | Whether agent sees the skills catalog |
 
 ### Priority
 
-Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settings.json` or `$PI_CODING_AGENT_DIR/settings.json`) field by field, then the installed role's frontmatter applies. See `delegate` → Launching a role for the fields forwarded to T3.
+Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settings.json` or `$PI_CODING_AGENT_DIR/settings.json`) field by field, then the installed role's frontmatter applies. See `delegate` → Launching a role for the exact T3 `delegate_task` launch procedure.
 
 `fallbackModels` is unsupported: an agent file or override that sets it fails to load. Configure one model per agent.
 
-## Standard Agent Set
+## Standard Agent Set (Frontier Pipeline — Pi + T3 Code)
 
 | Agent | Role | Default Model Tier | Override when... |
-|-------|------|-------------------|-----------------|
-| `planner` | Create detailed implementation plans | Frontier (reasoning) | Different frontier model preferred |
-| `plan-reviewer` | Review plans + approaches | Frontier (reasoning) | Different review model preferred |
-| `code-reviewer` | Review code diffs against plan | Frontier (code) | Code-specialized model preferred |
-| `worker-high` | High-tier task implementation (Implementer, high) | Execution (high) | Set to the repo's high-tier model |
-| `worker-low` | Low-tier task implementation (Implementer, low) | Execution (low) | Set to the repo's low-tier (cheaper) model |
-| `worker` | Worklog, codebase research, general fixes | Execution | Language-specialized or cheaper model needed |
-| `ui-worker` | Frontend/UI implementation | Execution (UI) | Different UI-strong model needed |
-| `researcher` | Web/docs research | Execution | Rarely needs override |
-| `vision` | Visual analysis | Visual | Rarely needs override |
-| `oracle` | Second opinion / architecture | Frontier (highest) | Maximum quality reasoning needed |
+|-------|------|-------------------|------------------|
+| `plan-author` | Write and revise `plan.md` and `model.c4ish.json` | Frontier | Different planning/architecture model preferred |
+| `implementer` | Build a full approved plan, tag code, pass gates and model checks | Frontier | Repo needs higher thinking or a stack-specific coding model |
+| `reviewer` | Fresh-context review of epic, plan + model, or code diff | Frontier | Different review model preferred |
+| `helper` | Fast scouts, T1/full gate runs, model checks at close, sweeps | Fast | Faster/cheaper model needed for heavy sweeps |
+| `researcher` | Web and external documentation research | Fast / Execution | Rarely needs override |
+| `oracle` | Read-only second opinion and tie-breaking escalations | Frontier (highest) | Maximum reasoning depth needed |
+| `worker` | General ad-hoc implementation / `pi-tasks` fallback | Execution | Ad-hoc terminal or general edits |
+| `vision` | Screenshot, mockup, and visual analysis | Visual | Different multimodal model needed |
+
+> **Hermes sequential repos:** Hermes runs the sequential pipeline (`docs/process.md`) with `pi -p --model <model-for-ROLE>` against the sequential roles (`planner`, `plan-reviewer`, `code-reviewer`, `worker-high`, `worker-low`, `ui-worker`, `worker`, `researcher`, `oracle`). See `docs/references/agent-roles.md`.
 
 ## Common Configurations
 
@@ -96,13 +103,12 @@ Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settin
 
 ## Disabling Agents Per-Repo
 
-If a repo doesn't need certain agents (e.g., no frontend = no `ui-worker`):
+If a repo doesn't need certain agents (e.g., no visual analysis = no `vision`):
 
 ```json
 {
   "subagents": {
     "agentOverrides": {
-      "ui-worker": { "disabled": true },
       "vision": { "disabled": true }
     }
   }

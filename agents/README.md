@@ -11,22 +11,21 @@ Placed at `~/.pi/agent/preset.jsonc` (handled by Nix). A preset sets the session
 - **run-plan** — build one approved plan unattended
 - **run-epic** — run an approved epic of several plans
 
-### Roles (terminal and T3)
+### Roles (T3 Code and terminal Pi)
 
 Nix installs the role definitions at `~/.pi/agent/agents/`. The selected
 `engineering-agents.pi.modelSet` supplies every role's model and thinking level
 and the presets' model. Checked-in frontmatter describes the `direct` set with
 z.ai enabled. `direct` without z.ai uses Codex for the GLM roles, and `copilot`
-uses Copilot for every role. Both launchers use these definitions; see
-[Launching a role](../skills/delegate/references/launching-a-role.md).
+uses Copilot for every role. T3 Code resolves roles via `skills/delegate/role.mjs`
+and launches them with `delegate_task`; terminal Pi loads them via `pi-subagents`.
+See [Launching a role](../skills/delegate/references/launching-a-role.md).
 
 ## Agent Set
 
-### Frontier pipeline
+### Frontier pipeline (primary)
 
-Used by the `scope`, `run-plan` and `run-epic` presets and skills.
-
-
+Used by `scope`, `run-plan`, and `run-epic` in T3 Code and terminal Pi.
 
 | Agent | Model Tier | Role |
 |-------|-----------|------|
@@ -37,41 +36,38 @@ Used by the `scope`, `run-plan` and `run-epic` presets and skills.
 | `researcher` | Execution | Web/external documentation research |
 | `oracle` | Frontier (highest) | Read-only second opinion |
 
-### Older agents, still installed
-
-From the sequential pipeline, which Pi no longer runs. No installed Pi skill starts `planner`, `plan-reviewer` or `code-reviewer`; they stay until consumers stop naming them in `agentOverrides` (ADR 0007, "Not done").
+### General & visual utilities
 
 | Agent | Model Tier | Role |
 |-------|-----------|------|
-| `planner` | Frontier (reasoning) | Create detailed plans from brief + approach |
-| `plan-reviewer` | Frontier (reasoning) | Review approaches, epic decompositions, and plans |
-| `code-reviewer` | Frontier (code) | Review code diffs against plan requirements |
-| `worker-high`, `worker-low`, `worker` | Execution | Task implementation, general fixes |
-| `ui-worker` | Execution (UI) | Frontend/UI implementation |
-| `vision` | Visual | Screenshot/mockup/visual analysis |
+| `worker` | Execution | General ad-hoc implementation outside the frontier pipeline (and `pi-tasks` bridge default) |
+| `vision` | Visual | Screenshot, mockup, and visual analysis |
+
+> Legacy sequential-pipeline Pi agents (`planner`, `plan-reviewer`, `code-reviewer`, `worker-high`, `worker-low`, `ui-worker`) have been removed (completing ADR 0007's transition).
 
 ## Files
 
-- `preset.jsonc` — the `scope`, `run-plan` and `run-epic` modes
+- `preset.jsonc` — terminal-only `scope`, `run-plan`, and `run-epic` presets
 - `<name>.md` — one file per agent above
 
 ## Usage
 
+**In T3 Code (primary):** start directly with skills — no presets required:
+
+```text
+/skill:scope
+/skill:run-plan
+/skill:run-epic
 ```
+
+**In terminal Pi:** switch modes with `/preset`:
+
+```text
 /preset scope
-```
-Then: "Scope the work in PROTOTYPE.md on branch prototype/my-feature." Ends with the plan approved and recorded.
-
-```
 /preset run-plan
-```
-Then: "Run the plan at plans/2026_05_01_my_feature/."
-
-```
 /preset run-epic
 ```
-Then: "Run the epic at plans/2026_05_01_my_epic/."
 
 ## Per-Repo Model Overrides
 
-Repos should override models or thinking levels in `.pi/settings.json` using `subagents.agentOverrides` rather than copying agent files into `.pi/agents/`. That keeps the canonical checked-in agent prompts centralized while still allowing repo-local tuning. See the orchestration doc's "Per-Repository Model Configuration" section for details.
+Repos should override role models or thinking levels in `.pi/settings.json` using `subagents.agentOverrides` rather than copying agent files into `.pi/agents/`. Both T3 Code (`skills/delegate/role.mjs`) and terminal Pi (`pi-subagents`) read this key — even though `pi-subagents` itself is not loaded in T3. That keeps the canonical checked-in agent prompts centralized while allowing repo-local tuning. See `skills/assess-repo/references/agent-configuration.md` for details.
