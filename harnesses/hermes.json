@@ -4,8 +4,7 @@
   "skillPathPrefix": "<skills-dir>/",
   "delegationStyle": "hermes-pi",
   "hiddenSkills": [
-    "configure-pi",
-    "configure-opencode"
+    "configure-pi"
   ],
   "roles": {
     "planner": {

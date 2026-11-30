@@ -3,8 +3,8 @@
 Read this file before editing modules, generated-package helpers, or checked-in policy data under `nix/`.
 
 ## Module Boundaries
-- Keep `nix/modules/pi/` focused on Pi installation, managed-package wiring, settings, and repo-shipped agent/skill assets.
-- Keep `nix/modules/opencode/` focused on OpenCode configuration and plugin wiring.
+- Keep `nix/modules/pi/` focused on Pi installation, managed-package wiring, settings, T3/terminal profiles, and repo-shipped agent/skill assets.
+- Keep `nix/modules/claude-code/` focused on Claude Code installation and configuration.
 - Do not move repo-process policy into Nix unless it materially affects generated configuration or installation behavior.
 
 ## Managed Package Sources (build-time materialization)
@@ -32,6 +32,6 @@ Read this file before editing modules, generated-package helpers, or checked-in 
 - When introducing a new generated package behavior, document it in the touched tests or helper comments.
 
 ## Anti-Patterns
-- Do not mix Pi and OpenCode concerns in one module when the split already exists.
+- Do not mix Pi and Claude Code concerns in one module when the split already exists.
 - Do not change generated package layout silently without matching regression coverage.
 - Do not hand-edit derived outputs when the source declaration or helper should be fixed instead.

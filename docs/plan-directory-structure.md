@@ -29,7 +29,28 @@ Common patterns:
 
 ---
 
-## Simple Plan Directory
+## Frontier Pipeline Plan Directory (Pi + T3 Code)
+
+Pi runs the [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)). One plan directory holds one unit of work:
+
+```text
+plans/2026_05_01_add_user_notifications/
+├── PROTOTYPE.md            # Optional: throwaway prototype handoff
+├── plan.md                 # Short (~120 lines): why, scenarios, contracts, gates, approval lines
+├── model.c4ish.json        # Diagram model built from the project's pattern catalog
+├── review.md               # Review ledger, implementer evidence, recorded deviations
+└── state.json              # Orchestrator memory (approvals, passes, launches, stops)
+```
+
+For rare multi-plan initiatives (`run-epic`), an `epic.md` sits at the epic root with one child plan directory per distinct workstream (each with its own `plan.md`, `model.c4ish.json`, and `review.md`). Diagrams and HTML tour pages are generated from `model.c4ish.json` and never committed.
+
+---
+
+## Sequential Pipeline Plan Directories (Hermes)
+
+The layouts below apply to the sequential pipeline ([process.md](process.md), run by Hermes).
+
+### Simple Plan Directory
 
 ```
 plans/2026_05_01_fix_typo_in_readme/
@@ -67,8 +88,9 @@ plans/2026_05_01_add_user_notifications/
 │   └── dependencies.md
 ├── approach.md
 ├── approach_review.md
-├── sequential: plan.md + plan_review.md + worklog.md
-│   or team: team_plan.md + team_plan_review.md + team-worklog.md
+├── plan.md
+├── plan_review.md
+├── worklog.md
 ├── code_review.md
 └── state.json
 ```

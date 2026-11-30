@@ -90,7 +90,12 @@ function loadHarnesses() {
   const harnesses = [];
   for (const file of fs.readdirSync(HARNESS_DIR).sort()) {
     if (!file.endsWith('.json')) continue;
-    const profile = JSON.parse(fs.readFileSync(path.join(HARNESS_DIR, file), 'utf8'));
+    let profile;
+    try {
+      profile = JSON.parse(fs.readFileSync(path.join(HARNESS_DIR, file), 'utf8'));
+    } catch (error) {
+      fail(`cannot parse harness profile ${file}: ${error.message}`);
+    }
     if (!profile.id) fail(`harness profile ${file} is missing "id"`);
     if (profile.hiddenSkills !== undefined && !Array.isArray(profile.hiddenSkills)) {
       fail(`harness profile ${file} has a non-array "hiddenSkills"`);
@@ -174,24 +179,6 @@ function renderDelegate(harness, skillName, role, skill, prompt) {
       goal += ` Load and follow your skill '${skill}' (via skill_view) as the process for this task.`;
     }
     return `delegate_task(tasks=[{goal: ${jsString(goal)}}])`;
-  }
-  if (harness.delegationStyle === 'opencode-task') {
-    if (def.kind === 'category') {
-      const loadSkills = skill ? `[${jsString(skill)}]` : '[]';
-      return `task(category=${jsString(def.category)}, load_skills=${loadSkills}, prompt=${jsString(prompt)})`;
-    }
-    if (def.kind === 'subagent_type') {
-      const loadSkills = skill ? `[${jsString(skill)}]` : '[]';
-      return `task(subagent_type=${jsString(def.subagent_type)}, load_skills=${loadSkills}, prompt=${jsString(prompt)})`;
-    }
-    if (def.kind === 'agent') {
-      let message = prompt;
-      if (skill) {
-        message += ` Read your skill file at ${harness.skillPathPrefix}${skill}/SKILL.md and follow its process.`;
-      }
-      return ['task({', `  agent: ${jsString(def.agent)},`, `  message: ${jsString(message)}`, '})'].join('\n');
-    }
-    fail(`skill "${skillName}": harness "${harness.id}" role "${role}" has unknown kind "${def.kind}"`);
   }
   fail(`harness "${harness.id}" has unknown delegationStyle "${harness.delegationStyle}"`);
   return '';

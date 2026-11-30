@@ -26,6 +26,8 @@ Every repository must have a root-level `AGENTS.md` that serves as the entry poi
 | Test Infrastructure | Links to test architecture and commands | ✅ |
 | Task Tracking | Backlog store, ID format, capture policy, lifecycle operations, source backlink format, and `Up next` lookup | ✅ for standard/epic autonomous execution; recommended for simple changes |
 | Requirements | Requirements posture, store, ID format, traceability policy, test citation format, and approval boundary | ✅ if repo maintains requirements; otherwise document that it does not |
+| Pattern Catalog | Path file, catalog docs, and `c4ish` profile (`docs/references/pattern-catalog.md`) | ✅ for Pi frontier pipeline (`map-patterns`) |
+| PR Review Hooks | `pr-review-hooks.md` integration manifest (`docs/references/pr-review.md`) | ✅ if using automated PR review / sweep |
 | Per-Directory Rules | Index of subdirectory AGENTS.md files | ✅ |
 | Issues and Learnings | Link to issues/learnings log | Recommended |
 
@@ -60,6 +62,18 @@ repo/
 ---
 
 ## Required Documentation
+
+### Pattern Catalog (Pi Frontier Pipeline)
+
+Repositories using the Pi frontier pipeline (`scope`, `run-plan`, `run-epic`) must maintain a pattern catalog and route to its path file from root `AGENTS.md`:
+
+- **Contract:** [Pattern Catalog Contract](./references/pattern-catalog.md)
+- **Bootstrap:** Run `/skill:map-patterns` to reverse-engineer existing codebase patterns, golden examples, `c4ish` profile, and path file.
+- **Enforcement:** `scope` stops when root `AGENTS.md` does not name a pattern-catalog path file; `tools/model-check.mjs` checks `@pattern` tags and approved-vs-shipped models against it.
+
+### PR Review Integration (`pr-review-hooks.md`)
+
+Repositories participating in the PR review workflow or automated sweep should keep a root `pr-review-hooks.md` mapping repo-specific review inputs, rules, verification commands, and tracking settings onto the canonical contract in [PR Review](./references/pr-review.md).
 
 ### Architecture
 

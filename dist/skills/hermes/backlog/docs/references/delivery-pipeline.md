@@ -30,9 +30,8 @@ rendered for Pi). Hermes sessions install the rendered Hermes tree
 (`dist/skills/hermes/`), which includes the full sequential track (`discover-and-design`,
 `execution-orchestrator`, `work-item`, `babysit-pr`, `software-development`).
 Pi runs the frontier pipeline ([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md))
-and omits the sequential work skills, while OpenCode omits Hermes-only
-`discover-and-design` and `babysit-pr` (`[pi, hermes]`), so unattended
-standard-track `work-item` runs currently belong to Hermes.
+and omits the sequential work skills, so unattended standard-track `work-item`
+runs currently belong to Hermes (OpenCode was retired by [ADR 0011](../adr/0011-retire-opencode.md)).
 
 Scheduled jobs follow the PR automation pattern (`docs/hermes/pr-automation.md`):
 the tick is a deterministic script with no LLM call, reads tracker state,

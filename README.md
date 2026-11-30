@@ -1,22 +1,27 @@
 # Engineering Agents
 
-A structured process for using AI coding agents to design and implement software features, bug fixes, and large initiatives with minimal human interaction. Includes everything you need: process documentation, skills, agent definitions, and a Nix Flake for installing [Pi](https://github.com/badlogic/pi-mono) and [OpenCode](https://github.com/sst/opencode).
+A structured process for using AI coding agents to design and implement software features, bug fixes, and large initiatives with minimal human interaction. Includes process documentation, rendered skills, agent role definitions, board automation scripts, and a Nix Flake for installing and configuring [Pi](https://github.com/badlogic/pi-mono) — designed primarily for **T3 Code + Pi** (with terminal Pi supported too).
 
-## Philosophy
+> **Harness status:** **Pi** (in T3 Code or terminal) runs the [Frontier Pipeline](docs/frontier-pipeline.md) ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md)). **Hermes** still runs the [sequential pipeline](docs/process.md) for unattended board `work-item` sessions until Pi gets a `work-item` bridge. **OpenCode** is retired ([ADR 0011](docs/adr/0011-retire-opencode.md)).
 
-Three components work together to produce effective autonomous AI development:
+## How It Works
 
-1. **Repository setup** — The right information in the right places, discoverable at the right time
-2. **Skills** — Reusable process definitions that tell agents what to do at each stage
-3. **Agent modes** — which process an agent runs depends on the harness ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md)):
-   - **Pi** runs the [frontier pipeline](docs/frontier-pipeline.md): a throwaway prototype, a scope agreed with the human, one plan whose design is a model built from the project's pattern catalog, approval from a tour of that model, and an unattended build checked against it.
-   - **OpenCode and Hermes** run the sequential pipeline: Discovery (clarify intent), Design (research and approach), Execution (plan, worklog, task-by-task build, review). [Process](docs/process.md) describes it.
+Three components work together to produce reliable autonomous delivery:
 
-The key insight: you don't need a complex extension or state machine to orchestrate multi-step development workflows. Capable LLMs in the right mode can drive each phase of the process.
+1. **Repository setup** — `AGENTS.md` routing, canonical docs, and a project [pattern catalog](docs/references/pattern-catalog.md) so agents discover local conventions at the right time.
+2. **Skills** — Reusable process definitions rendered from canonical templates in `skills/` into `dist/skills/<harness>/` ([Skill Rendering](docs/skill-rendering.md)).
+3. **Role delegation** — On **T3 Code + Pi**, orchestrator sessions (`scope`, `run-plan`, `run-epic`) resolve each role's model, thinking level, and skills through `skills/delegate/role.mjs` (reading installed `agents/*.md` + per-repo `.pi/settings.json` overrides) and delegate work via T3's `delegate_task` tool. Terminal Pi shares the same role definitions and falls back to `pi-subagents`.
 
-## Quick Start
+```text
+prototype ─► scope (with human) ──────────► run-plan (unattended) ──────────► pull-request
+PROTOTYPE.md   plan.md + model + tour         implement + @pattern tags         PR review &
+               ─► fresh review ─► approve     ─► model checks + code review     as-built tour
+                                              ─► full gates ─► final checks
+```
 
-### 1. Add to your Nix Flake
+## Quick Start (T3 Code + Pi)
+
+### 1. Add the flake input
 
 ```nix
 # flake.nix
@@ -25,34 +30,59 @@ inputs = {
 };
 ```
 
-### 2. Import the Home Manager modules
+### 2. Enable the Home Manager module
 
 ```nix
 # In your home-manager config:
 imports = [
-  engineering-agents.homeManagerModules.default
+  engineering-agents.homeManagerModules.pi
+  # Or use engineering-agents.homeManagerModules.default for Pi + Claude Code
 ];
 
-engineering-agents.pi.enable = true;
-engineering-agents.opencode.enable = true;
+engineering-agents.pi = {
+  enable = true;
+  modelSet = "direct"; # default: OpenAI Codex + optional z.ai GLM (or "copilot")
+};
 ```
 
-### 3. Apply
+### 3. Apply and authenticate
 
 ```bash
 home-manager switch --flake .#<hostname>
-```
 
-### 4. Authenticate
-
-```bash
-# Pi: run /login inside pi once per machine
+# Authenticate Pi once per machine:
 pi
 /login
-
-# OpenCode: run auth login once per machine
-opencode auth login
 ```
+
+### 4. Run the Frontier Pipeline in T3 Code
+
+When T3 Code launches Pi (`--mode rpc` with `T3_PI_MCP_EXTENSION_PATH`), the installed `pi` wrapper automatically selects `t3-profile.args`:
+
+- **Loaded in T3 Code:** `pi-guardrails`, `pi-lens`, `pi-checkpoint`, `pi-tasks`, web tools (`pi-web-access`, `pi-mcp-adapter` when `zai.enable = true`), role definitions (`agents/`), and all rendered Pi skills.
+- **Excluded in T3 Code (terminal-only):** footer extensions (`powerline`/`zentui`), `pi-preset`, `pi-subagents`, and terminal notification extensions. T3 handles delegation natively via `delegate_task` using the same installed role models and `.pi/settings.json` overrides ([ADR 0009](docs/adr/0009-delegation-through-t3.md)).
+
+Start workflows in T3 Code with `/skill:<name>`:
+
+```text
+# Once per repository: map its pattern catalog and verify setup
+/skill:map-patterns
+/skill:assess-repo
+
+# Build a quick throwaway prototype with the human (optional)
+/skill:prototype
+
+# Agree scope, produce plan.md + diagram model, review, and approve from the tour
+/skill:scope
+
+# Build the approved plan unattended (stops only if re-approval is needed)
+/skill:run-plan
+
+# Rare multi-plan initiatives (lanes, checkpoints, integration)
+/skill:run-epic
+```
+
+In **terminal Pi**, you can also switch modes with `/preset scope`, `/preset run-plan`, or `/preset run-epic`. In both T3 Code and terminal Pi, `pi-checkpoint` provides `/self-compact-thresholds`, `/self-compact-thresholds-increase`, and `/self-compact-thresholds-decrease` to inspect or tune self-compaction thresholds for the active session.
 
 ### 5. Inspect managed package freshness
 
@@ -80,27 +110,69 @@ Use the repo-local development sandbox to test uncommitted Pi module, package, s
 
 The sandbox uses `.pi-dev/home` as `HOME` and never modifies `~/.pi`. `--copy-auth` copies `~/.pi/agent/auth.json`; it does not symlink or modify the source credential file. `.pi-dev/` is ignored by Git.
 
+## Nix Configuration Options (`engineering-agents.pi`)
+
+### Shared options (T3 Code and terminal Pi)
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `enable` | `false` | Enable Pi with all engineering-agents skills, role agents, and T3/terminal profiles |
+| `modelSet` | `"direct"` | `"direct"` uses OpenAI Codex and optional GLM via z.ai; `"copilot"` uses GitHub Copilot only |
+| `zai.enable` | `true` | Install z.ai model definitions and `pi-mcp-adapter`; use Codex in GLM role slots when `false` |
+| `defaultProvider` | Set-selected | `openai-codex` in `direct`, `github-copilot` in `copilot` |
+| `defaultModel` | Set-selected | `gpt-5.6-sol` in `direct`, `claude-sonnet-5.5` in `copilot` |
+| `defaultThinkingLevel` | `"medium"` | Default thinking level |
+| `enabledModels` | Set-selected | Models exposed for cycling |
+| `extraModels` | `{ }` | Extra Pi `models.json` entries grouped by provider ID |
+| `enableAgentKit` | `true` | Install the pinned `agent-kit` direnv extension |
+| `enableVisualExplainer` | `true` | Install the pinned, manual-only `visual-explainer` skill |
+
+### Terminal-only options (ignored by T3 Code via `t3-profile.args`)
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `theme` | `"catppuccin-mocha"` | Terminal Pi TUI theme |
+| `footer` | `"powerline"` | Exclusive terminal footer/editor profile: `"powerline"` or `"zentui"` |
+| `powerline.config` | *(module default)* | Declarative Powerline preset, editor, welcome, placement, and cost-display settings |
+| `powerline.shortcuts` | `Ctrl+Alt+U` / `Ctrl+Alt+D` | Powerline fixed-editor chat scroll bindings |
+| `powerline.nerdFonts` | `"force"` | Nerd Font detection: `"auto"`, `"force"`, or `"disable"` |
+| `powerline.theme` | *(module default)* | Declarative Powerline `theme.json` color and icon override |
+
+To add a model to an existing provider without changing its authentication or making it the default, use [Pi model definitions](https://docs.pi.dev/latest/models-configuration):
+
+```nix
+engineering-agents.pi.extraModels.openai = [
+  { id = "example-model-id"; api = "openai-responses"; }
+];
+```
+
+Use the provider's actual model ID and request format, and remove temporary entries once Pi's built-in catalog includes them. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes `modelSet`, `zai.enable`, and `args.extraModels` with the same semantics; explicit session defaults still win over set defaults, and project `.pi/settings.json` overrides win at runtime.
+
 ## What's Included
 
-### Process Documentation (`docs/`)
+### Documentation (`docs/`)
+
+**Primary — Pi + T3 Frontier Pipeline**
 
 | Document | Purpose |
 |----------|---------|
-| [Frontier Pipeline](docs/frontier-pipeline.md) | The process on Pi, run by `scope`, `run-plan` and `run-epic`, with an example execution diagram |
-| [Process](docs/process.md) | The sequential pipeline (OpenCode and Hermes): full lifecycle for each workflow type, stage-by-stage |
-| [Plan Levels](docs/plan-levels.md) | Sequential pipeline: when to use simple, standard, or epic |
-| [Plan Directory Structure](docs/plan-directory-structure.md) | Artifacts, naming conventions, directory layout |
-| [Repository Setup](docs/repo-setup.md) | What repos need to work with this process |
-| [Agent Architecture](docs/agent_architecture_and_workflow.md) | Sequential pipeline: diagrams of agent modes and sub-agent calls |
-| [Orchestration](docs/orchestration.md) | Sequential pipeline: three agent modes, prompt patterns |
+| [Frontier Pipeline](docs/frontier-pipeline.md) | The process on Pi (`prototype` → `scope` → `run-plan` / `run-epic`), verification tiers, and example execution diagram |
+| [Pattern Catalog Contract](docs/references/pattern-catalog.md) | Catalog structure, pattern states, `@pattern` tags, and `model-check.mjs` rules |
+| [Repository Setup](docs/repo-setup.md) | What a repository needs (`AGENTS.md`, pattern catalog, `pr-review-hooks.md`, verification commands) |
+| [Plan Directory Structure](docs/plan-directory-structure.md) | Plan artifacts, naming conventions, and directory layout (frontier and sequential) |
+| [Agent Roles](docs/references/agent-roles.md) | Semantic role catalog across the frontier and sequential pipelines |
+| [Skill Rendering](docs/skill-rendering.md) | Canonical `skills/` × `harnesses/*.json` → `dist/skills/` pipeline and visibility rules |
+
+**Board Automation (T3 Code & Hermes)**
+
+| Document | Purpose |
+|----------|---------|
 | [Delivery Pipeline](docs/references/delivery-pipeline.md) | Board-driven backlog lifecycle, `Your turn` / `Waiting for`, commands, and scheduled jobs ([ADR 0008](docs/adr/0008-board-pipeline-improvements.md)) |
 | [Board Automation on T3](docs/t3/README.md) | Run board sync, unheard, triage, and PR sweep with systemd timers and a T3 Code server ([ADR 0010](docs/adr/0010-board-automation-on-t3.md)) |
 | [Hermes Operations](docs/hermes/README.md) | Hermes runtime setup, skill reference map, and PR automation |
-| [Extension Spec](docs/extension-spec.md) | Minimal state validation and continuation enforcement |
 
-### Repo Operational Contracts
+**Repo Operational Contracts**
 
-This repository also documents its own operating contract so contributors can use the process here without guessing:
 - [Root Agent Guide](AGENTS.md)
 - [Repository Architecture](docs/architecture.md)
 - [Coding Rules](docs/coding-rules.md)
@@ -112,212 +184,96 @@ This repository also documents its own operating contract so contributors can us
 - [Issues and Learnings Log](docs/issues_learnings.md)
 - [ADR Index](docs/adr/README.md)
 
+**Sequential Pipeline (Hermes runtime)**
+
+| Document | Purpose |
+|----------|---------|
+| [Process](docs/process.md) | Sequential lifecycle for Hermes (`brief` → `approach` → `plan` → `worklog` → task-by-task build → review) |
+| [Plan Levels](docs/plan-levels.md) | Sequential simple, standard, and epic levels |
+| [Orchestration](docs/orchestration.md) | Sequential modes, delegation tables, and model suggestions |
+| [Agent Architecture](docs/agent_architecture_and_workflow.md) | Sequential workflow diagrams |
+| [Extension Spec](docs/extension-spec.md) | Sequential `state.json` validation and continuation enforcement |
+
 ### Skills (`skills/`)
 
-Which skills a harness gets is set by each skill's `harnesses:` line ([skill rendering](docs/skill-rendering.md)).
+Rendered per harness via `harnesses/pi.json` and `harnesses/hermes.json` ([Skill Rendering](docs/skill-rendering.md)).
 
-**Pi: the frontier pipeline & utilities**
+**Pi: Frontier Pipeline & Utilities (`[pi]`)**
 
 | Skill | Used by | Purpose |
 |-------|---------|---------|
-| `prototype` | The human starts it | Build a throwaway prototype that shows the behaviour wanted |
-| `scope` | The human starts it | Agree the scope, get the plan and its model written and reviewed, approve from the tour |
-| `run-plan` | The human starts it | Build one approved plan unattended; stop only for re-approval |
-| `run-epic` | The human starts it | The rare multi-plan case: lanes, checkpoints, integration |
-| `map-patterns` | The human starts it | Write the project's pattern catalog from the code that exists |
-| `plan`, `implement`, `review` | plan-author, implementer, reviewer | Each role's job |
-| `architecture-model` | Every role | Shared rules for the model, tags, checks, deviations and approvals; ships the check |
-| `delegate`, `test-quality` | Every role | Offloading read-heavy work; which tests to write and keep |
-| `configure-pi` | Utility (Pi-only, manual) | Create/update repo-local `.pi/settings.json` and `.pi/extensions/guardrails.json` overrides |
+| `prototype` | Human | Build a fast throwaway prototype that shows the behavior wanted |
+| `scope` | Human | Agree scope, produce `plan.md` + diagram model, run fresh review, approve from the tour |
+| `run-plan` | Human | Build one approved plan unattended; stop only for re-approval |
+| `run-epic` | Human | Rare multi-plan coordination: lanes, checkpoints, integration |
+| `map-patterns` | Human | Reverse-engineer and write the project's pattern catalog from existing code |
+| `plan`, `implement`, `review` | `plan-author`, `implementer`, `reviewer` | Role instructions for planning, full-plan implementation, and fresh review |
+| `architecture-model` | Every role | Shared rules for models, pattern tags, checks, deviations, approvals; ships `tools/model-check.mjs` |
+| `delegate`, `test-quality` | Every role | T3/terminal role launcher (`role.mjs`) and offloading read-heavy work; test selection and review |
+| `configure-pi` | Manual (`/skill:configure-pi`) | Create/update repo-local `.pi/settings.json` role overrides and `.pi/extensions/guardrails.json` |
 
-**OpenCode and Hermes: the sequential pipeline**
-
-| Skill | Stage | Purpose |
-|-------|-------|---------|
-| `discovery` | Discovery | Socratic dialogue to clarify intent |
-| `design` | Design | Collaborative research and approach development |
-| `prototype-first` | Prototype | Human-paired build-to-learn prototype feeding into sequential Design |
-| `research` | Design | Investigate a specific topic in a codebase |
-| `create-plan` | Planning | Create sequential implementation plans with verification class + execution tier per task |
-| `review-plan` | Planning | Review sequential plans for completeness and consistency |
-| `review-approach` | Planning | Review approaches for architectural soundness |
-| `create-worklog` | Execution | Create execution log from approved plan |
-| `execute-task` | Execution | Execute one plan task per its verification class |
-| `execution-orchestrator` | Execution | Autonomous orchestrator driving plan to completion |
-| `review-code` | Review | Post-implementation code review |
-| `review-epic` | Review | Epic-level review across child plans |
-| `work-item` | Backlog | Run one backlog item to its gate, block or PR |
-| `configure-opencode` | Utility | Create/update repo-local OpenCode config overrides (OpenCode-only) |
-
-**Hermes-only & cross-harness automation**
-
-| Skill | Harnesses | Purpose |
-|-------|-----------|---------|
-| `software-development` | Hermes | Single entry-point skill routing fresh Hermes sessions through the pipeline |
-| `discover-and-design`, `discover-and-design-simple` | Hermes | Combined discovery + design shortcuts (standard and small changes) |
-| `skill-sync` | Hermes | Keep a Hermes agent's installed skill store synced with `dist/skills/hermes/` |
-| `babysit-pr` | Pi, Hermes | Watch a PR, answer review threads, fix CI/review issues, and maintain claim heartbeats |
-
-**Every harness**
+**Shared across Pi and Hermes**
 
 | Skill | Purpose |
 |-------|---------|
-| `assess-repo` | Assess and set up a repo for the workflow |
+| `assess-repo` | Assess and set up a repo for the workflow (docs, catalog, `.pi/settings.json`) |
 | `pull-request` | Prepare or review a PR per the PR review process: body, evidence, rules, verdict |
+| `babysit-pr` | Watch a PR, answer review threads, fix CI/review issues, and maintain claim heartbeats |
 | `backlog`, `triage-backlog` | Tracker operations; triaging Inbox items |
-| `create-skills` | Create valid SKILL.md skills |
+| `create-skills` | Author valid `SKILL.md` skills (manual-only on Pi) |
 
-Retired skills (parallel execution, team mode) are archived under
-`docs/investigations/2026-09-23-retired-parallel-execution/` — see ADR 0006.
+**Hermes: Sequential Pipeline & Runtime (`[hermes]`)**
+
+| Skill | Purpose |
+|-------|---------|
+| `software-development` | Single entry-point skill routing fresh Hermes sessions through the sequential pipeline |
+| `discovery`, `design`, `prototype-first`, `research` | Sequential discovery, collaborative design, and codebase/external research |
+| `discover-and-design`, `discover-and-design-simple` | Combined discovery + design shortcuts (standard and small changes) |
+| `create-plan`, `review-plan`, `review-approach`, `review-epic` | Sequential planning and approach/plan/epic review |
+| `create-worklog`, `execute-task`, `execution-orchestrator`, `review-code` | Sequential worklog, task execution, orchestration, and code review |
+| `work-item` | Run one backlog item to its gate, block, or PR |
+| `skill-sync` | Keep a Hermes agent's skill store synced with `dist/skills/hermes/` |
+
+Retired parallel and team-mode skills are archived under `docs/investigations/2026-09-23-retired-parallel-execution/` ([ADR 0006](docs/adr/0006-retire-parallel-execution.md)).
 
 ### Agent Definitions (`agents/`)
 
-Pi roles, shared by the terminal and T3 launchers. The frontier pipeline uses the first six; the rest are older and still installed (ADR 0007, "Not done").
+Shared by T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`). The frontier pipeline uses the first six; the legacy sequential agents remain installed until Phase 2 cleanup (see [ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md)).
 
 | Agent | Model Tier | Role |
 |-------|-----------|------|
-| `plan-author` | Frontier | Write and revise one plan and its model |
-| `implementer` | Frontier | Build a whole plan, tag the code, pass the gates and model checks |
-| `reviewer` | Frontier | Fresh-context review of an epic, a plan or a diff |
-| `helper` | Fast | Scouting, gate runs, digests, sweeps |
-| `researcher` | Execution | Web/external documentation research |
+| `plan-author` | Frontier | Write and revise one plan and its diagram model |
+| `implementer` | Frontier | Build a whole plan, tag code with `@pattern`, pass gates and model checks |
+| `reviewer` | Frontier | Fresh-context review of an epic, a plan + model, or a diff against the approved model |
+| `helper` | Fast | Scouting, gate runs, model checks at close, digests, sweeps |
+| `researcher` | Execution | Web and external documentation research |
 | `oracle` | Frontier (highest) | Read-only second opinion |
-| `planner`, `plan-reviewer`, `code-reviewer` | Frontier | Sequential-pipeline roles; no installed Pi skill starts them |
+| `planner`, `plan-reviewer`, `code-reviewer` | Frontier | Legacy sequential roles (pending removal) |
 | `worker`, `worker-high`, `worker-low`, `ui-worker` | Execution | General implementation |
-| `vision` | Visual | Screenshot/mockup/visual analysis |
+| `vision` | Visual | Screenshot, mockup, and visual analysis |
 
-Plus `preset.jsonc` defining three presets: **scope**, **run-plan** and **run-epic**.
-
-## Nix Configuration Options
-
-### Pi Module (`engineering-agents.pi`)
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `enable` | `false` | Enable Pi with all engineering-agents skills and agents |
-| `modelSet` | `"direct"` | `"direct"` uses OpenAI Codex and optional GLM; `"copilot"` uses GitHub Copilot only |
-| `zai.enable` | `true` | Install z.ai model definitions and the MCP adapter/config; use Codex in GLM role slots when off |
-| `defaultProvider` | Set-selected | OpenAI Codex in `direct`, GitHub Copilot in `copilot` |
-| `defaultModel` | Set-selected | `gpt-5.6-sol` in `direct`, `claude-sonnet-5.5` in `copilot` |
-| `defaultThinkingLevel` | `"medium"` | Default thinking level |
-| `theme` | `"catppuccin-mocha"` | Pi theme |
-| `footer` | `"powerline"` | Exclusive footer/editor profile: `"powerline"` or `"zentui"` |
-| `powerline.config` | *(see module default)* | Declarative Powerline preset, editor, welcome, placement, and cost-display settings |
-| `powerline.shortcuts` | `Ctrl+Alt+U` / `Ctrl+Alt+D` | Powerline fixed-editor chat scroll bindings |
-| `powerline.nerdFonts` | `"force"` | Nerd Font detection: `"auto"`, `"force"`, or `"disable"` |
-| `powerline.theme` | *(see module default)* | Declarative Powerline `theme.json` color and icon override |
-| `enabledModels` | Set-selected | Models for cycling |
-| `extraModels` | `{ }` | Extra Pi `models.json` entries, grouped by provider ID |
-| `enableAgentKit` | `true` | Install the agent-kit direnv extension |
-| `enableVisualExplainer` | `true` | Install the pinned, manual-only visual-explainer skill |
-
-To add a model to an existing provider without changing its authentication or
-making it the default, use [Pi model definitions](https://docs.pi.dev/latest/models-configuration):
-
-```nix
-engineering-agents.pi.extraModels.openai = [
-  { id = "example-model-id"; api = "openai-responses"; }
-];
-```
-
-Use the provider's actual model ID and request format. For temporary entries,
-remove them once Pi's catalog supplies them: a custom entry with the same ID
-replaces Pi's catalog metadata. Add the model to `enabledModels` only if you want
-it in the model cycle. The NixOS service-user module accepts the same definitions
-as `engineering-agents.pi-for-user.args.extraModels`.
-
-The NixOS service-user module exposes `modelSet` and `zai.enable` under
-`engineering-agents.pi-for-user`. Explicit session defaults still win over
-set defaults, and project role overrides still win at runtime. This
-repository's own `.pi/settings.json` assumes the `copilot` set.
-
-### OpenCode Module (`engineering-agents.opencode`)
-
-| Option | Default | Description |
-|--------|---------|-------------|
-| `enable` | `false` | Enable OpenCode with engineering-agents configuration |
-| `model` | `zai-coding-plan/glm-5.2` | Default model |
-| `enableTmux` | `true` | Enable tmux integration |
-| `enableVisualExplainer` | `true` | Install the visual-explainer skill (pinned via the `visualExplainer` flake input) |
-| `enableServer` | `false` | Enable OpenCode server systemd service |
-| `serverPort` | `3124` | Server port |
-
-## Workflows (sequential pipeline: OpenCode and Hermes)
-
-| Workflow | When to use | Process |
-|----------|-------------|---------|
-| Feature Development | New capabilities, maximum rigor | brief → research → approach → plan → review → execute → code review → PR review |
-| Bug Fix | Defects, regressions | brief → debug/research → approach → planning → execute → review |
-| Epic | Large initiatives | brief → findings → approach → epic decomposition → child plans |
-| Simple Change | Trivial fixes, config | brief → implement → verify |
-
-## Usage with Pi
-
-The wrapper selects the T3 profile only for T3 RPC launches with an installed
-`t3-profile.args`; other launches retain the terminal configuration. Both
-profiles include guardrails, code intelligence, checkpointing, web tools and
-task tracking. The browser curator is off by default in both profiles,
-including terminal Pi; a per-call `workflow` can still open it. Only the terminal loads the footer, presets and Pi subagent
-launcher. T3 uses its own delegation tools, with the same installed role
-models and `.pi/settings.json` overrides. In T3, start the process with
-`/skill:scope`, `/skill:run-plan` or `/skill:run-epic` instead of `/preset`.
-See [ADR 0009](docs/adr/0009-delegation-through-t3.md).
-
-In both profiles, `pi-checkpoint` exposes `/self-compact-thresholds`,
-`/self-compact-thresholds-increase`, and `/self-compact-thresholds-decrease` to
-inspect or adjust self-compaction thresholds for the current session.
-
-```bash
-pi
-# Once per repository: write its pattern catalog and check the set-up.
-#   "Use map-patterns to start a pattern catalog for this repo."
-#   "Use assess-repo to check this repo."
-
-# Agree the scope and approve the plan from its tour.
-/preset scope
-# Then: "Scope the work in PROTOTYPE.md on branch prototype/my-feature."
-
-# Build the approved plan unattended.
-/preset run-plan
-# Then: "Run the plan at plans/2026_05_01_my_feature/."
-```
-
-See [Frontier Pipeline](docs/frontier-pipeline.md).
+Terminal Pi also installs `agents/preset.jsonc` defining three presets: **scope**, **run-plan**, and **run-epic**.
 
 ## Usage with Hermes
 
-Hermes agents install the rendered Hermes tree into their own skill stores
-and self-manage it: copy `dist/skills/hermes/*` into the agent's skill
-directory (once, by hand — then the `skill-sync` skill keeps it aligned via
-`tools/sync-skills.mjs`). Process entry for any fresh session: the
-`software-development` skill (trigger: "follow the dev process"), which
-routes into the pipeline stage skills. The docs reference map in
-`docs/hermes/README.md` covers the full pipeline including PR babysitting
-(`skills/babysit-pr/SKILL.md`).
+Hermes agents install the rendered Hermes tree (`dist/skills/hermes/*`) into their own skill directory once, then keep it synced via the `skill-sync` skill and `tools/sync-skills.mjs`. Entry point for any fresh Hermes session: `software-development` (see [docs/hermes/README.md](docs/hermes/README.md)).
 
 ## Usage without Nix
 
-Canonical skills in `skills/` are harness-neutral templates. The final per-harness skill files are generated into `dist/skills/<harness>/` by the renderer (`node tools/render-skills.mjs --write`). See [Skill Rendering](docs/skill-rendering.md) for the pipeline. The `agents/` and `docs/` directories are plain Markdown/JSON.
+Canonical skills live in `skills/`; rendered per-harness trees live in `dist/skills/<harness>/` (`node tools/render-skills.mjs --write`). `agents/` and `docs/` are plain Markdown/JSON.
 
-You can copy the generated trees to any coding agent's configuration directory:
-
-- **Pi**: Copy `dist/skills/pi/*` to `~/.pi/agent/skills/`, agents from `agents/` to `~/.pi/agent/agents/`
-- **OpenCode**: Copy `dist/skills/opencode/*` to `~/.config/opencode/skills/`
-- **Hermes**: Copy `dist/skills/hermes/*` into the agent's skill directory, then keep aligned with the `skill-sync` skill + `tools/sync-skills.mjs`
-- **Claude Code**: Reference rendered skill files from `.claude/` configuration
-
-> In OpenCode, the review and read-only-escalation roles are delegated via task categories rather than dedicated subagents — see [Skill Rendering](docs/skill-rendering.md).
+- **Pi (T3 Code or terminal):** copy `dist/skills/pi/*` to `~/.pi/agent/skills/` and `agents/*.md` to `~/.pi/agent/agents/`.
+- **Hermes:** copy `dist/skills/hermes/*` into the agent's skill directory, then sync with `skill-sync`.
+- **Claude Code:** reference rendered skill files from `.claude/` configuration.
 
 ## Core Principles
 
-- **Deliberate stages over speed** — Each stage exists because skipping it produces worse results
-- **Skills define process, repos define specifics** — Skills know *what* to do; repos define *how*
-- **Documentation drives discovery** — AGENTS.md files enable progressive information discovery
-- **Everything in one directory** — One plan directory = one unit of work
-- **Commits are process checkpoints** — every task ends with exactly one atomic commit
-  (`task(T<N>): <desc>`) including source, tests, and the worklog update
-- **Tests define contracts early** — test-first discipline per the task's verification class;
-  a failing test exists before implementation for `contract` tasks
+- **Skills define process, repos define specifics** — Skills know *what* to do; `AGENTS.md`, the pattern catalog, and `pr-review-hooks.md` define *how*.
+- **Model-backed plans, approved from a tour** — The diagram model states what gets built and how it fits catalogued patterns; `plan.md` states why and what proves it; the human approves from a guided tour.
+- **Code checked against the approved model** — Implementers tag code with `@pattern <id>` and run `model-check.mjs`; deviations are classified and re-approved when they cross the approval line.
+- **Fresh-context review** — Reviewers always run in a fresh session with no shared author history.
+- **Fast gates while building, full gates off the critical path** — T0/T1 checks run beside review; full gates verify the branch before handoff.
+- **Everything in one directory** — One plan directory holds one unit of work (`plan.md`, model, `review.md`, `state.json`).
 
 ## License
 

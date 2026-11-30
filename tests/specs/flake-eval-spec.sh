@@ -312,9 +312,9 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
   fi
 
   # Retired: pi-team-* went away with team mode, and the sequential pipeline
-  # with ADR 0007 (Pi runs the frontier pipeline; OpenCode and Hermes keep the
-  # sequential one). Pi installs every skill in dist/skills/pi, so none of
-  # these may be rendered there.
+  # with ADR 0007 (Pi runs the frontier pipeline; Hermes keeps the sequential
+  # one, and OpenCode was retired by ADR 0011). Pi installs every skill in
+  # dist/skills/pi, so none of these may be rendered there.
   for skill in pi-team-plan pi-team-lead pi-team-worker \
                discovery design discover-and-design discover-and-design-simple \
                research review-approach review-epic create-plan review-plan \
@@ -641,180 +641,25 @@ else
   fail "Pi development activation package is missing or has no activation script"
 fi
 
-# 2. Build the OpenCode module check
-printf '\nBuilding OpenCode module activation package...\n'
-OC_OUT=$(nix build "$REPO_ROOT#checks.x86_64-linux.opencode-module.activationPackage" \
-  --no-link --print-out-paths 2>&1) || true
-OC_OUT=$(echo "$OC_OUT" | grep '^/nix/store' | head -1 || true)
-OC_FILES=$(readlink -f "$OC_OUT/home-files" 2>/dev/null || echo "")
-
-if [[ -n "$OC_OUT" && -d "$OC_OUT" ]]; then
-  pass "OpenCode module activation package builds"
-
-  if [[ -f "$OC_FILES/.config/opencode/opencode.json" ]]; then
-    pass "OpenCode module produces opencode.json"
-  else
-    fail "OpenCode module missing opencode.json"
-  fi
-
-  if [[ -f "$OC_FILES/.config/opencode/oh-my-openagent.json" ]]; then
-    pass "OpenCode module produces oh-my-openagent.json"
-  else
-    fail "OpenCode module missing oh-my-openagent.json"
-  fi
-
-  # Verify opencode.json has expected structure
-  if jq -e '.plugin | type == "array"' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json has plugin array"
-  else
-    fail "opencode.json missing plugin array"
-  fi
-
-  if jq -e '.plugin | index("oh-my-openagent@4.13.0") != null' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json pins oh-my-openagent 4.13.0"
-  else
-    fail "opencode.json does not pin oh-my-openagent 4.13.0"
-  fi
-
-  if jq -e '.mcp | has("web-search-prime")' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json has MCP servers"
-  else
-    fail "opencode.json missing MCP servers"
-  fi
-
-  if jq -e '.provider.openai.models | has("gpt-5.5") and has("gpt-5.2") and has("gpt-5.2-codex")' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json configures ChatGPT Pro OAuth OpenAI models"
-  else
-    fail "opencode.json missing ChatGPT Pro OAuth OpenAI models"
-  fi
-
-  if jq -e '.provider | has("openai-api") | not' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json has no separate openai-api provider"
-  else
-    fail "opencode.json unexpectedly contains openai-api provider"
-  fi
-
-  if jq -e '.model == "zai-coding-plan/glm-5.2"' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json defaults to GLM 5.2"
-  else
-    fail "opencode.json default model is not GLM 5.2"
-  fi
-
-  if jq -e '.agent.build.model == "openai/gpt-5.5" and .agent.plan.model == "openai/gpt-5.5" and .agent.plan.mode == "primary"' "$OC_FILES/.config/opencode/opencode.json" >/dev/null 2>&1; then
-    pass "opencode.json keeps built-in plan primary on GPT 5.5"
-  else
-    fail "opencode.json does not keep built-in plan primary on GPT 5.5"
-  fi
-
-  if jq -e '.sisyphus_agent.planner_enabled == true and .sisyphus_agent.replace_plan == false' "$OC_FILES/.config/opencode/oh-my-openagent.json" >/dev/null 2>&1; then
-    pass "oh-my-openagent enables Prometheus without replacing plan"
-  else
-    fail "oh-my-openagent planner settings do not preserve plan visibility"
-  fi
-
-  if jq -e '.agents."multimodal-looker".model == "zai-coding-plan/glm-5v-turbo" and .agents."multimodal-looker".fallback_models == ["zai-coding-plan/glm-5.2"]' "$OC_FILES/.config/opencode/oh-my-openagent.json" >/dev/null 2>&1; then
-    pass "oh-my-openagent routes multimodal tasks to GLM 5V turbo"
-  else
-    fail "oh-my-openagent multimodal model routing is incorrect"
-  fi
-
-  if jq -e '.team_mode.enabled == true and .team_mode.max_parallel_members == 4' "$OC_FILES/.config/opencode/oh-my-openagent.json" >/dev/null 2>&1; then
-    pass "oh-my-openagent enables team mode"
-  else
-    fail "oh-my-openagent team mode is not enabled"
-  fi
-
-  # Verify OpenCode ships only the three primary mode agents
-  for agent in discovery design execute; do
-    if [[ -f "$OC_FILES/.config/opencode/agents/$agent.md" ]]; then
-      pass "OpenCode agent: $agent"
-    else
-      fail "OpenCode missing agent: $agent"
-    fi
-  done
-
-  # All engineering sub-roles are delegated via task categories or built-in
-  # subagent types in OpenCode, NOT shipped as custom subagents.
-  for agent in planner worker ui-worker researcher plan-reviewer code-reviewer oracle; do
-    if [[ -f "$OC_FILES/.config/opencode/agents/$agent.md" ]]; then
-      fail "OpenCode should not ship '$agent' as a subagent (category/subagent_type-delegated)"
-    else
-      pass "OpenCode does not ship '$agent' subagent (category/subagent_type-delegated)"
-    fi
-  done
-
-  # Verify every OpenCode-rendered skill in dist/skills/opencode is installed
-  for skill_dir in "$REPO_ROOT"/dist/skills/opencode/*/; do
-    skill=$(basename "$skill_dir")
-    if [[ -f "$OC_FILES/.config/opencode/skills/$skill/SKILL.md" ]]; then
-      pass "OpenCode skill: $skill"
-    else
-      fail "OpenCode missing skill: $skill"
-    fi
-  done
-
-
-  if jq -e '.categories.quick.model == "zai-coding-plan/glm-5.2" and .categories.deep.model == "openai/gpt-5.5" and .categories.ultrabrain.model == "openai/gpt-5.5" and .agents.hephaestus.model == "openai/gpt-5.5"' "$OC_FILES/.config/opencode/oh-my-openagent.json" >/dev/null 2>&1; then
-    pass "oh-my-openagent exposes cheap implementation, strong rescue, and strong review tiers"
-  else
-    fail "oh-my-openagent team role model tiers are incorrect"
-  fi
-
-  # Verify the visual-explainer skill is installed by default (external
-  # pinned skill wired via the visualExplainer flake input + extraSkills).
-  if [[ -f "$OC_FILES/.config/opencode/skills/visual-explainer/SKILL.md" ]]; then
-    pass "OpenCode installs visual-explainer skill by default"
-  else
-    fail "OpenCode missing visual-explainer skill"
-  fi
-
-  # Verify adapted skills have opencode compatibility
-  for skill in discovery design execution-orchestrator; do
-    if grep -q 'compatibility: opencode' "$OC_FILES/.config/opencode/skills/$skill/SKILL.md" 2>/dev/null; then
-      pass "Adapted skill $skill has opencode compatibility"
-    else
-      fail "Adapted skill $skill missing opencode compatibility"
-    fi
-  done
-
-  # Verify discovery agent references the Design agent (not Pi preset)
-  if grep -q 'press Tab' "$OC_FILES/.config/opencode/agents/discovery.md"; then
-    pass "Discovery agent uses Tab switching (not Pi presets)"
-  else
-    fail "Discovery agent has incorrect switching reference"
-  fi
-
-  # Verify execution orchestrator uses the task tool (not Pi subagent calls)
-  if grep -q 'task(category=\|task(subagent_type=\|task({' "$OC_FILES/.config/opencode/skills/execution-orchestrator/SKILL.md" \
-     && ! grep -q 'subagent(' "$OC_FILES/.config/opencode/skills/execution-orchestrator/SKILL.md"; then
-    pass "Execution orchestrator uses task tool delegation"
-  else
-    fail "Execution orchestrator missing task tool delegation"
-  fi
-
-else
-  fail "OpenCode module activation package failed to build"
-fi
-
-# 3. Build both modules together
-printf '\nBuilding both modules together...\n'
+# 2. Build the default combined module (Pi + Claude Code; OpenCode retired by ADR 0011)
+printf '\nBuilding combined default module (Pi + Claude Code)...\n'
 BOTH_OUT=$(nix build "$REPO_ROOT#checks.x86_64-linux.both-modules.activationPackage" \
   --no-link --print-out-paths 2>&1) || true
 BOTH_OUT=$(echo "$BOTH_OUT" | grep '^/nix/store' | head -1 || true)
 BOTH_FILES=$(readlink -f "$BOTH_OUT/home-files" 2>/dev/null || echo "")
 
 if [[ -n "$BOTH_OUT" && -d "$BOTH_OUT" ]]; then
-  pass "Both modules together build successfully"
+  pass "Combined default module builds successfully"
 
-  # Quick sanity: both Pi and OpenCode files present
+  # Quick sanity: Pi files present and Claude Code binary wired
   if [[ -f "$BOTH_FILES/.pi/agent/models.json" ]] && \
-     [[ -f "$BOTH_FILES/.config/opencode/opencode.json" ]]; then
-    pass "Combined build contains both Pi and OpenCode files"
+     [[ -x "$BOTH_OUT/home-path/bin/claude" ]]; then
+    pass "Combined build contains Pi config and Claude Code binary"
   else
-    fail "Combined build missing Pi or OpenCode files"
+    fail "Combined build missing Pi config or Claude Code binary"
   fi
 else
-  fail "Both modules together failed to build"
+  fail "Combined default module failed to build"
 fi
 
 # ============================================================

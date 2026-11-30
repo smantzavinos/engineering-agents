@@ -2,7 +2,7 @@
 # Engineering Agents test runner
 #
 # Modes:
-#   fast     - Repo-local checks only (no Pi/OpenCode required) [default]
+#   fast     - Repo-local checks only (no Pi required) [default]
 #   all      - Repo-local + nix eval + proof-set verification
 #   full     - All of the above + CLI smoke tests
 #

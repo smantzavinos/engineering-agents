@@ -14,7 +14,7 @@
 home-manager switch --flake .#<hostname>
 ```
 
-4. Authenticate the installed tools when needed (`/login` inside `pi`, `opencode auth login` for OpenCode).
+4. Authenticate the installed tools when needed (`/login` inside `pi`).
 
 ## Pi Model Sets, T3 Profile, and Checkpointing
 - **Model sets (`modelSet`, `zai.enable`, `extraModels`):** `engineering-agents.pi.modelSet` selects `"direct"` (default: OpenAI Codex + optional GLM via z.ai) or `"copilot"` (GitHub Copilot only). Set `zai.enable = false` to omit GLM definitions and `pi-mcp-adapter` (using Codex in GLM role slots for `"direct"`). Use `extraModels.<provider>` to add temporary or custom Pi model entries to `models.json`. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes the same options.

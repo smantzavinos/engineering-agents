@@ -14,7 +14,7 @@ disagree, the canonical contract wins.
 | docs/references/pr-review.md       | the canonical review contract this manifest integrates                                                     |
 | docs/coding-rules.md               | repo-wide editing, shell, documentation, and verification rules                                            |
 | docs/testing-strategy.md           | canonical test tiers, gates, and prerequisites — verification rows below cite it                           |
-| docs/frontier-pipeline.md          | Pi frontier pipeline contract (ADR 0007); `docs/process.md` for OpenCode/Hermes sequential pipeline        |
+| docs/frontier-pipeline.md          | Pi frontier pipeline contract (ADR 0007); `docs/process.md` for Hermes sequential pipeline                 |
 | docs/requirements.md               | requirement ID system; tests cite via `Requirement: <ID>`                                                  |
 | docs/backlog.md                    | TASK-XXXX tracking; PRs closing backlog items must move the item, not duplicate it                         |
 | .llm/process_docs_rules.txt        | read before reviewing changes to process/routing/cross-linked Markdown                                     |
@@ -57,7 +57,7 @@ Run from the repo root. Rows must pass as written on the branch under review.
 | field           | value                                                                                                                |
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | review state    | labels + `reviewed@<sha>` stamps per `docs/references/pr-review.md`                                                   |
-| agent handle    | `@smantzavinos` (agent operates under the owner account until a dedicated handle exists)                              |
+| agent handle    | `/devbot` (default bot command prefix per `docs/references/delivery-pipeline.md`; override via `PIPELINE_BOT_HANDLE` if needed) |
 | sweep           | Scheduled sweep (`docs/t3/README.md` or `docs/hermes/pr-automation.md`), every 2 minutes, repo: `smantzavinos/engineering-agents` |
 | dispatch record | agent-side `dispatches.jsonl` (idempotency per head SHA)                                                             |
 | never-merge     | agents never merge; `needs-human:merge` is the human decision surface                                                  |

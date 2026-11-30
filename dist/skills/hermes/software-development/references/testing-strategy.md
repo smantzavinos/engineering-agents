@@ -122,7 +122,7 @@ A passing test therefore cannot mean an edited test.
 
 ## Related Docs
 - `docs/frontier-pipeline.md` — Pi frontier pipeline and model checks (ADR 0007).
-- `docs/process.md` — sequential pipeline for OpenCode and Hermes (ADR 0006).
+- `docs/process.md` — sequential pipeline for Hermes (ADR 0006, ADR 0011).
 - `plans/README.md` — tells plans where to source these commands and gate roles.
 - `tests/README.md` — suite inventory, file layout, and individual spec entry points.
 - `docs/issues_learnings.md` — place recurring verification surprises or lessons here when they should stay visible.

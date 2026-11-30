@@ -32,25 +32,20 @@
 
         modules = [
           # Import engineering-agents modules
-          engineering-agents.homeManagerModules.default
+          engineering-agents.homeManagerModules.pi
 
           {
-            home.username = "you";
-            home.homeDirectory = "/home/you";
+            home.username = "<username>";
+            home.homeDirectory = "/home/<username>";
             home.stateVersion = "25.05";
 
-            # Enable Pi with all skills, agents, and presets
+            # Enable Pi with frontier-pipeline skills, role agents, and T3 Code profile
             engineering-agents.pi = {
               enable = true;
-              defaultModel = "glm-5.2";
-              # Override models list if desired:
-              # enabledModels = [ "zai-coding-plan/glm-5.2" "openai-codex/gpt-5.4" ];
-            };
-
-            # Enable OpenCode with engineering-agents configuration
-            engineering-agents.opencode = {
-              enable = true;
-              model = "zai-coding-plan/glm-5.2";
+              # Choose model set: "direct" (default: OpenAI Codex + z.ai) or "copilot"
+              modelSet = "direct";
+              # Set zai.enable = false if you do not use z.ai Coding Plan
+              # zai.enable = false;
             };
           }
         ];

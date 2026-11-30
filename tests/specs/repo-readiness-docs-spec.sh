@@ -269,8 +269,8 @@ assert_file_contains "$REPO_ROOT/README.md" "docs/development-environment.md" "R
 assert_file_contains "$REPO_ROOT/README.md" "plans/README.md" "README links to the plans guidance doc"
 assert_file_contains "$REPO_ROOT/README.md" "docs/issues_learnings.md" "README links to the issues/learnings log"
 assert_file_contains "$REPO_ROOT/README.md" "docs/adr/README.md" "README links to the ADR index"
-assert_file_contains "$REPO_ROOT/README.md" '`zai-coding-plan/glm-5.2` | Default model' "README documents the OpenCode default model"
-assert_file_contains "$REPO_ROOT/README.md" "brief → debug/research → approach → planning → execute → review" "README routes bug fixes through the planning pipeline"
+assert_file_contains "$REPO_ROOT/README.md" "docs/frontier-pipeline.md" "README links to the Pi frontier pipeline"
+assert_file_contains "$REPO_ROOT/README.md" "docs/t3/README.md" "README links to the T3 board automation doc"
 
 assert_file_contains "$REPO_ROOT/agents/AGENTS.md" "# Agents Directory Guide" "Agents guide has title"
 assert_file_contains "$REPO_ROOT/agents/AGENTS.md" "## Agent Frontmatter Conventions" "Agents guide covers frontmatter conventions"

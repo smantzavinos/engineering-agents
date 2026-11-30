@@ -1,13 +1,32 @@
 # Agent Roles
 
 The harness-neutral inventory of agent roles in this repo's development
-process: who does what across planning, implementation, and review, which
-execution tier each defaults to, and the independence rules between them.
-Orchestration docs map these roles to specific runtimes (Pi subagents,
-OpenCode categories); per-repo model assignments are a repo hook (see
-"Per-repo model assignment" below).
+process: who does what across planning, implementation, and review, how
+roles map across the Pi frontier pipeline and the Hermes sequential pipeline,
+and the independence rules between them. Per-repo model assignments are a
+repo hook (see "Per-repo model assignment" below).
 
 ## The roles
+
+### Frontier pipeline roles (Pi + T3 Code — primary)
+
+Pi runs the [Frontier Pipeline](../frontier-pipeline.md) ([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md))
+and delegates roles through T3 Code `delegate_task` + `skills/delegate/role.mjs`
+(or terminal `pi-subagents`; [ADR 0009](../adr/0009-delegation-through-t3.md)):
+
+| Role | Responsibility | Session |
+|---|---|---|
+| Orchestrator (`scope`, `run-plan`, `run-epic`) | Sequences work, maintains `state.json`, shows the tour, records approvals, decides; never plans, implements, or reviews. | Human-started session |
+| `plan-author` | Writes `plan.md` and `model.c4ish.json` against the pattern catalog; revises from review findings. | Owns plan until approved |
+| `implementer` | Builds the full approved plan, tags code with `@pattern`, passes model checks and fast gates, fixes findings. | Owns code until approved |
+| `reviewer` | Fresh-context review of an epic, plan + model, or diff against the approved model; owns the verdict on model checks. | Always fresh |
+| `helper` | Read-heavy scouts, T1/full gate runs, close-out model checks, digests, sweeps. | Fresh, fast model |
+| `researcher` | Web and external documentation research. | Fresh |
+| `oracle` | Read-only second opinion and tie-breaking escalations. | Fresh, highest tier |
+
+### Sequential pipeline roles (Hermes)
+
+Hermes runs the sequential pipeline ([process.md](../process.md), [ADR 0006](../adr/0006-retire-parallel-execution.md)):
 
 | # | Role | Stage(s) | Responsibility | Tier |
 |---|------|----------|----------------|------|
@@ -56,20 +75,19 @@ repo configuration, not canon.
 
 Every repo consuming this process **must document which model fills each
 role**, because the right assignment is stack- and budget-specific. The
-repo records this in its agent-configuration surface (e.g.
-`.pi/settings.json` → `subagents.agentOverrides`, the OpenCode equivalent,
-or the Hermes equivalent), and `skills/assess-repo` checks for it during
-assessment:
+repo records this in its agent-configuration surface (`.pi/settings.json`
+→ `subagents.agentOverrides`, read by both T3 `role.mjs` and terminal
+`pi-subagents`, or the Hermes equivalent), and `skills/assess-repo` checks
+for it during assessment:
 
-- every role above has a named model (or an explicit "default" record);
-- the Implementer tier mapping is stated (which model is `high`, which is
-  `low`); in Pi each tier is its own agent (`worker-high`, `worker-low`), so
-  the mapping is ordinary per-agent config and the orchestrator never passes
-  a model per dispatch;
-- critical roles (implementers, Planner, Reviewer) state a manual fallback
-  order (the next model to re-dispatch when the primary is unavailable).
-  Do not configure `fallbackModels`: it is unsupported, and an agent file or
-  override that declares it fails to load;
+- every active role has a named model (or an explicit "default" record);
+- for Hermes sequential repos, the Implementer tier mapping is stated (which
+  model is `high`, which is `low`);
+- critical roles (`plan-author`, `implementer`, `reviewer` — or their
+  sequential equivalents) state a manual fallback order (the next model to
+  re-dispatch when the primary is unavailable). Do not configure
+  `fallbackModels`: it is unsupported, and an agent file or override that
+  declares it fails to load;
 - the assignment is auditable — a reviewer can tell from repo config alone
   which model reviewed the code.
 

@@ -20,6 +20,16 @@ Use the commands documented there instead of inventing new top-level verificatio
 - Keep execution logs operational: sequential `worklog.md` uses one current `NEXT STEP`.
 
 ## Artifact Expectations for This Repo
+
+### Frontier Pipeline (Pi + T3 Code, ADR 0007)
+- `PROTOTYPE.md` (optional) records the throwaway prototype handoff and acceptance demo.
+- `plan.md` stays short (~120 lines): goal, design decisions, changes outside the model, scenarios, contracts to test, T1 gates, deliverables, risks, handoff, and recorded approval lines (`Approved:` / `Re-approved:`).
+- `model.c4ish.json` holds the diagram model built against the project's pattern catalog; validated with `c4ish validate --strict` and `tools/model-check.mjs`.
+- `review.md` is the durable review ledger (review passes, author responses, implementer gate/model-check evidence, deliverables map, and recorded deviations).
+- `state.json` stores minimal orchestrator memory (approvals, runs, passes, budgets, stops).
+- `epic.md` (epics only) captures cross-plan contracts, claims, groups, gates, checkpoints, and autonomy.
+
+### Sequential Pipeline (Hermes, ADR 0006)
 - `brief.md` records goals, non-goals, constraints, and any requirement context that matters for the work.
 - `approach.md` explains structural decisions and cross-links the findings that justify them.
 - `plan.md` is the sequential planning artifact and must include dependency-ordered tasks, a verification class and execution tier per task, explicit checklists, exact verification commands, and requirement refs where relevant.
@@ -29,6 +39,7 @@ Use the commands documented there instead of inventing new top-level verificatio
 - `state.json` should stay minimal and resumable.
 
 ## Related Docs
+- `docs/frontier-pipeline.md` — Pi frontier pipeline overview and artifact lifecycle.
 - `docs/plan-directory-structure.md` — generic artifact layout and naming rules.
 - `docs/testing-strategy.md` — command-level verification policy for this repo.
 - `docs/backlog.md` — follow-up capture mechanism used by plans and worklogs.

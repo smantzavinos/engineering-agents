@@ -1,5 +1,5 @@
 {
-  description = "Engineering Agents — Autonomous coding agent process, skills, agents, and Nix-managed Pi/OpenCode installation";
+  description = "Engineering Agents — Autonomous coding agent process, skills, agents, and Nix-managed Pi installation";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-25.05";
@@ -45,7 +45,7 @@
         pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
       });
 
-      # Default Pi/OpenCode configuration options
+      # Default Pi configuration options
       defaultConfig = {
         # Pi model configuration
         pi = {
@@ -54,11 +54,6 @@
           defaultThinkingLevel = "medium";
           theme = "catppuccin-mocha";
         };
-
-        # OpenCode model configuration
-        opencode = {
-          model = "openai/gpt-5.5";
-        };
       };
     in
     {
@@ -66,26 +61,22 @@
       # Home Manager Modules
       # ============================================================
       # Import these in your home-manager config:
-      #   imports = [ engineering-agents.homeManagerModules.pi engineering-agents.homeManagerModules.opencode ];
+      #   imports = [ engineering-agents.homeManagerModules.pi ];
       #
       # Or use the unified module:
       #   imports = [ engineering-agents.homeManagerModules.default ];
       # ============================================================
       homeManagerModules = {
-        # Unified module that imports Pi, OpenCode, and Claude Code
-        default = { config, lib, pkgs, ... }: {
+        # Unified module that imports Pi and Claude Code
+        default = { ... }: {
           imports = [
             self.homeManagerModules.pi
-            self.homeManagerModules.opencode
             self.homeManagerModules.claude-code
           ];
         };
 
         # Pi coding agent module
         pi = import ./nix/modules/pi { inherit self llmAgents visualExplainer agentKit; };
-
-        # OpenCode CLI module
-        opencode = import ./nix/modules/opencode { inherit self llmAgents visualExplainer; };
 
         # Claude Code CLI module
         claude-code = import ./nix/modules/claude-code { inherit self llmAgents; };
@@ -95,9 +86,6 @@
       # NixOS Modules (for system service users without Home Manager)
       # ============================================================
       nixosModules = {
-        # OpenCode config delivery for system users via activation script
-        opencode-for-user = import ./nix/modules/opencode/nixos-user.nix { inherit self llmAgents visualExplainer; };
-
         # Pi config + managed package delivery for system users via activation
         # script (hermes agent profiles). Consumes the same build-time
         # managed-packages derivation as homeManagerModules.pi.
@@ -119,11 +107,7 @@
       # ============================================================
       # Library functions (for external consumers to build custom configs)
       # ============================================================
-      lib = forAllSystems ({ system, pkgs, ... }: {
-        inherit (import ./nix/modules/opencode/config.nix {
-          lib = pkgs.lib;
-          inherit pkgs self;
-        }) makeOpenCodeConfig;
+      lib = forAllSystems ({ pkgs, ... }: {
         inherit (import ./nix/modules/pi/config.nix {
           lib = pkgs.lib;
           inherit pkgs self;
@@ -135,13 +119,6 @@
       # ============================================================
       packages = forAllSystems ({ system, pkgs, ... }: {
         default = self.packages.${system}.engineering-agents-docs;
-
-        # Pre-built default OpenCode config derivation for inspection/testing.
-        # See nix/modules/opencode/config.nix for the makeOpenCodeConfig function.
-        opencode-config-default = (import ./nix/modules/opencode/config.nix {
-          lib = pkgs.lib;
-          inherit pkgs self;
-        }).makeOpenCodeConfig {};
 
         # Build-time managed Pi packages (vendor tree + facades + install
         # state). Same derivation the HM module and pi-for-user deliver.
@@ -200,7 +177,7 @@
       # ============================================================
       # Dev Shell
       # ============================================================
-      devShells = forAllSystems ({ system, pkgs, ... }: {
+      devShells = forAllSystems ({ pkgs, ... }: {
         default = pkgs.mkShell {
           packages = with pkgs; [
             nodejs
@@ -232,46 +209,6 @@
         testUser = "testuser";
         testHome = "/home/${testUser}";
       in {
-        # OpenCode config derivation produces the expected file tree
-        opencode-config-shape = pkgs.runCommand "opencode-config-shape-check" {} ''
-          cfgd=${self.packages.${system}.opencode-config-default}
-          test -f "$cfgd/opencode/opencode.json" || { echo "MISSING: opencode.json"; exit 1; }
-          test -f "$cfgd/opencode/oh-my-openagent.json" || { echo "MISSING: oh-my-openagent.json"; exit 1; }
-          test -f "$cfgd/opencode/tui.json" || { echo "MISSING: tui.json"; exit 1; }
-          test -f "$cfgd/opencode/agents/discovery.md" || { echo "MISSING: agents/discovery.md"; exit 1; }
-          test -f "$cfgd/opencode/agents/design.md" || { echo "MISSING: agents/design.md"; exit 1; }
-          test -f "$cfgd/opencode/agents/execute.md" || { echo "MISSING: agents/execute.md"; exit 1; }
-          # Every rendered OpenCode skill must be installed (no hardcoded
-          # subset — mirrors the Pi check below; a rendered-but-unlinked
-          # skill fails here).
-          for s in $(ls ${self}/dist/skills/opencode); do
-            test -d "$cfgd/opencode/skills/$s" || { echo "MISSING: skills/$s"; exit 1; }
-          done
-          touch $out
-        '';
-
-        # Parameterization: zai-only strips google/openai providers, minimal strips plugins
-        opencode-config-parameterization = pkgs.runCommand "opencode-config-parameterization-check" {} ''
-          zaiOnly=${self.lib.${system}.makeOpenCodeConfig { providers = "zai-only"; }}
-          minimal=${self.lib.${system}.makeOpenCodeConfig { plugins = "minimal"; }}
-
-          # zai-only: opencode.json must NOT have google or openai provider keys
-          if ${pkgs.jq}/bin/jq -e '.provider | has("google")' "$zaiOnly/opencode/opencode.json" >/dev/null 2>&1; then
-            echo "FAIL: zai-only config still has google provider"; exit 1
-          fi
-          if ${pkgs.jq}/bin/jq -e '.provider | has("openai")' "$zaiOnly/opencode/opencode.json" >/dev/null 2>&1; then
-            echo "FAIL: zai-only config still has openai provider"; exit 1
-          fi
-
-          # minimal: opencode.json plugin list must have exactly 1 entry (oh-my-openagent)
-          pluginCount=$(${pkgs.jq}/bin/jq '.plugin | length' "$minimal/opencode/opencode.json")
-          if [ "$pluginCount" != "1" ]; then
-            echo "FAIL: minimal plugins should have 1 entry, got $pluginCount"; exit 1
-          fi
-
-          touch $out
-        '';
-
         # Pi static agent tree produces the expected file set and settings body
         pi-agent-config-shape = pkgs.runCommand "pi-agent-config-shape-check" {} ''
           cfgd=${self.packages.${system}.pi-agent-config-default}
@@ -503,98 +440,6 @@
             touch $out
           '';
 
-        # NixOS opencode-for-user module instantiates and emits the activation
-        # script that materializes the config into targetDir.
-        opencode-for-user-module =
-          let
-            mockBaseModule = { lib, ... }: {
-              options.system.activationScripts = lib.mkOption {
-                type = lib.types.attrsOf (lib.types.submodule {
-                  options.text = lib.mkOption { type = lib.types.str; default = ""; };
-                  options.deps = lib.mkOption { type = lib.types.listOf lib.types.str; default = []; };
-                });
-                default = {};
-              };
-            };
-            eval = nixpkgs.lib.evalModules {
-              modules = [
-                mockBaseModule
-                self.nixosModules.opencode-for-user
-                {
-                  _module.args.pkgs = pkgs;
-                  engineering-agents.opencode-for-user = {
-                    enable = true;
-                    user = "testuser";
-                    group = "testgroup";
-                    targetDir = "/tmp/test-opencode";
-                    args = {};
-                  };
-                }
-              ];
-            };
-            scriptText = eval.config.system.activationScripts."opencode-for-user".text;
-          in
-          pkgs.runCommand "opencode-for-user-module-check" {
-            inherit scriptText;
-          } ''
-            # The script uses a shell `$target` var, so assert on invariants
-            # that actually appear in the text, not expanded paths.
-            echo "$scriptText" | grep -q 'ln -sfn' || {
-              echo "FAIL: activation script must use ln -sfn to materialize config"
-              echo "Script: $scriptText"
-              exit 1
-            }
-            echo "$scriptText" | grep -q 'target="/tmp/test-opencode/opencode"' || {
-              echo "FAIL: activation script must target the configured targetDir/opencode"
-              echo "Script: $scriptText"
-              exit 1
-            }
-            echo "$scriptText" | grep -q '/opencode.json' || {
-              echo "FAIL: activation script must symlink opencode.json"
-              echo "Script: $scriptText"
-              exit 1
-            }
-            echo "$scriptText" | grep -q '/agents' || {
-              echo "FAIL: activation script must symlink the agents directory"
-              echo "Script: $scriptText"
-              exit 1
-            }
-            touch $out
-          '';
-
-        # Co-evolution guard: scan agent markdown for plugin references and
-        # assert any referenced plugin is in the default plugin set. Prevents
-        # a future agent from silently depending on a plugin that consumers
-        # using plugins = "minimal" (e.g., hermes) don't have.
-        opencode-agent-plugin-deps = pkgs.runCommand "opencode-agent-plugin-deps-check" {} ''
-          # Plugin names we manage (without @version suffix)
-          knownPlugins="oh-my-openagent opencode-openai-codex-auth opencode-ignore opencode-direnv opencode-md-table-formatter"
-
-          # Grep agent markdown for plugin-like references (@scope/name or name@version patterns)
-          # and extract unique plugin names found
-          found=$(${pkgs.gnugrep}/bin/grep -rohE '(@[a-zA-Z0-9_-]+/[a-zA-Z0-9_-]+|[a-zA-Z0-9_-]+)@[0-9]' ${./nix/modules/opencode/agents}/ 2>/dev/null | sed 's/@[0-9].*//' | sort -u || true)
-
-          if [ -z "$found" ]; then
-            # No plugin references found in agent files — baseline passes
-            touch $out
-            exit 0
-          fi
-
-          # Check each found plugin against known list
-          for plugin in $found; do
-            # Strip @scope/ prefix for comparison
-            baseName=$(echo "$plugin" | sed 's/^@[^/]*\///')
-            if ! echo "$knownPlugins" | grep -qw "$baseName"; then
-              echo "FAIL: agent file references plugin '$plugin' which is not in the managed plugin set"
-              echo "Managed plugins: $knownPlugins"
-              echo "If this plugin is needed, add it to defaultPlugins in nix/modules/opencode/config.nix"
-              exit 1
-            fi
-          done
-
-          touch $out
-        '';
-
         # Pi module builds a valid activation package
         pi-module = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
@@ -637,20 +482,6 @@
           ];
         };
 
-        # OpenCode module builds a valid activation package
-        opencode-module = home-manager.lib.homeManagerConfiguration {
-          inherit pkgs;
-          modules = [
-            self.homeManagerModules.opencode
-            {
-              home.username = testUser;
-              home.homeDirectory = testHome;
-              home.stateVersion = "25.05";
-              engineering-agents.opencode.enable = true;
-            }
-          ];
-        };
-
         # Claude Code module builds a valid activation package
         claude-code-module = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
@@ -665,7 +496,7 @@
           ];
         };
 
-        # Both modules together
+        # Combined Pi + Claude Code default module
         both-modules = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           modules = [
@@ -677,7 +508,6 @@
               engineering-agents.pi.enable = true;
               engineering-agents.pi.enableAgentKit = true;
               engineering-agents.pi.enableVisualExplainer = true;
-              engineering-agents.opencode.enable = true;
               engineering-agents.claude-code.enable = true;
             }
           ];

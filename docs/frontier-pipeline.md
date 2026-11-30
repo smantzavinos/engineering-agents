@@ -1,6 +1,6 @@
 # Frontier Pipeline
 
-> **Status: the process on Pi** ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)), run by the `scope`, `run-plan` and `run-epic` skills. It has not yet built a real feature with a model: the first run is a supervised pilot. OpenCode and Hermes run the sequential pipeline ([process.md](process.md), [orchestration.md](orchestration.md), [plan-levels.md](plan-levels.md)). **The skills are the source of truth**; this page is an overview with an example. Where they differ, the skills win. The design and its reasons are in `plans/2026_10_21_architecture_driven_plans/plan.md`.
+> **Status: the process on Pi** ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)), run by the `scope`, `run-plan` and `run-epic` skills. Hermes runs the sequential pipeline ([process.md](process.md), [orchestration.md](orchestration.md), [plan-levels.md](plan-levels.md)); OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md). **The skills are the source of truth**; this page is an overview with an example. Where they differ, the skills win. The design and its reasons are in `plans/2026_10_21_architecture_driven_plans/plan.md`.
 
 ## The shape
 

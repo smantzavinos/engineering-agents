@@ -121,14 +121,14 @@ if [[ ! -e "$REPO_ROOT/agents/pi-team-reviewer.md" ]]; then
 else
   fail "pi-team-reviewer agent is removed with team mode"
 fi
-# The sequential pipeline is retired for Pi (ADR 0007) and kept for OpenCode
-# and Hermes: its skills are restricted to those two harnesses.
+# The sequential pipeline is retired for Pi (ADR 0007) and OpenCode is retired
+# (ADR 0011); its skills are restricted to Hermes.
 for sequential in execution-orchestrator execute-task create-worklog \
                   create-plan review-plan review-code; do
-  if grep -qx 'harnesses: \[opencode, hermes\]' "$REPO_ROOT/skills/$sequential/SKILL.md"; then
-    pass "${sequential} is restricted to OpenCode and Hermes"
+  if grep -qx 'harnesses: \[hermes\]' "$REPO_ROOT/skills/$sequential/SKILL.md"; then
+    pass "${sequential} is restricted to Hermes"
   else
-    fail "${sequential} must be restricted to OpenCode and Hermes (retired for Pi, ADR 0007)"
+    fail "${sequential} must be restricted to Hermes (retired for Pi in ADR 0007 and OpenCode in ADR 0011)"
   fi
 done
 

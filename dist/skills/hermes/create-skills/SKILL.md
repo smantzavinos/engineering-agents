@@ -1,21 +1,23 @@
 ---
 name: create-skills
-description: Create valid OpenCode SKILL.md skills (naming rules, frontmatter schema, discovery paths, templates) and optionally configure opencode.json skill permissions.
+description: Create valid Pi / canonical SKILL.md skills (naming rules, frontmatter schema, discovery paths, templates).
 compatibility: hermes
 metadata:
   audience: maintainers
-  domain: opencode
+  domain: pi
 ---
 
 ## Goal
-Create new OpenCode skills quickly and correctly.
+Create new Pi and canonical repo skills quickly and correctly.
 
 ## Where skills live
-OpenCode discovers skills at:
-- (Claude-compatible) Project: `.claude/skills/<name>/SKILL.md` *(default for maximum compatibility)*
+Pi discovers skills at:
+- Project: `.pi/skills/<name>/SKILL.md`
+- Global: `~/.pi/agent/skills/<name>/SKILL.md`
+- (Claude-compatible) Project: `.claude/skills/<name>/SKILL.md`
 - (Claude-compatible) Global: `~/.claude/skills/<name>/SKILL.md`
-- Project: `.opencode/skills/<name>/SKILL.md` *(use this if the repo already uses `.opencode/skills` for consistency)*
-- Global: `~/.config/opencode/skills/<name>/SKILL.md`
+
+In `engineering-agents` itself, author canonical skills at `skills/<name>/SKILL.md` (without a `compatibility:` frontmatter line) and render them with `node tools/render-skills.mjs --write`.
 
 ## Naming rules (must follow)
 - `name` must match directory name containing `SKILL.md`
@@ -23,15 +25,12 @@ OpenCode discovers skills at:
 - `name` regex: `^[a-z0-9]+(-[a-z0-9]+)*$`
 
 ## Template (copy/paste)
-Default: create `.claude/skills/<name>/SKILL.md`.
-
-If the repo already uses `.opencode/skills`, create `.opencode/skills/<name>/SKILL.md` instead.
+For a repo-local Pi skill, create `.pi/skills/<name>/SKILL.md`:
 
 ```md
 ---
 name: <name>
 description: <when to use this skill and what it does>
-compatibility: opencode
 ---
 
 ## What I do
@@ -54,32 +53,10 @@ Use this when...
 - Description answers: “use this when …” (not just a label)
 - Include concrete do/don’t constraints and any required tools
 - Prefer small, composable skills over one mega-skill
+- Put reusable checklists and templates in `references/` next to `SKILL.md`
 
-## Ralph-loop stop criteria (optional, for loop-driven skills)
-If a skill is intended to be run under a Ralph loop (or any iterative driver), it MUST define explicit stopping criteria and emit a machine-readable status.
-
-- Separate “this pass finished” from “the loop should stop”.
-- Define objective exit criteria (what must be true for the loop to stop).
-- Prefer a machine-readable promise tag at the end of the response:
-  - `<promise>DONE</promise>` only when exit criteria are met
-  - `<promise>NOT_DONE</promise>` when another cycle is required (even if fixes were applied)
-- MUST NOT claim “the task is complete” solely because issues were fixed; completion is based on meeting the exit criteria.
-- When outputting `NOT_DONE`, include a short recommended next action (e.g., “re-run after fixes”, “request decisions <IDs>”).
-
-## Permissions (optional)
-In `opencode.json`, you can gate skills via `permission.skill`:
-
-```json
-{
-  "permission": {
-    "skill": {
-      "*": "allow",
-      "experimental-*": "ask",
-      "internal-*": "deny"
-    }
-  }
-}
-```
+## Discoverability (optional)
+To keep a skill loadable manually (`/skill:<name>`) without adding it to the system prompt, add `disable-model-invocation: true` in frontmatter (or add it to `hiddenSkills` in `harnesses/pi.json` for canonical repo skills).
 
 ## Troubleshooting
 - Skill not listed: verify path + `SKILL.md` caps + frontmatter includes `name` and `description`

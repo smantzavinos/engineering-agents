@@ -1,6 +1,6 @@
 # Agent Architecture & Workflow
 
-> **This describes the sequential pipeline, which OpenCode and Hermes run.** Pi runs the frontier pipeline instead ([frontier-pipeline.md](frontier-pipeline.md), [ADR 0007](adr/0007-frontier-pipeline-on-pi.md)): the sequential skills and the `discovery`, `design` and `execute` presets are no longer installed for Pi, so the Pi presets and Pi subagent calls shown here are history.
+> **This describes the sequential pipeline, which Hermes runs.** Pi runs the frontier pipeline instead ([frontier-pipeline.md](frontier-pipeline.md), [ADR 0007](adr/0007-frontier-pipeline-on-pi.md)); OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md). The sequential skills and the `discovery`, `design` and `execute` presets are no longer installed for Pi, so the Pi presets and Pi subagent calls shown here are historical.
 
 This document defines the three agent modes, how they interact, when sub-agents are spawned, and the complete flow from idea to implementation.
 
@@ -137,21 +137,9 @@ flowchart TD
         E6check -->|Yes| E7
     end
 
-    subgraph TEAM["⚡ TEAM EXECUTION — OpenCode"]
-        direction TB
-        T1[Create team_plan.md from reviewed approach]
-        T2[Review team_plan.md]
-        T3[Contracts + fast implementers]
-        T4[Live review + remediation + rescue]
-        T5[Lead gates + integration commits]
-        T6[Close team + fresh strong final review]
-        T1 --> T2 --> T3 --> T4 --> T5 --> T6
-    end
-
     %% Connections between phases
     DISCOVERY -->|"brief.md written<br/>Human starts Design"| DESIGN
     DESIGN -->|"standard: approach.md written<br/>Human switches to Execute"| EXECUTION
-    DESIGN -->|"team mode selected after reviewed approach"| TEAM
     DESIGN -->|"epic: approach.md + epic.md + epic_review.md written<br/>Human switches to Execute child plans"| EXECUTION
 ```
 

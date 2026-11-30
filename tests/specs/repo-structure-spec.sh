@@ -72,8 +72,10 @@ assert_file_exists "$REPO_ROOT/docs/references/standard-test-levels.md" "referen
 assert_file_exists "$REPO_ROOT/docs/references/task-tracking.md" "references/task-tracking.md exists"
 assert_file_exists "$REPO_ROOT/docs/references/delivery-pipeline.md" "references/delivery-pipeline.md exists"
 
-# Skills (22 total)
+# Skills (core frontier + sequential + utility)
 SKILLS=(
+  prototype scope run-plan run-epic map-patterns
+  plan implement review architecture-model delegate test-quality
   discovery design research
   create-plan review-plan
   create-worklog
@@ -81,7 +83,7 @@ SKILLS=(
   review-code review-approach review-epic
   assess-repo create-skills pull-request
   backlog triage-backlog work-item
-  configure-opencode
+  configure-pi
 )
 for skill in "${SKILLS[@]}"; do
   assert_file_exists "$REPO_ROOT/skills/${skill}/SKILL.md" "Skill: ${skill}/SKILL.md exists"
@@ -99,7 +101,7 @@ assert_file_exists "$REPO_ROOT/agents/README.md" "agents/README.md exists"
 
 # Nix modules
 assert_file_exists "$REPO_ROOT/nix/modules/pi/default.nix" "Pi module exists"
-assert_file_exists "$REPO_ROOT/nix/modules/opencode/default.nix" "OpenCode module exists"
+assert_file_exists "$REPO_ROOT/nix/modules/claude-code/default.nix" "Claude Code module exists"
 assert_file_exists "$REPO_ROOT/nix/modules/pi/compile-managed-packages.mjs" "Compile helper exists"
 assert_file_exists "$REPO_ROOT/nix/modules/pi/guardrails.json" "Guardrails config exists"
 assert_file_exists "$REPO_ROOT/scripts/check-updates.sh" "check-updates.sh exists"
@@ -109,7 +111,7 @@ assert_file_contains "$REPO_ROOT/README.md" "engineering-agents" "README mention
 assert_file_contains "$REPO_ROOT/README.md" "homeManagerModules" "README documents homeManagerModules"
 assert_file_contains "$REPO_ROOT/flake.nix" "homeManagerModules" "Flake exposes homeManagerModules"
 assert_file_contains "$REPO_ROOT/flake.nix" "llmAgents" "Flake references llmAgents input"
-assert_file_contains "$REPO_ROOT/flake.nix" "opencode" "Flake references OpenCode module"
+assert_file_contains "$REPO_ROOT/flake.nix" "pi-for-user" "Flake exposes NixOS pi-for-user module"
 assert_file_contains "$REPO_ROOT/docs/process.md" "Opportunistic Parallel Dispatch" "Process documents opportunistic parallel dispatch (ADR 0006)"
 
 # ============================================================

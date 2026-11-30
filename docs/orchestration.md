@@ -1,6 +1,6 @@
 # Orchestration
 
-> **This describes the sequential pipeline, which OpenCode and Hermes run.** Pi runs the frontier pipeline instead ([frontier-pipeline.md](frontier-pipeline.md), [ADR 0007](adr/0007-frontier-pipeline-on-pi.md)): the sequential skills and the `discovery`, `design` and `execute` presets are no longer installed for Pi, so the Pi presets and Pi subagent calls shown here are history.
+> **This describes the sequential pipeline, which Hermes runs.** Pi runs the frontier pipeline instead ([frontier-pipeline.md](frontier-pipeline.md), [ADR 0007](adr/0007-frontier-pipeline-on-pi.md)); OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md). The sequential skills and the `discovery`, `design` and `execute` presets are no longer installed for Pi, so any Pi presets or Pi subagent calls shown here are historical.
 
 This document defines the three agent modes that drive the autonomous development process, how they interact with the human, and practical guidance for invoking each.
 
@@ -351,91 +351,44 @@ Each sub-agent starts with **fresh context**. This is critical:
 
 > **Retired:** Parallel DAG/fence execution was retired by
 > [ADR 0006](adr/0006-retire-parallel-execution.md) (archived under
-> `docs/investigations/2026-09-23-retired-parallel-execution/`). Pi now runs the
+> `docs/investigations/2026-09-23-retired-parallel-execution/`). Pi runs the
 > [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)),
-> while OpenCode and Hermes run the sequential pipeline above. The role-to-runtime
-> and model mapping tables below remain as reference for the sequential pipeline.
-
-#### Parallel execution roles
-
-| Role | Responsibility |
-|---|---|
-| Parent orchestrator | Owns the loop. Generates one DAG script per fence group, runs host verification, classifies failures, applies fixes, commits checkpoints. |
-| Contract author | Freezes the interface surface and authors failing tests for `contract` tasks. Never an implementer of those tasks. |
-| Implementer | Makes a frozen test pass inside its declared write-set. Runs only its own task-scoped check. |
-| Group reviewer | Reviews each fence-group diff; may demand a break-it demonstration on a specific suspect test. |
-| Final reviewer | Starts fresh after the last group and reviews the complete diff against `plan.md`. |
-
-| Role | Agent |
-|---|---|
-| Parent orchestrator | primary Pi session with the `execute` preset |
-| Contract author | `planner` |
-| Implementer | `worker-high` / `worker-low` by task tier, or `ui-worker` for frontend work |
-| Group reviewer | `code-reviewer` with the `dynamic-review-code` skill |
-| Final reviewer | `oracle`, fresh context |
+> Hermes runs the sequential pipeline above, and OpenCode is retired ([ADR 0011](adr/0011-retire-opencode.md)).
+> The role-to-runtime and model mapping tables below remain as reference for the sequential pipeline.
 
 #### Role-to-runtime mapping
 
-The canonical role inventory (12 roles, independence rules, execution
-tiers) is defined in [Agent Roles](references/agent-roles.md); per-repo
-model assignment is a repo hook checked by assess-repo. Pi resolves these
-to named subagents; OpenCode's sequential pipeline resolves the equivalent
-roles to categories. Repository/user overrides remain the source of truth.
+The canonical role inventory (independence rules, execution tiers, and the Pi
+frontier vs Hermes sequential split) is defined in [Agent Roles](references/agent-roles.md);
+per-repo model assignment is a repo hook checked by `assess-repo`. Hermes
+renders `pi -p --model <model-for-ROLE>` calls for sequential roles;
+repository/user overrides remain the source of truth.
 
-| Role | Pi agent | OpenCode agent type/category |
-|---|---|---|
-| Parent orchestrator | primary session (`execute` preset) | primary Execute agent/chat |
-| Planner / contract author | `planner` | category `deep` |
-| Implementer, high tier | `worker-high` | category `unspecified-high` |
-| Implementer, low tier | `worker-low` | category `unspecified-low` |
-| Visual implementer | `ui-worker` | category `visual-engineering` |
-| Plan reviewer | `plan-reviewer` | category `deep` |
-| Group / code reviewer | `code-reviewer` | category `unspecified-high` |
-| Fresh final reviewer | `oracle` | external category `deep` |
-| Escalation / hard debugging | `oracle` | `ultrabrain` |
-
-In Parallel execution, `class: contract` and the `ui` flag pick the model and agent when the
-group script is generated. There are no lanes or claims.
+| Role | Sequential role name |
+|---|---|
+| Parent orchestrator | primary orchestrator session |
+| Planner / contract author | `planner` |
+| Implementer, high tier | `worker-high` |
+| Implementer, low tier | `worker-low` |
+| Visual implementer | `ui-worker` |
+| Plan reviewer | `plan-reviewer` |
+| Code reviewer | `code-reviewer` |
+| Fresh final reviewer | `oracle` |
+| Escalation / hard debugging | `oracle` |
 
 #### Suggested model mapping
 
 These are recommendations, not hard requirements. Repository/user overrides remain the source
 of truth.
 
-| Agent type/category | Intended work | General model suggestion | GitHub Copilot suggestion |
+| Tier / slot | Intended work | General model suggestion | GitHub Copilot suggestion |
 |---|---|---|---|
 | Primary lead | orchestration and decisions | GPT-5.5 or Claude Opus-class reasoning model | `github-copilot/claude-opus-4.8` |
-| `unspecified-low` | mechanical isolated edits and decision-complete cheap tasks | GLM-5.2 or a fast coding model | `github-copilot/kimi-k2.7-code` |
-| `unspecified-high` | standard implementation, contract authoring, group review | Claude Sonnet 5 or GLM-5.2 | `github-copilot/claude-sonnet-5` |
-| `visual-engineering` | UI, accessibility, interaction, visual work | Gemini 3.5 Flash | `github-copilot/gemini-3.5-flash` |
-| `deep` | planned complex implementation and fresh authoritative final review | GPT-5.5 or Claude Opus-class coding/review model | `github-copilot/claude-opus-4.8` |
-| `ultrabrain` | escalation-only: unusually hard final reviews and difficult debugging | GPT-5.5/5.6 or Claude Opus-class highest-reasoning model | `github-copilot/claude-opus-4.8` |
-
-`ultrabrain` is escalation-only/low-volume by design, so `github-copilot/claude-fable-5`
-(priciest, smartest) is a reasonable per-repo swap-in when cost is not the binding constraint.
-
-### Rigor tradeoffs (explicit)
-
-| Guarantee | Sequential | Parallel |
-|-----------|------------|---------|
-| Per-task break-it check | yes | removed; reviewer-initiated on suspicion instead |
-| Test authorship | implementer writes its own test | different agent, frozen before implementation, diff-checked |
-| Commit granularity | per task | per verified fence group |
-| Review context | fresh per pass | per-group review plus a fresh strong final review |
-| Verification location | inside the task | on the host, by the parent, at fence boundaries |
-
-### Runtime constraints
-
-These are properties of the runtime, not preferences:
-
-- Use `runs.all`, never `runs.run` — `runs.run` throws and aborts in-flight siblings.
-- Result objects expose `ok`; there is no `status` field.
-- Every child needs an explicit `model`.
-- A child `gate:` cannot carry verification: acceptance evidence is validated before the gate
-  command's result is consulted.
-- There is no `worktree.apply`, so groups share the tree and write-set collisions must be
-  prevented at plan time inside a fence group.
-- A run allows 64 spawns and never refunds them; per-child default timeout is 30 minutes.
+| `worker-low` | mechanical isolated edits and decision-complete cheap tasks | GLM-5.2 or a fast coding model | `github-copilot/kimi-k2.7-code` |
+| `worker-high` | standard implementation, contract authoring, code review | Claude Sonnet 5 or GLM-5.2 | `github-copilot/claude-sonnet-5` |
+| `ui-worker` | UI, accessibility, interaction, visual work | Gemini 3.5 Flash | `github-copilot/gemini-3.5-flash` |
+| `planner` / `plan-reviewer` / `code-reviewer` | planned complex implementation and fresh authoritative final review | GPT-5.5 or Claude Opus-class coding/review model | `github-copilot/claude-opus-4.8` |
+| `oracle` | escalation-only: unusually hard final reviews and difficult debugging | GPT-5.5/5.6 or Claude Opus-class highest-reasoning model | `github-copilot/claude-opus-4.8` |
 
 See [ADR 0006](adr/0006-retire-parallel-execution.md) for the retirement record and
 [Frontier Pipeline](frontier-pipeline.md) for the current Pi pipeline.
@@ -468,7 +421,7 @@ See [ADR 0006](adr/0006-retire-parallel-execution.md) for the retirement record 
 | **`vision`** | Visual | Analyze screenshots, UI mockups, visual content | — |
 | **`oracle`** | Frontier (highest) | Read-only second opinion, architecture advice | — |
 
-> **Harness note:** The agent names in these tables describe the Pi roster, where every role is a named subagent. OpenCode ships only the three primary mode agents (`discovery`, `design`, `execute`) and delegates every engineering sub-role through the `task` tool: planning and all reviews default to `category="deep"` (escalate to `category="ultrabrain"` only for unusually hard or unique cases), the oracle read-only second opinion uses `category="ultrabrain"`, implementation roles use `category="deep"` (UI to `visual-engineering`), and research uses the built-in `explore` (codebase) and `librarian` (external) subagent types. The skill bodies are generated per harness from one canonical source — see [Skill Rendering](skill-rendering.md).
+> **Harness note:** The agent names in these tables describe the sequential role roster run by Hermes via `pi -p` subprocesses. Pi runs the [Frontier Pipeline](frontier-pipeline.md) with its own six roles (`plan-author`, `implementer`, `reviewer`, `helper`, `researcher`, `oracle`). The skill bodies are generated per harness from one canonical source — see [Skill Rendering](skill-rendering.md).
 
 ### Full Process with Agent Assignments
 

@@ -22,8 +22,8 @@ fail() { FAIL=$((FAIL + 1)); printf '  FAIL: %s\n' "$1" >&2; }
 printf 'Skill render pipeline verification\n'
 printf '==================================\n\n'
 
-# Harness profiles exist and are valid JSON
-for harness in pi opencode hermes; do
+# Harness profiles exist and are valid JSON (OpenCode retired by ADR 0011)
+for harness in pi hermes; do
   profile="$REPO_ROOT/harnesses/${harness}.json"
   if node -e "JSON.parse(require('fs').readFileSync('$profile','utf8'))" 2>/dev/null; then
     pass "Harness profile '${harness}.json' is valid JSON"
@@ -31,6 +31,11 @@ for harness in pi opencode hermes; do
     fail "Harness profile '${harness}.json' is missing or invalid JSON"
   fi
 done
+if [[ -e "$REPO_ROOT/harnesses/opencode.json" || -e "$REPO_ROOT/dist/skills/opencode" ]]; then
+  fail "OpenCode harness profile / rendered tree must be absent (retired by ADR 0011)"
+else
+  pass "OpenCode harness profile and rendered tree are absent (retired by ADR 0011)"
+fi
 
 # Renderer has valid syntax
 if node --check "$REPO_ROOT/tools/render-skills.mjs" 2>/dev/null; then
@@ -60,11 +65,11 @@ for packaged in discover-and-design discover-and-design-simple; do
 done
 
 # Retired parallel-machinery skills must not be rendered anywhere
-for retired in dynamic-create-plan dynamic-execute-plan dynamic-review-plan dynamic-review-code direct-plan create-team-plan review-team-plan create-team-worklog execution-orchestrator-team; do
-  if [[ -e "$REPO_ROOT/dist/skills/pi/${retired}" || -e "$REPO_ROOT/dist/skills/opencode/${retired}" ]]; then
+for retired in dynamic-create-plan dynamic-execute-plan dynamic-review-plan dynamic-review-code direct-plan create-team-plan review-team-plan create-team-worklog execution-orchestrator-team configure-opencode; do
+  if [[ -e "$REPO_ROOT/dist/skills/pi/${retired}" || -e "$REPO_ROOT/dist/skills/hermes/${retired}" ]]; then
     fail "${retired} is retired but still rendered"
   else
-    pass "${retired} is not rendered (retired with ADR 0006)"
+    pass "${retired} is not rendered (retired)"
   fi
 done
 
@@ -126,69 +131,6 @@ for packaged in architecture-model/tools/model-check.mjs \
   fi
 done
 
-# OpenCode tree must not contain Pi-style subagent() calls
-if grep -rn 'subagent(' "$REPO_ROOT/dist/skills/opencode/" >/dev/null 2>&1; then
-  fail "OpenCode tree must not contain Pi 'subagent(...)' delegation"
-else
-  pass "OpenCode tree uses only OpenCode-style delegation"
-fi
-
-# The review/oracle roles must render as category delegation in OpenCode
-# (replacing the former plan-reviewer / code-reviewer / oracle subagents).
-for skill_check in \
-  "execution-orchestrator:review-plan" \
-  "execution-orchestrator:review-code" \
-  "design:review-approach"; do
-  skill="${skill_check%%:*}"
-  loadskill="${skill_check##*:}"
-  if grep -q "task(category=\"deep\", load_skills=\[\"${loadskill}\"\]" \
-      "$REPO_ROOT/dist/skills/opencode/${skill}/SKILL.md"; then
-    pass "OpenCode ${skill} delegates ${loadskill} via category"
-  else
-    fail "OpenCode ${skill} does not delegate ${loadskill} via category"
-  fi
-done
-
-# OpenCode plan creation and implementation roles delegate via task categories
-if grep -q 'task(category="deep", load_skills=\["create-plan"\]' \
-    "$REPO_ROOT/dist/skills/opencode/execution-orchestrator/SKILL.md"; then
-  pass "OpenCode execution-orchestrator delegates planning via category"
-else
-  fail "OpenCode execution-orchestrator does not delegate planning via category"
-fi
-if grep -q 'task(category="unspecified-high", load_skills=\["execute-task"\]' \
-    "$REPO_ROOT/dist/skills/opencode/execution-orchestrator/SKILL.md"; then
-  pass "OpenCode execution-orchestrator delegates task execution via category"
-else
-  fail "OpenCode execution-orchestrator does not delegate task execution via category"
-fi
-
-# OpenCode research roles delegate to built-in explore/librarian subagent types
-if grep -q 'task(subagent_type="explore", load_skills=\["research"\]' \
-    "$REPO_ROOT/dist/skills/opencode/design/SKILL.md"; then
-  pass "OpenCode design delegates codebase research to the explore subagent"
-else
-  fail "OpenCode design does not delegate codebase research to explore"
-fi
-if grep -q 'task(subagent_type="librarian", load_skills=\["research"\]' \
-    "$REPO_ROOT/dist/skills/opencode/design/SKILL.md"; then
-  pass "OpenCode design delegates external research to the librarian subagent"
-else
-  fail "OpenCode design does not delegate external research to librarian"
-fi
-
-# configure-opencode is OpenCode-only and must not leak into the Pi tree
-if [[ -e "$REPO_ROOT/dist/skills/pi/configure-opencode" ]]; then
-  fail "configure-opencode (opencode-only) leaked into the Pi tree"
-else
-  pass "configure-opencode is excluded from the Pi tree"
-fi
-if [[ -f "$REPO_ROOT/dist/skills/opencode/configure-opencode/SKILL.md" ]]; then
-  pass "configure-opencode is present in the OpenCode tree"
-else
-  fail "configure-opencode is missing from the OpenCode tree"
-fi
-
 # configure-pi is Pi-only, project-scoped, and preserves the spawn-limit boundary.
 if [[ -f "$REPO_ROOT/dist/skills/pi/configure-pi/SKILL.md" ]] \
   && grep -Fq '`.pi/settings.json`' "$REPO_ROOT/dist/skills/pi/configure-pi/SKILL.md" \
@@ -204,14 +146,8 @@ if [[ -f "$REPO_ROOT/dist/skills/pi/configure-pi/SKILL.md" ]] \
 else
   fail "configure-pi is missing Pi project settings, repository Guardrails, session naming, or spawn-limit boundaries"
 fi
-if [[ -e "$REPO_ROOT/dist/skills/opencode/configure-pi" ]]; then
-  fail "configure-pi (pi-only) leaked into the OpenCode tree"
-else
-  pass "configure-pi is excluded from the OpenCode tree"
-fi
 
-# Team mode was replaced by code-mode execution: the Pi-only team skills are gone,
-# and the retired orchestration skills render for OpenCode only.
+# Team mode was retired (ADR 0006): the Pi-only team skills are gone.
 for gone in pi-team-plan pi-team-lead pi-team-worker; do
   if [[ ! -e "$REPO_ROOT/dist/skills/pi/${gone}" ]]; then
     pass "${gone} is absent from the Pi tree"
@@ -219,18 +155,16 @@ for gone in pi-team-plan pi-team-lead pi-team-worker; do
     fail "${gone} must be absent from the Pi tree"
   fi
 done
-# The sequential pipeline is retired for Pi (ADR 0007), which runs the
-# frontier pipeline instead. OpenCode and Hermes still run it, so its skills
-# render for those two and must not reach the Pi tree. Still harness-scoped:
-# configure-* and the Hermes-process skills (skill-sync, software-development).
+# The sequential pipeline is retired for Pi (ADR 0007) and OpenCode is retired
+# (ADR 0011). Hermes still runs the sequential pipeline, so its skills render
+# for Hermes and must not reach the Pi tree.
 for sequential in discovery design research review-approach review-epic \
                   create-plan review-plan create-worklog execute-task \
                   execution-orchestrator review-code prototype-first work-item; do
-  if [[ -f "$REPO_ROOT/dist/skills/opencode/${sequential}/SKILL.md" ]] \
-     && [[ -f "$REPO_ROOT/dist/skills/hermes/${sequential}/SKILL.md" ]]; then
-    pass "${sequential} renders for OpenCode and Hermes"
+  if [[ -f "$REPO_ROOT/dist/skills/hermes/${sequential}/SKILL.md" ]]; then
+    pass "${sequential} renders for Hermes"
   else
-    fail "${sequential} must render for OpenCode and Hermes (they still run the sequential pipeline)"
+    fail "${sequential} must render for Hermes (Hermes still runs the sequential pipeline)"
   fi
   if [[ -e "$REPO_ROOT/dist/skills/pi/${sequential}" ]]; then
     fail "${sequential} is retired for Pi (ADR 0007) but still rendered there"
@@ -246,10 +180,10 @@ for hermes_seq in discover-and-design discover-and-design-simple; do
   fi
 done
 for hermes_only in skill-sync software-development; do
-  if [[ -e "$REPO_ROOT/dist/skills/pi/${hermes_only}" || -e "$REPO_ROOT/dist/skills/opencode/${hermes_only}" ]]; then
-    fail "${hermes_only} (hermes-only) leaked into pi/opencode trees"
+  if [[ -e "$REPO_ROOT/dist/skills/pi/${hermes_only}" ]]; then
+    fail "${hermes_only} (hermes-only) leaked into the pi tree"
   else
-    pass "${hermes_only} is excluded from the pi/opencode trees"
+    pass "${hermes_only} is excluded from the pi tree"
   fi
   if [[ -f "$REPO_ROOT/dist/skills/hermes/${hermes_only}/SKILL.md" ]]; then
     pass "${hermes_only} is present in the Hermes tree"
@@ -259,18 +193,18 @@ for hermes_only in skill-sync software-development; do
 done
 
 # Per-harness discoverability: hiddenSkills in harnesses/pi.json must render
-# disable-model-invocation for Pi only, never for OpenCode.
+# disable-model-invocation in frontmatter for Pi only, never leak into Hermes.
 for hidden in configure-pi create-skills; do
-  if grep -Fq 'disable-model-invocation: true' "$REPO_ROOT/dist/skills/pi/${hidden}/SKILL.md"; then
+  if grep -Eq '^disable-model-invocation: true$' "$REPO_ROOT/dist/skills/pi/${hidden}/SKILL.md"; then
     pass "${hidden} is hidden from the Pi system prompt"
   else
     fail "${hidden} should be hidden from the Pi system prompt"
   fi
-  if [[ -f "$REPO_ROOT/dist/skills/opencode/${hidden}/SKILL.md" ]] \
-     && grep -Fq 'disable-model-invocation' "$REPO_ROOT/dist/skills/opencode/${hidden}/SKILL.md"; then
-    fail "${hidden} discoverability must not leak into the OpenCode tree"
+  if [[ -f "$REPO_ROOT/dist/skills/hermes/${hidden}/SKILL.md" ]] \
+     && grep -Eq '^disable-model-invocation:' "$REPO_ROOT/dist/skills/hermes/${hidden}/SKILL.md"; then
+    fail "${hidden} discoverability must not leak into the Hermes tree"
   else
-    pass "${hidden} discoverability does not leak into the OpenCode tree"
+    pass "${hidden} discoverability does not leak into the Hermes tree"
   fi
 done
 for shown in assess-repo; do
@@ -281,17 +215,15 @@ for shown in assess-repo; do
   fi
 done
 
-# The team-mode execution skills are OpenCode-only and must not leak into Pi
-# Retired team skills must not appear in either harness tree (covered above), and
-# the retired parallel resources must not be referenced by any rendered skill.
-if grep -rqE 'dynamic-(create|execute|review)|execution-orchestrator-team|create-team-plan' "$REPO_ROOT/dist/skills/pi" "$REPO_ROOT/dist/skills/opencode" 2>/dev/null; then
+# Retired parallel resources must not be referenced by any rendered skill.
+if grep -rqE 'dynamic-(create|execute|review)|execution-orchestrator-team|create-team-plan' "$REPO_ROOT/dist/skills/pi" "$REPO_ROOT/dist/skills/hermes" 2>/dev/null; then
   fail "rendered skills must not reference retired parallel machinery"
 else
   pass "rendered skills reference no retired parallel machinery"
 fi
 
 # Every rendered SKILL.md must carry the harness-correct compatibility value
-for harness in pi opencode hermes; do
+for harness in pi hermes; do
   bad=0
   while IFS= read -r f; do
     if ! grep -q "^compatibility: ${harness}$" "$f"; then bad=$((bad + 1)); fi
