@@ -23,6 +23,14 @@
     {
       "source": "docs/references/pr-review.md",
       "target": "docs/references/pr-review.md"
+    },
+    {
+      "source": "docs/references/comment-style.md",
+      "target": "docs/references/comment-style.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "docs/references/owner-policy.md"
     }
   ],
   "backlog": [
@@ -33,6 +41,14 @@
     {
       "source": "docs/references/delivery-pipeline.md",
       "target": "docs/references/delivery-pipeline.md"
+    },
+    {
+      "source": "docs/references/comment-style.md",
+      "target": "docs/references/comment-style.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "docs/references/owner-policy.md"
     }
   ],
   "triage-backlog": [
@@ -43,6 +59,14 @@
     {
       "source": "docs/references/delivery-pipeline.md",
       "target": "docs/references/delivery-pipeline.md"
+    },
+    {
+      "source": "docs/references/comment-style.md",
+      "target": "docs/references/comment-style.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "docs/references/owner-policy.md"
     }
   ],
   "work-item": [
@@ -53,6 +77,14 @@
     {
       "source": "docs/references/delivery-pipeline.md",
       "target": "docs/references/delivery-pipeline.md"
+    },
+    {
+      "source": "docs/references/comment-style.md",
+      "target": "docs/references/comment-style.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "docs/references/owner-policy.md"
     }
   ],
   "software-development": [
@@ -67,6 +99,10 @@
     {
       "source": "docs/references/agent-roles.md",
       "target": "references/agent-roles.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "references/owner-policy.md"
     }
   ],
   "execution-orchestrator": [
@@ -95,6 +131,44 @@
     {
       "source": "docs/references/agent-roles.md",
       "target": "references/agent-roles.md"
+    },
+    {
+      "source": "docs/references/pattern-catalog.md",
+      "target": "references/pattern-catalog.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "references/owner-policy.md"
+    }
+  ],
+  "architecture-model": [
+    {
+      "source": "tools/model-check.mjs",
+      "target": "tools/model-check.mjs"
+    },
+    {
+      "source": "docs/references/pattern-catalog.md",
+      "target": "references/pattern-catalog.md"
+    },
+    {
+      "source": "docs/references/plans-across-repositories.md",
+      "target": "references/repositories.md"
+    }
+  ],
+  "map-patterns": [
+    {
+      "source": "docs/references/pattern-catalog.md",
+      "target": "references/pattern-catalog.md"
+    }
+  ],
+  "babysit-pr": [
+    {
+      "source": "docs/references/comment-style.md",
+      "target": "docs/references/comment-style.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "docs/references/owner-policy.md"
     }
   ]
 }

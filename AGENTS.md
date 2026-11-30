@@ -33,7 +33,8 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 
 ## Task Tracking
 - `docs/backlog.md` — canonical backlog and task-tracking contract for durable non-critical follow-up work.
-- Non-critical follow-up work belongs in the backlog with a stable `TASK-XXXX` ID and a source backlink.
+- Finish in task: agents add no backlog item without the owner's explicit approval. Work that belongs to the task is done there; minor findings left undone go under "Considered and not done"; genuine out-of-scope defects are proposed under "Proposed new issues (need your OK)".
+- Owner-approved follow-up work belongs in the backlog with a stable `TASK-XXXX` ID and a source backlink.
 - Critical discoveries that affect correctness, safety, scope, or verification must be raised immediately instead of being deferred into backlog-only tracking.
 
 ## Requirements
@@ -48,6 +49,10 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 - `docs/approaches/parallel.md` — Pi execution approach: DAG scheduler, planned fence groups, planning rules.
 - `docs/execution-patterns.md` — Parallel runtime constraints (sandbox, parent-driven loop).
 - Use plan/worklog artifacts to reference the canonical testing, backlog, and requirements docs instead of restating their policies inconsistently.
+
+## Board Automation
+- `docs/references/delivery-pipeline.md` — the board pipeline: statuses, gates, commands and scheduled jobs.
+- `docs/t3/README.md` — run the board ticks with systemd timers and one T3 server per board; `docs/hermes/README.md` — the Hermes runtime.
 
 ## Operational Memory
 - `docs/issues_learnings.md` — lightweight log for recurring issues and confirmed learnings that should stay visible across plans.

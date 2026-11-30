@@ -58,9 +58,9 @@ Run from the repo root. Rows must pass as written on the branch under review.
 | --------------- | -------------------------------------------------------------------------------------------------------------------- |
 | review state    | labels + `reviewed@<sha>` stamps per `docs/references/pr-review.md`                                                   |
 | agent handle    | `@smantzavinos` (agent operates under the owner account until a dedicated handle exists)                              |
-| sweep           | Scheduled sweep (`docs/t3/README.md` or `docs/hermes/pr-automation.md`), every 2 minutes, repo: `smantzavinos/engineering-agents`   |
+| sweep           | Scheduled sweep (`docs/t3/README.md` or `docs/hermes/pr-automation.md`), every 2 minutes, repo: `smantzavinos/engineering-agents` |
 | dispatch record | agent-side `dispatches.jsonl` (idempotency per head SHA)                                                             |
-| never-merge     | agents never merge; `pr:ready-merge` is the human decision surface                                                    |
+| never-merge     | agents never merge; `needs-human:merge` is the human decision surface                                                  |
 
 ## merge-gate
 

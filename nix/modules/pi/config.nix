@@ -34,6 +34,7 @@
 
 let
   nodejs = pkgs.nodejs;
+  getModelSet = import ./model-sets.nix { inherit lib; };
 
   # ============================================================
   # Managed Pi package declarations (single source of truth)
@@ -44,50 +45,32 @@ let
   # matching `gitSources` entry below — nix/AGENTS.md enforces this.
   managedPackages = {
     pi-subagents = {
-      source = {
-        type = "git";
-        packageName = "pi-subagents";
-        # Released v0.73.1 tag (npm gitHead). Needs Pi >=0.86.1 (pi-ai peer)
-        # and vendors undici 8.10.0. `fallbackModels` is unsupported: agent
-        # frontmatter or overrides using it are a hard load error. Keeps the
-        # Bun promise-hook fallback + acorn workflowScript parsing.
-        # Entry point: ./index.ts.
-        spec = "github:nicobailon/pi-subagents#8a403efba6975988cc0488ec8bb941db5ef1a19e";
-        installSpec = "github:nicobailon/pi-subagents#8a403efba6975988cc0488ec8bb941db5ef1a19e";
-      };
-    };
-
-    pi-hooks = {
-      source = {
-        type = "git";
-        packageName = "pi-hooks";
-        spec = "github:smantzavinos/pi-hooks#fb492365e5c83a170fe7aaabebb210e7b8f2c3d7";
-        installSpec = "github:smantzavinos/pi-hooks#fb492365e5c83a170fe7aaabebb210e7b8f2c3d7";
-      };
-      # LSP moved to pi-lens: never expose ./lsp/lsp.ts or ./lsp/lsp-tool.ts
-      # alongside it (two LSP clients per session duplicate language servers
-      # and watchers). Keep this selection if the source returns upstream.
-      expose = {
-        extensions = [
-          "./checkpoint/checkpoint.ts"
-          "./permission/permission.ts"
-          "./ralph-loop/ralph-loop.ts"
-          "./repeat/repeat.ts"
-          "./token-rate/token-rate.ts"
-        ];
-        skills = [ ];
-        prompts = [ ];
-        themes = [ ];
-      };
-    };
-
-    pi-agent-guidance = {
+      hiddenSkills = [ "pi-subagents" "council-mode" ];
       source = {
         type = "npm";
-        packageName = "@tmustier/pi-agent-guidance";
-        spec = "@tmustier/pi-agent-guidance@0.1.5";
-        installSpec = "@tmustier/pi-agent-guidance@0.1.5";
-        version = "0.1.5";
+        packageName = "pi-subagents";
+        # 0.77.0 ships compiled JS (entry ./index.js) and peers on Pi >=0.86.1,
+        # so it moved from a git pin back to npm. `fallbackModels` is
+        # unsupported: agent frontmatter or overrides using it are a hard
+        # load error.
+        spec = "pi-subagents@0.77.0";
+        installSpec = "pi-subagents@0.77.0";
+        version = "0.77.0";
+      };
+    };
+
+    # Durable self-compaction (`self_compact` tool) for long-running
+    # autonomous sessions and subagents; needs Pi >=0.87.
+    # Fork of nicknisi/pi-extensions (0.3.1+ base: includes Copilot endpoint,
+    # thinking level, and 60%/70%/10% small-window fallback upstream) adding
+    # `/self-compact-thresholds`, `/self-compact-thresholds-increase`, and
+    # `/self-compact-thresholds-decrease` for runtime session-persistent overrides.
+    pi-checkpoint = {
+      source = {
+        type = "git";
+        packageName = "pi-checkpoint";
+        spec = "github:smantzavinos/pi-extensions#dc508c926c1be62eeabdf8c6e94194bd787c9f97";
+        installSpec = "github:smantzavinos/pi-extensions#dc508c926c1be62eeabdf8c6e94194bd787c9f97";
       };
     };
 
@@ -95,13 +78,14 @@ let
       source = {
         type = "npm";
         packageName = "pi-mcp-adapter";
-        spec = "pi-mcp-adapter@2.37.0";
-        installSpec = "pi-mcp-adapter@2.37.0";
-        version = "2.37.0";
+        spec = "pi-mcp-adapter@5.2.0";
+        installSpec = "pi-mcp-adapter@5.2.0";
+        version = "5.2.0";
       };
     };
 
     pi-web-access = {
+      hiddenSkills = [ "librarian" ];
       source = {
         type = "npm";
         packageName = "pi-web-access";
@@ -217,6 +201,7 @@ let
     };
 
     pi-btw = {
+      hiddenSkills = [ "btw" ];
       source = {
         type = "npm";
         packageName = "pi-btw";
@@ -227,14 +212,15 @@ let
     };
 
     pi-lens = {
+      hiddenSkills = [ "pi-lens-write-ast-grep-rule" "pi-lens-write-tree-sitter-rule" ];
       source = {
         type = "npm";
         packageName = "pi-lens";
-        spec = "pi-lens@4.3.0";
-        installSpec = "pi-lens@4.3.0";
-        version = "4.3.0";
+        spec = "pi-lens@4.4.3";
+        installSpec = "pi-lens@4.4.3";
+        version = "4.4.3";
       };
-      # Replaces pi-hooks' LSP. Runtime policy lives in pi-lens-global.json + the
+      # Runtime policy lives in pi-lens-global.json + the
       # pi-lens-policy extension: no runtime installs (binaries come from
       # pi-lens-tools.nix on pi's PATH), every feature and tool on except
       # format/autofix, which rewrite whole files beyond the agent's edit
@@ -284,22 +270,6 @@ let
   # Git package pins: one immutable tarball per source repo (shared by the
   # two pi-ext packageIds). Hashes are unpacked-codeload SRI values.
   gitSources = {
-    "pi-subagents" = {
-      rev = "8a403efba6975988cc0488ec8bb941db5ef1a19e";
-      tarball = pkgs.fetchzip {
-        url = "https://github.com/nicobailon/pi-subagents/archive/8a403efba6975988cc0488ec8bb941db5ef1a19e.tar.gz";
-        hash = "sha256-EqWfWHlyXkhWNgov4gQnpnX/Gnz4QjjBBAPcx8Xrvjo=";
-        stripRoot = true;
-      };
-    };
-    "pi-hooks" = {
-      rev = "fb492365e5c83a170fe7aaabebb210e7b8f2c3d7";
-      tarball = pkgs.fetchzip {
-        url = "https://github.com/smantzavinos/pi-hooks/archive/fb492365e5c83a170fe7aaabebb210e7b8f2c3d7.tar.gz";
-        hash = "sha256-XAgHF1rsqsT5OU8heG06NR5JSjcif7nl8B0qkBjjoC4=";
-        stripRoot = true;
-      };
-    };
     "pi-ext" = {
       rev = "d162f4c47ae82d2cdb5d1d499136601ff8718303";
       tarball = pkgs.fetchzip {
@@ -340,6 +310,15 @@ let
         stripRoot = true;
       };
     };
+    "pi-checkpoint" = {
+      rev = "dc508c926c1be62eeabdf8c6e94194bd787c9f97";
+      tarball = pkgs.fetchzip {
+        url = "https://github.com/smantzavinos/pi-extensions/archive/dc508c926c1be62eeabdf8c6e94194bd787c9f97.tar.gz";
+        hash = "sha256-pU81/YyGfoIUQSSUNgPzfDojCBNe6ywHGGCK2UoirG8=";
+        stripRoot = true;
+      };
+      subpath = "packages/checkpoint";
+    };
     "pi-tasks" = {
       rev = "6a4445afe26430e634541723af4ed55aa8a86214";
       tarball = pkgs.fetchzip {
@@ -353,26 +332,8 @@ let
   # ============================================================
   # Default configuration values
   # ============================================================
-  defaultEnabledModels = [
-    "openai-codex/gpt-5.6-luna"
-    "openai-codex/gpt-5.6-terra"
-    "openai-codex/gpt-5.6-sol"
-    "zai-coding-plan/glm-5.2"
-    "zai-coding-plan/glm-5.3"
-    "zai-coding-plan/glm-5.3-flash"
-    "xai/grok-4.5"
-    "xai/grok-4.6"
-    "fireworks/accounts/fireworks/models/deepseek-v4-flash-0731"
-    "fireworks/accounts/fireworks/models/deepseek-v4-pro-0813"
-    "fireworks/accounts/fireworks/models/qwen3p7-plus"
-    "fireworks/accounts/fireworks/models/qwen3p8-max"
-    "fireworks/accounts/fireworks/models/kimi-k2p7-code"
-    "fireworks/accounts/fireworks/models/kimi-k3"
-    "fireworks/accounts/fireworks/models/minimax-m3"
-    "fireworks/accounts/fireworks/models/glm-5p2"
-    "fireworks/accounts/fireworks/models/nemotron-lightning-3p5-30b-a3b"
-    "fireworks/accounts/fireworks/models/muse-glimmer-30b"
-  ];
+  defaultEnabledModels = (getModelSet {}).enabledModels;
+  packagesFor = zaiEnabled: if zaiEnabled then managedPackages else removeAttrs managedPackages [ "pi-mcp-adapter" ];
 
   footerPackageIds = [ "pi-powerline-footer" "pi-zentui" ];
 
@@ -430,7 +391,7 @@ let
     # `nix build nixpkgs#prefetch-npm-deps` after lockfile edits).
     npmDeps = pkgs.fetchNpmDeps {
       src = ./managed-packages;
-      hash = "sha256-svAvFZO473Dl111LkAXZrcLUnhe53oXhud+4W2skqF0=";
+      hash = "sha256-luMh8zpZcOpzuMEo/PXLb1c2Ecq0zvmXG5aPd1ijJF4=";
     };
 
     nativeBuildInputs = [ nodejs pkgs.npmHooks.npmConfigHook ];
@@ -564,9 +525,9 @@ let
 
   # Build the complete managed-package agent artifacts (facades, sources,
   # declarations/report/install-state) for a given package selection.
-  makePiManagedPackages = { powerlineTheme ? defaultPowerlineTheme }:
+  makePiManagedPackages = { powerlineTheme ? defaultPowerlineTheme, zaiEnabled ? true }:
     let
-      enabledPackages = managedPackages;
+      enabledPackages = packagesFor zaiEnabled;
       enabledIds = lib.attrNames enabledPackages;
 
       themeFile = pkgs.writeText "pi-powerline-footer-theme.json"
@@ -580,6 +541,8 @@ let
           };
         } // lib.optionalAttrs (enabledPackages.${packageId} ? expose) {
           expose = enabledPackages.${packageId}.expose;
+        } // lib.optionalAttrs (enabledPackages.${packageId} ? hiddenSkills) {
+          hiddenSkills = enabledPackages.${packageId}.hiddenSkills;
         }) enabledIds;
       });
 
@@ -593,9 +556,10 @@ let
 
       installGitPackage = packageName: let
         pin = gitSources.${packageName};
+        srcPath = if pin ? subpath then "${pin.tarball}/${pin.subpath}" else "${pin.tarball}";
       in ''
         rm -rf "$out/vendor/node_modules/${packageName}"
-        cp -r --no-preserve=mode,ownership ${pin.tarball} "$out/vendor/node_modules/${packageName}"
+        cp -r --no-preserve=mode,ownership ${srcPath} "$out/vendor/node_modules/${packageName}"
         cp ${gitMetadataFile pin.rev} "$out/vendor/node_modules/${packageName}/.pi-managed-install.json"
       '';
     in
@@ -610,6 +574,7 @@ let
       # 1. Materialize the npm vendor tree (writable copy).
       # --no-preserve: store sources are read-only; the vendor copy must be writable
       cp -r --no-preserve=mode,ownership ${piVendor}/node_modules "$out/vendor/node_modules"
+      ${lib.optionalString (!zaiEnabled) ''rm -rf "$out/vendor/node_modules/pi-mcp-adapter"''}
 
       # 2. Place git-pinned packages with their install metadata.
       ${lib.concatMapStrings (packageName: installGitPackage packageName)
@@ -645,9 +610,9 @@ let
     '';
 
   # Pi runtime package list (settings.json `packages`) for a footer choice.
-  makePiRuntimePackageIds = { footer ? "powerline" }:
+  makePiRuntimePackageIds = { footer ? "powerline", zaiEnabled ? true }:
     let
-      enabledIds = lib.attrNames managedPackages;
+      enabledIds = lib.attrNames (packagesFor zaiEnabled);
       selectedFooterPackageId = if footer == "powerline" then "pi-powerline-footer" else "pi-zentui";
     in
     lib.filter (packageId:
@@ -655,12 +620,26 @@ let
       && (!lib.elem packageId footerPackageIds || packageId == selectedFooterPackageId)
     ) enabledIds;
 
+  makeT3Profile = { managedPackagesDir, extensionsDir, zaiEnabled, direnvExtension }:
+    let
+      packages = [ "pi-guardrails" "pi-lens" "pi-checkpoint" "pi-subdir-context"
+        "pi-web-access" "pi-tasks" ] ++ lib.optional zaiEnabled "pi-mcp-adapter";
+      extensions = [ "pi-lens-policy" "startup-staleness-warning" ];
+    in lib.concatLines ([ "-ne" ]
+      ++ lib.concatMap (id: [ "-e" "${managedPackagesDir}/${id}" ]) packages
+      ++ lib.concatMap (id: [ "-e" "${extensionsDir}/${id}/index.ts" ]) extensions
+      ++ lib.optionals (direnvExtension != null) [ "-e" direnvExtension ]
+      ++ [ "--exclude-tools" "TaskExecute,TaskOutput,TaskStop" ]);
+
   # ============================================================
   # settings.json body (shared by HM shim and NixOS shim)
   # ============================================================
-  makePiSettings = { defaultProvider ? "zai-coding-plan", defaultModel ? "glm-5.2"
-    , defaultThinkingLevel ? "medium", theme ? "catppuccin-mocha"
-    , footer ? "powerline", enabledModels ? defaultEnabledModels
+  makePiSettings = { modelSet ? "direct", zaiEnabled ? true
+    , defaultProvider ? (getModelSet { inherit modelSet zaiEnabled; }).defaultProvider
+    , defaultModel ? (getModelSet { inherit modelSet zaiEnabled; }).defaultModel
+    , defaultThinkingLevel ? (getModelSet { inherit modelSet zaiEnabled; }).defaultThinkingLevel
+    , enabledModels ? (getModelSet { inherit modelSet zaiEnabled; }).enabledModels
+    , theme ? "catppuccin-mocha", footer ? "powerline"
     , powerline ? defaultPowerlineConfig, powerlineShortcuts ? defaultPowerlineShortcuts
     , subagentDefaultModel ? null, subagentOverrides ? { }
     }:
@@ -683,6 +662,14 @@ let
 
       enableSkillCommands = true;
 
+      # Pi >=0.99 ships a built-in MCP extension that reads mcp.json; the
+      # managed pi-mcp-adapter (mcp-adapter.json) owns MCP here.
+      extensions = [ "-builtin:mcp" ];
+
+      # Pi 1.0 made fullscreen the default; keep the terminal scrollback the
+      # footer packages and existing workflows were built for.
+      tuiMode = "regular";
+
       lsp = {
         hookMode = "agent_end";
       };
@@ -690,7 +677,7 @@ let
       inherit enabledModels;
 
       packages = map (packageId: "./packages/${packageId}")
-        (makePiRuntimePackageIds { inherit footer; });
+        (makePiRuntimePackageIds { inherit footer zaiEnabled; });
 
       # pi-subagents routing. disableBuiltins keeps the extension's bundled
       # agents out; the shipped repo agents (agents/*.md) are custom agents.
@@ -806,6 +793,7 @@ let
           baseUrl = "https://api.z.ai/api/coding/paas/v4";
           api = "openai-completions";
           models = [
+            { id = "glm-5.4"; name = "GLM 5.4"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; input = [ "text" "image" ]; }
             { id = "glm-5.3"; name = "GLM 5.3"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; }
             { id = "glm-5.3-flash"; name = "GLM 5.3 Flash"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; input = [ "text" "image" ]; }
             { id = "glm-5.2"; name = "GLM 5.2"; contextWindow = 1048576; maxTokens = 131072; reasoning = true; }
@@ -823,67 +811,6 @@ let
           ];
         };
 
-        # PI-VERSION-OVERLAY: Temporary github-copilot catalog patches.
-        # A custom model with the same id replaces the packaged definition.
-        # The provider's built-in OAuth configuration remains in effect.
-        # Copilot requires this IDE identity on every request, including
-        # requests for models added outside Pi's bundled catalog.
-        #
-        # Remove each entry independently when ALL of the following are true:
-        # 1. `pi --version`'s baked github-copilot catalog includes that model
-        #    id (search the pi package; do not use models.dev alone).
-        # 2. https://pi.dev/api/models/providers/github-copilot includes that
-        #    model id, so `pi update --models` would supply it without this
-        #    overlay. Pi's live refresh uses pi.dev, not models.dev.
-        github-copilot = {
-          models = [
-            {
-              id = "claude-opus-5";
-              name = "Claude Opus 5";
-              api = "anthropic-messages";
-              headers = {
-                "User-Agent" = "GitHubCopilotChat/0.35.0";
-                "Editor-Version" = "vscode/1.107.0";
-                "Editor-Plugin-Version" = "copilot-chat/0.35.0";
-                "Copilot-Integration-Id" = "vscode-chat";
-              };
-              reasoning = true;
-              thinkingLevelMap = {
-                minimal = "low";
-                xhigh = "xhigh";
-                max = "max";
-              };
-              input = [ "text" "image" ];
-              contextWindow = 1048576;
-              maxTokens = 128000;
-              compat = {
-                forceAdaptiveThinking = true;
-                supportsTemperature = false;
-              };
-            }
-            {
-              id = "grok-4.7";
-              name = "Grok 4.7";
-              api = "openai-responses";
-              headers = {
-                "User-Agent" = "GitHubCopilotChat/0.35.0";
-                "Editor-Version" = "vscode/1.107.0";
-                "Editor-Plugin-Version" = "copilot-chat/0.35.0";
-                "Copilot-Integration-Id" = "vscode-chat";
-              };
-              reasoning = true;
-              thinkingLevelMap = {
-                low = "low";
-                medium = "medium";
-                high = "high";
-                xhigh = "xhigh";
-              };
-              input = [ "text" "image" ];
-              contextWindow = 500000;
-              maxTokens = 128000;
-            }
-          ];
-        };
       };
     };
 
@@ -931,8 +858,40 @@ let
     };
   };
 
+  # pi-web-access has no environment switch for the curator workflow. Keep
+  # its config writable, retaining any user provider settings and API keys.
+  mergeWebSearchConfig = pkgs.writeShellScript "pi-web-search-config" ''
+    set -euo pipefail
+    file="$1"
+    mkdir -p "$(dirname "$file")"
+    tmp=$(mktemp "$file.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    if [ -f "$file" ]; then
+      if ! ${pkgs.jq}/bin/jq -es 'select(length == 1 and (.[0] | type == "object")) | .[0].workflow = "none" | .[0]' "$file" > "$tmp" 2>/dev/null; then
+        printf 'Warning: skipping invalid Pi web-search config: %s\n' "$file" >&2
+        exit 0
+      fi
+    else
+      printf '%s\n' '{"workflow":"none"}' > "$tmp"
+    fi
+    mv "$tmp" "$file"
+  '';
+
   # Repo-owned assets linked into every agent tree.
   repoRoot = "${self}";
+
+  makeManualSkill = name: source: pkgs.runCommand "pi-manual-skill-${name}" {
+    nativeBuildInputs = [ nodejs ];
+  } ''
+    mkdir -p "$out"
+    cp -r --no-preserve=mode,ownership ${source}/. "$out/"
+    node --input-type=module -e '
+      import fs from "node:fs";
+      import { manualSkill } from "${./skill-visibility.mjs}";
+      const file = process.argv[1];
+      fs.writeFileSync(file, manualSkill(fs.readFileSync(file, "utf8")));
+    ' "$out/SKILL.md"
+  '';
 
   # Patch a shipped agent definition's frontmatter at build time (the pi
   # analogue of opencode's agentModelOverrides). Settings-level
@@ -992,6 +951,11 @@ let
     "researcher"
     "vision"
     "oracle"
+    # Frontier pipeline (pilot); oracle and researcher are shared.
+    "plan-author"
+    "implementer"
+    "reviewer"
+    "helper"
   ];
 
 in
@@ -1006,6 +970,9 @@ in
     makePiManagedPackages
     makePiRuntimePackageIds
     makePiSettings
+    getModelSet
+    makeManualSkill
+    mergeWebSearchConfig
     piStaticFiles
     defaultEnabledModels
     defaultPowerlineConfig
@@ -1022,20 +989,16 @@ in
   #   makePiConfig { defaultModel = "glm-5.2"; footer = "zentui"; }
   #   makePiConfig { extraSkills.visual-explainer = "<store path>"; }
   makePiConfig = args@{
-    defaultProvider ? "zai-coding-plan",
-    defaultModel ? "glm-5.2",
-    defaultThinkingLevel ? "medium",
-    theme ? "catppuccin-mocha",
-    footer ? "powerline",
-    enabledModels ? defaultEnabledModels,
-    powerline ? defaultPowerlineConfig,
-    powerlineShortcuts ? defaultPowerlineShortcuts,
+    modelSet ? "direct",
+    zaiEnabled ? true,
+    managedPackagesDir ? null,
+    direnvExtension ? null,
     extraSkills ? {},
+    extraModels ? {},
     # Per-consumer agent routing: attrset of <agentName> -> { model ?,
     # thinking ? } patched into the shipped agent
     # frontmatter at build time (subagentOverrides are settings-level).
     agentOverrides ? {},
-    subagentDefaultModel ? null,
     subagentOverrides ? {},
     ...
   }:
@@ -1048,27 +1011,40 @@ in
   assert lib.assertMsg (lib.all (o: !(lib.isAttrs o && o ? fallbackModels)) (lib.attrValues subagentOverrides))
     "makePiConfig subagentOverrides: fallbackModels is unsupported (settings load error); configure one model instead";
   let
-    settings = makePiSettings {
-      inherit
-        defaultProvider
-        defaultModel
-        defaultThinkingLevel
-        theme
-        footer
-        enabledModels
-        powerline
-        powerlineShortcuts
-        subagentDefaultModel
-        subagentOverrides;
+    models = getModelSet { inherit modelSet zaiEnabled; };
+    roleOverrides = lib.recursiveUpdate models.agentOverrides agentOverrides;
+    settings = makePiSettings (builtins.intersectAttrs (builtins.functionArgs makePiSettings) args);
+    modelCatalog = builtins.fromJSON piStaticFiles.models;
+    providers = modelCatalog.providers // lib.mapAttrs (provider: entries:
+      let base = modelCatalog.providers.${provider} or { };
+      in base // { models = (base.models or [ ]) ++ entries; }
+    ) (lib.filterAttrs (_: entries: entries != [ ]) extraModels);
+    modelCatalogForUser = modelCatalog // {
+      providers = if zaiEnabled then providers else removeAttrs providers [ "zai-coding-plan" ];
     };
+    preset = pkgs.runCommand "pi-preset.jsonc" {} ''
+      substitute ${repoRoot}/agents/preset.jsonc "$out" \
+        --replace-fail '"provider": "openai-codex"' '"provider": "${models.presetProvider}"' \
+        --replace-fail '"model": "gpt-5.6-sol"' '"model": "${models.presetModel}"'
+    '';
   in
   pkgs.runCommand "pi-agent-config" {} ''
     mkdir -p $out/agent/{themes,agents,skills,extensions}
 
     cp ${pkgs.writeText "pi-settings-nix.json" (builtins.toJSON settings)} $out/agent/settings.json
     cp ${pkgs.writeText "pi-keybindings.json" piStaticFiles.keybindings} $out/agent/keybindings.json
-    cp ${pkgs.writeText "pi-models.json" piStaticFiles.models} $out/agent/models.json
-    cp ${pkgs.writeText "pi-mcp.json" piStaticFiles.mcp} $out/agent/mcp.json
+    cp ${pkgs.writeText "pi-models.json" (builtins.toJSON modelCatalogForUser)} $out/agent/models.json
+    ${lib.optionalString zaiEnabled ''
+      cp ${pkgs.writeText "pi-mcp.json" piStaticFiles.mcp} $out/agent/mcp-adapter.json
+    ''}
+    ${lib.optionalString (managedPackagesDir != null) ''
+      # Keep absolute store paths so the profile works from any cwd, even
+      # after relocating the agent directory in the pi-dev sandbox.
+      substitute ${pkgs.writeText "t3-profile.args" (makeT3Profile {
+        inherit managedPackagesDir zaiEnabled direnvExtension;
+        extensionsDir = "@extensionsDir@";
+      })} "$out/agent/t3-profile.args" --replace-fail '@extensionsDir@' "$out/agent/extensions"
+    ''}
     # pi-tasks global defaults (read-only to the package; /tasks settings
     # write project overrides instead). session-global keeps task files under
     # the agent dir rather than in <workspace>/.pi/tasks/.
@@ -1089,17 +1065,13 @@ in
     # decisions); shims copy it in, they must not symlink it.
     cp ${repoRoot}/nix/modules/pi/guardrails.json $out/agent/guardrails.json
 
-    ln -s ${repoRoot}/agents/preset.jsonc $out/agent/preset.jsonc
+    ln -s ${preset} $out/agent/preset.jsonc
     ln -s ${repoRoot}/nix/modules/pi/extensions/startup-staleness-warning $out/agent/extensions/startup-staleness-warning
     ln -s ${repoRoot}/nix/modules/pi/extensions/pi-lens-policy $out/agent/extensions/pi-lens-policy
     ln -s ${repoRoot}/nix/modules/pi/extensions/pi-tasks-subagents-bridge $out/agent/extensions/pi-tasks-subagents-bridge
 
     ${lib.concatMapStringsSep "\n  " (name:
-      "ln -s ${
-        if agentOverrides ? ${name}
-        then patchAgentMd name agentOverrides.${name}
-        else "${repoRoot}/agents/${name}.md"
-      } $out/agent/agents/${name}.md"
+      "ln -s ${patchAgentMd name roleOverrides.${name}} $out/agent/agents/${name}.md"
     ) piAgents}
 
     ${lib.concatMapStringsSep "\n  " (name:

@@ -29,9 +29,10 @@ The user may combine these: "Assess this repo and fix what's missing" or "Update
 Read these references to understand what a well-configured repo looks like:
 - [references/repo-requirements.md](references/repo-requirements.md) — documentation structure requirements
 - [references/standard-test-levels.md](references/standard-test-levels.md) — test level definitions repos must map to
-- [references/task-tracking.md](references/task-tracking.md) — backlog/task-tracking hooks repos must map to
-- [references/requirements.md](references/requirements.md) — requirements-handling hooks repos may map to
+- `engineering-agents` repo doc `docs/references/task-tracking.md` — required backlog hooks
+- `engineering-agents` repo doc `docs/references/requirements.md` — optional requirements hooks
 - [references/agent-configuration.md](references/agent-configuration.md) — model/agent setup per repo
+- `engineering-agents` repo doc `docs/references/pattern-catalog.md` — the pattern catalog contract for repos whose plans carry an architecture model
 
 ### 2. Scan the Repository
 
@@ -56,12 +57,15 @@ Check for presence AND quality of:
 - [ ] Coding rules document
 - [ ] Per-directory AGENTS.md files for specialized areas
 - [ ] Environment setup documented (services, env vars, prerequisites)
-- [ ] Task-tracking/backlog mechanism documents all required hooks: store, create item, stable ID, reference format, source backlink format, list inbox/untriaged, list `Up next`, mark ready/done/canceled/deferred/blocked, and critical/blocking policy. Treat this as essential for standard/epic autonomous execution; without it, execution runs in degraded ask-before-capture mode.
+- [ ] Task-tracking/backlog mechanism documents all required hooks: store, create item, stable ID, reference format, source backlink format, list inbox/untriaged, list `Up next`, mark ready/done/canceled/deferred, move to `Your turn`, and critical/blocking policy. Treat this as essential for standard/epic autonomous execution; without it, execution runs in degraded ask-before-capture mode.
 - [ ] Agent-discovered follow-up capture policy documented, including whether agents must ask before creating items or have pre-authorization for non-critical follow-ups
 - [ ] Requirements posture documented: maintains requirements, does not maintain separate requirements, unclear, or likely needed but missing
 - [ ] Requirements mechanism documents all required hooks if repo maintains requirements: store, actors/personas, use cases, workflows/scenarios, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved changes, retire/change requirements, validation/query commands if any, and approval policy
 - [ ] Tool-backed task/requirement hooks document exact commands, auth/access expectations, read-only vs mutating behavior, approval requirements, and fallback when a command/tool is unavailable
 - [ ] Design rules (if UI exists)
+- [ ] If the repo uses a worktree pool or parallel E2E: test-service port ranges are outside the OS ephemeral range (or reserved from it), and the harness refuses a base that isn't
+- [ ] If the repo uses a worktree pool or parallel E2E: the dev environment sets `GIT_OPTIONAL_LOCKS=0` (background git reads otherwise leave stale index locks)
+- [ ] If the repo uses a worktree pool or parallel E2E: files every change edits (requirement tables, test maps, registries) are merge-friendly: one row or file per entry, or generated
 
 **Recommended (further improves quality):**
 - [ ] Tech stack LLM instruction files (.llm/ directory)
@@ -74,6 +78,19 @@ Check for presence AND quality of:
 - [ ] Agent model overrides match the repo's tech stack (e.g., UI-strong model for frontend repos)
 - [ ] No full agent `.md` copies in `.pi/agents/` (use `.pi/settings.json` → `subagents.agentOverrides` for automatic prompt updates)
 
+**Architecture model (required before a plan with a model can be approved):**
+- [ ] The diagram tool runs (`c4ish --version`) and has `validate`, `code`, `diff` and `profile`
+- [ ] The agent guide names one path file, and it is committed
+- [ ] The path file has `profile`, `catalog`, `rules`, `leftOut` and `noTag`, and no `kinds`. `leftOut` covers tests, docs, generated files and the plans directory
+- [ ] The catalog docs and the profile exist, are committed, and hold the same pattern ids
+- [ ] In the resolved profile (`c4ish profile <profile>`): every pattern has `code` (its golden example) and `catalog` (its doc section), and every element kind that is a container, code, data or a product concept has a `category`
+- [ ] Every pattern's golden example resolves (`c4ish code <profile> --root .` exits 0). This passes a pattern that names none, so the line above matters
+- [ ] No pattern a plan is about to use is still a draft (`"status": "proposed"` in the profile)
+- [ ] Each entry has the fields the contract asks for, and none lists where the pattern is used beyond its one golden example
+- [ ] The path file's `rules` says where pattern rules live. Any rules that exist run on changed files, with a documented command, as part of the fast gates
+- [ ] The agent guide gives the plan directory layout: `plan.md`, `model.c4ish.json` and `review.md` together
+- [ ] If the code sits in git submodules of this repository: the path file's globs start with the submodule's path; the agent guide names, for each submodule a plan may change, how to add it to a worktree, its default branch and its gates; each such submodule has its own `pr-review-hooks.md`, whose `merge-gate` names the merge method (a merge commit, a squash or a rebase)
+
 ### 3. Assess Quality (not just existence)
 
 For documents that exist, evaluate:
@@ -81,14 +98,14 @@ For documents that exist, evaluate:
 - **AGENTS.md:** Does it route to deeper docs, or dump everything in one file?
 - **Architecture:** Does it describe boundaries and relationships, or just list technologies?
 - **Per-directory AGENTS.md:** Do they include patterns AND anti-patterns, or just brief descriptions?
-- **Agent config:** Do model choices match the repo's domain? (Frontend repo should have UI-strong workers) Is there a distinct agent per implementer tier (`worker-high`, `worker-low`) so tier routing needs no per-dispatch model? Do override model IDs exist in the provider catalog of the deployments that run this repo? Do critical agents state a manual fallback order for the providers this repo uses (`fallbackModels` is unsupported)? Settings-level `subagents.agentOverrides` replace agent-file values; see the agent configuration guide.
+- **Agent config:** Do model choices match the repo's domain? (Frontend repo should have UI-strong workers) Is there a distinct agent per implementer tier (`worker-high`, `worker-low`) so tier routing needs no per-dispatch model? Does every override name a model available in the machine's selected model set, or does the repo document which set its overrides assume? Do critical agents state a manual fallback order for the providers this repo uses (`fallbackModels` is unsupported)? Settings-level `subagents.agentOverrides` replace agent-file values; see the agent configuration guide.
 - **Operational hooks:** For each task-tracking and requirements hook, is the implementation agent-executable? A good hook names the exact file/command, ID rule, required fields, safe read operations, mutating operations, approval boundary, and fallback. A vague concept is not enough.
-- **Task tracking:** Does the repo define every required task-tracking hook from `references/task-tracking.md`: backlog store, create item, stable ID, reference format, source backlink format, list inbox/untriaged, list `Up next`, mark ready/done/canceled/deferred/blocked, and critical/blocking policy? Is `Up next` human-controlled or explicitly delegated? Are agents allowed to create items directly or must they ask?
-- **Delivery pipeline (if adopted):** Does the task-tracking doc also map the pipeline hooks from `references/task-tracking.md` (Awaiting approval, Stage/Autonomy, claim, gate comment, item–PR link), and does the repo record which scheduled jobs run?
+- **Task tracking:** Does the repo define every required task-tracking hook from the engineering-agents `docs/references/task-tracking.md`: backlog store, create item, stable ID, reference format, source backlink format, list inbox/untriaged, list `Up next`, mark ready/done/canceled/deferred, move to `Your turn`, and critical/blocking policy? Is `Up next` human-controlled or explicitly delegated? Are agents allowed to create items directly or must they ask?
+- **Delivery pipeline (if adopted):** Does the task-tracking doc also map the pipeline hooks from the engineering-agents `docs/references/task-tracking.md` (`Your turn` with `Waiting for`, Stage/Autonomy, claim, gate comment, item–PR link, PR label families), and does the repo record which scheduled jobs run? If the repo shares a board with other repositories, does the task-tracking doc name the board and say that the repo's entry in the board's `repositories` map has been handed over?
 - **Requirements posture:** Is the repo's requirements posture explicit? Report one of: maintains requirements, explicitly no separate requirements system, unclear, or likely needed but missing.
-- **Requirements:** If the repo maintains requirements, does it define every required requirements hook from `references/requirements.md`: requirements store, actor/persona definitions, use case definitions, workflow/scenario definitions, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved requirement changes, retire/change requirements, validation/query commands if any, and approval policy? Are mutating operations and human approval boundaries clear?
-- **PR review process:** Does the repo have a `pr-review-hooks.md` manifest at its root answering the required hooks from `references/pr-review.md`: review inputs, local review rules, verification commands, evidence captures, PR tracking, and merge gate? Are the verification rows runnable commands and is the merge gate explicit?
-- **Agent role → model assignment:** Does the repo define which model fills each agent role from `references/agent-roles.md` (orchestrator, researcher, planner/contract author, reviewer, fresh reviewer, implementer high/low, optional visual implementer)? Check: every role has a named model or an explicit "default" record; the implementer tier mapping is stated as `worker-high` / `worker-low` overrides; a manual fallback order is stated for implementers/planner/reviewer (not `fallbackModels`, which is unsupported); the mapping lives in the repo's agent-configuration surface and is auditable. A repo that cannot state its role→model mapping fails assessment.
+- **Requirements:** If the repo maintains requirements, does it define every required requirements hook from the engineering-agents `docs/references/requirements.md`: requirements store, actor/persona definitions, use case definitions, workflow/scenario definitions, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved requirement changes, retire/change requirements, validation/query commands if any, and approval policy? Are mutating operations and human approval boundaries clear?
+- **PR review process:** Does the repo have a `pr-review-hooks.md` manifest at its root answering the required hooks from the engineering-agents `docs/references/pr-review.md`: review inputs, local review rules, verification commands, evidence captures, PR tracking, and merge gate? Are the verification rows runnable commands and is the merge gate explicit?
+- **Agent role → model assignment:** Does the repo define which model fills each agent role from the engineering-agents `docs/references/agent-roles.md` (orchestrator, researcher, planner/contract author, reviewer, fresh reviewer, implementer high/low, optional visual implementer)? Check: every role has a named model or an explicit "default" record; the implementer tier mapping is stated as `worker-high` / `worker-low` overrides; a manual fallback order is stated for implementers/planner/reviewer (not `fallbackModels`, which is unsupported); the mapping lives in the repo's agent-configuration surface and is auditable. A repo that cannot state its role→model mapping fails assessment.
 - **Tool availability:** For GitHub Projects, CLIs, or other external systems, are required tools installed/authenticated and are fallback procedures documented when access is unavailable?
 
 ### 4. Report or Act
@@ -97,29 +114,32 @@ For documents that exist, evaluate:
 
 **If setting up:** Create the missing files:
 - `.pi/settings.json` with `subagents.agentOverrides` appropriate to the repo's stack
-- A role→model assignment covering every role in `references/agent-roles.md` (roles, tiers, manual fallback order) in the repo's agent-configuration surface
+- A role→model assignment covering every role in the engineering-agents `docs/references/agent-roles.md` (roles, tiers, manual fallback order) in the repo's agent-configuration surface
 - `plans/` directory (or `docs/engineering/plans/`)
 - Test architecture skeleton populated from discovered commands (package.json, Makefile, etc.)
 - Task-tracking skeleton if missing. Ensure the skeleton maps every required task-tracking hook with an operations table, item template, source backlink rule, and lifecycle transitions. Offer the user:
   1. Simple Markdown backlog (`docs/backlog.md`)
-  2. GitHub Issues + Project workflow
+  2. GitHub Issues + Project workflow (on a board that already serves another repository, prepare this repo's `repositories` entry for the human; see Option B)
   3. Existing tracker/tool integration
 - Requirements skeleton if requested and requirements are relevant. Ensure the skeleton maps every required requirements hook with an operations table, ID/citation policy, test citation format, approval boundary, and sample actor/use case/workflow/requirement entries. Offer the user:
   1. Simple Markdown requirements (`docs/requirements.md`)
   2. Existing requirements CLI/tool integration
   3. No requirements system yet; document that requirements are not maintained separately
-- `pr-review-hooks.md` manifest at the repo root, drafted from the PR-review hooks in `references/pr-review.md`. Point at the rule files that already exist rather than restating them; every verification row must be a runnable command; name the evidence method and the merge gate explicitly.
+- `pr-review-hooks.md` manifest at the repo root, drafted from the engineering-agents `docs/references/pr-review.md` hooks. Point at the rule files that already exist rather than restating them; every verification row must be a runnable command; name the evidence method and the merge gate explicitly.
 - AGENTS.md skeleton with proper references
+- For the architecture model: the path file, named in the agent guide. A missing or thin catalog is not created here: say so, and point to the `map-patterns` skill, which writes it with the human
 - Per-directory AGENTS.md files where patterns are needed
 
 **If updating:** Modify existing configuration:
 - Update `.pi/settings.json` → `subagents.agentOverrides`
 - Update test architecture doc when commands change
 - Update task-tracking docs when backlog policy changes
+- When the repo's checkout, base branch, branch template or worktree root moves, prepare the changed `repositories` entry for the human (as in Option B)
 - Update requirements docs when requirements policy changes
 - Update `pr-review-hooks.md` when rule files, verification commands, evidence methods, or merge policy change
-- Update the role→model assignment when `references/agent-roles.md` roles change or model availability changes
+- Update the role→model assignment when the engineering-agents `docs/references/agent-roles.md` roles change or model availability changes
 - Update AGENTS.md references when structure changes
+- Update the path file when the catalog, profile, rules or left-out paths move. Changing a catalog entry is `map-patterns`' job and needs the human's approval
 - Update per-directory AGENTS.md when patterns evolve
 
 ## Task Tracking Setup Guide
@@ -143,7 +163,7 @@ This repo uses this single Markdown file as the canonical backlog. The section c
 
 | Operation | How to do it |
 |-----------|--------------|
-| Create backlog item | Add `### TASK-XXXX — Title` under `## Inbox` |
+| Create backlog item | After explicit owner approval, add `### TASK-XXXX — Title` under `## Inbox` |
 | Assign stable ID | Find the highest existing `TASK-XXXX`, then use the next number |
 | Reference item | Use `TASK-XXXX` in worklogs, reviews, TODOs, commits, and summaries |
 | Capture source backlink | Add `- Source: <plan/worklog/review>, <task/finding>` to the item and write the ID back to the source artifact |
@@ -154,7 +174,7 @@ This repo uses this single Markdown file as the canonical backlog. The section c
 | Mark Done | Move the whole item under `## Done` and add a completion note |
 | Mark Canceled | Move the whole item under `## Canceled` and add a reason |
 | Defer | Move the whole item under `## Icebox` |
-| Mark Blocked | Move the whole item under `## Blocked` and add blocker details |
+| Your turn | Move the item under `## Your turn`; set `Waiting for` and record the question, gate, or blocker |
 | Critical item | Stop and ask before continuing current-plan execution |
 
 ## Item Template
@@ -168,6 +188,7 @@ This repo uses this single Markdown file as the canonical backlog. The section c
 - Source: <artifact and task/finding>
 - Created: <YYYY-MM-DD>
 - Created by: <human|agent>
+- Waiting for: <answer|approve|unblock|decide on PR|merge PR; only in Your turn>
 - Acceptance:
   - [ ] <criterion>
 - Notes:
@@ -179,13 +200,11 @@ This repo uses this single Markdown file as the canonical backlog. The section c
 
 ## Inbox
 
-## Clarification needed
-
 ## In progress
 
 ## In review
 
-## Blocked
+## Your turn
 
 ## Icebox
 
@@ -202,7 +221,7 @@ Backlog system: Markdown
 Details: `docs/backlog.md`
 
 Rules:
-- New agent-discovered non-critical follow-ups go under `## Inbox` after approval unless a plan/worklog pre-authorizes capture.
+- Finish in task: agents add no backlog item without explicit owner approval. Do work that belongs to this task now; put minor findings left undone under “Considered and not done”; propose genuine out-of-scope defects under “Proposed new issues (need your OK)” after checking for duplicates.
 - Stable IDs use `TASK-0001`, `TASK-0002`, etc.
 - Source backlink is required in both the backlog item and the source artifact.
 - `Up next` is human-controlled unless explicitly delegated.
@@ -215,7 +234,19 @@ Use for team repos or repos already centered on GitHub.
 
 Document:
 - Issues are canonical backlog items
-- Project `Status` values map to Inbox, Ready, Up next, In progress, In review, Blocked, Done, Canceled, Icebox
+- Project `Status` values map to Inbox, Ready, Up next, In progress, In review, Your turn, Done, Canceled, Icebox
+- `Your turn` replaces separate clarification, approval and blocked columns. Set the display-only `Waiting for` field (`answer`, `approve`, `unblock`, `decide on PR`, `merge PR`); bots act on state and markers, not on this field
+- PR workflow labels use `review-bot:*`, `fix-bot:*` and `needs-human:*`; follow the engineering-agents repo doc `docs/references/delivery-pipeline.md`
+- Apply the same Finish in task capture policy as the Markdown option
+- **Joining an existing board:** the board's scheduled jobs (pipeline dispatcher, PR sweep, board sync, unheard) learn which repositories they serve from a `repositories` map. It lives with the jobs, not in any repository: in the board config file named by `GH_PROJECT_CONFIG`, or in the jobs' `PIPELINE_REPOSITORIES` variable, on the machine that runs them (for example the Hermes host). A session on the repo usually cannot reach it, so do not edit it from here. Instead:
+  1. Prepare the entry: `"owner/repo": {"checkout": "/path"}`, where the path is an existing clone of the repo on the jobs' machine (clone it there first). `base`, `branch_template` and `worktree_root` are optional (without them the repo uses `PIPELINE_BASE`, `PIPELINE_BRANCH_TEMPLATE` and `<checkout>-worktrees`); a `branch_template` contains `{n}` exactly once.
+  2. Check it against what the human tells you of the current map: no other repository has the same checkout or worktree root; the primary repository (`PIPELINE_REPO`, or `repo` in the board config) stays as it is; every job keeps the same `PIPELINE_REPO` and board config.
+  3. A first join (the jobs have no `repositories` map yet, only `PIPELINE_REPO` and `PIPELINE_CHECKOUT`) must list the primary repository too, or every job stops with "the primary repository … is not listed": hand over the whole map, for example `{"owner/main-repo": {}, "owner/new-repo": {"checkout": "/path"}}`. The primary may stay `{}`; its checkout falls back to `PIPELINE_CHECKOUT`.
+  4. If the PR sweep job sets `PR_SWEEP_REPOS` (or `PR_SWEEP_REPO`), that list wins over the map and the new repo's PRs are never swept: add the repo there too, or remove the variable so the sweep uses the map (which also gives it each repo's checkout).
+  5. Hand the entry (or the whole map, on a first join) to the human to add on the jobs' machine, with those checks and where it goes. Suggest one dry run afterwards: `board-sync.py --dry` and `PIPELINE_DRY=1 pipeline-dispatch.py work`; each listed repo's output lines start with `[owner/repo]`.
+  6. Record in the repo's task-tracking doc which board serves the repo and that its entry was handed over.
+
+  Rules: the engineering-agents `docs/references/delivery-pipeline.md` §5 (Scheduled jobs) and ADR 0008 decision 12
 - Project `Track` maps to Fast path, Standard implementation, Analysis / spike, Docs / process
 - Project `Priority` maps to P0–P3
 - Labels capture kind/origin/area/risk metadata
@@ -224,7 +255,7 @@ Document:
 
 ### Option C: Existing tool
 
-If the repo already uses Beads, Linear, Jira, or another tracker, document the equivalent operations for the required hooks in `references/task-tracking.md`.
+If the repo already uses Beads, Linear, Jira, or another tracker, document the equivalent operations for the required hooks in the engineering-agents `docs/references/task-tracking.md`.
 
 ## Requirements Setup Guide
 
@@ -336,7 +367,7 @@ Rules:
 
 ### Option B: Existing requirements tool or CLI
 
-If the repo already has a requirements system, document exact commands for the required hooks in `references/requirements.md`: list/show actors, use cases, workflows, requirements, apply approved changes, validate/query, and export reports. Mark every command as read-only or mutating, document auth/access prerequisites, and state which mutating commands require human approval.
+If the repo already has a requirements system, document exact commands for the required hooks in the engineering-agents `docs/references/requirements.md`: list/show actors, use cases, workflows, requirements, apply approved changes, validate/query, and export reports. Mark every command as read-only or mutating, document auth/access prerequisites, and state which mutating commands require human approval.
 
 ### Option C: No separate requirements system
 
@@ -359,7 +390,7 @@ When setting up or updating agent models for a repo, use `.pi/settings.json` →
 
 Only override agents where the model should differ from the global default.
 
-Precedence: Settings-level `subagents.agentOverrides` fields replace the agent file's frontmatter values. Project overrides beat user overrides. Do not set `fallbackModels`: it is unsupported, and an agent or override that declares it fails to load.
+Precedence: Settings-level `subagents.agentOverrides` fields replace the agent file's frontmatter values. Project overrides beat user overrides. Use models available in the machine's selected set; if the repo assumes one set, document which. Do not set `fallbackModels`: it is unsupported, and an agent or override that declares it fails to load.
 
 Ask the user about:
 - Preferred providers (cost constraints, API access)
@@ -456,7 +487,7 @@ Use severities consistently:
 | Mark Done | <command/procedure> | ✅/❌ | ✅/❌ |
 | Mark Canceled | <command/procedure> | ✅/❌ | ✅/❌ |
 | Defer/Icebox | <command/procedure> | ✅/❌ | ✅/❌ |
-| Mark Blocked | <command/procedure> | ✅/❌ | ✅/❌ |
+| Move to Your turn and set Waiting for | <command/procedure> | ✅/❌ | ✅/❌ |
 | Agent capture policy | <ask/pre-authorized rule> | ✅/❌ | ✅/❌ |
 | Critical/blocking policy | <stop/fix/re-plan/backlog policy> | ✅/❌ | ✅/❌ |
 | Tool/auth requirements | <gh/tracker CLI/access/fallback> | ✅/❌/N/A | ✅/❌/N/A |

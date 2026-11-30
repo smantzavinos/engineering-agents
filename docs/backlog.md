@@ -4,7 +4,7 @@
 
 This file is the canonical backlog for this repo. Record durable follow-up work here instead of leaving it only in chat, ephemeral notes, or plan discussions.
 
-Use this backlog for non-critical work that is accepted but does not belong in the current task. Critical discoveries that affect correctness, safety, scope, or verification are not backlog-only items: raise them immediately so the current plan can be adjusted.
+Use this backlog for non-critical work that the owner accepted but that does not belong in the current task. Agents add no item without the owner's explicit approval ("Finish in task"): work that belongs to the current task is done there, minor findings not fixed are listed under "Considered and not done", and genuine out-of-scope defects are proposed under "Proposed new issues (need your OK)" after a duplicate search. Critical discoveries that affect correctness, safety, scope, or verification are not backlog-only items: raise them immediately so the current plan can be adjusted.
 
 ## Required Operations
 
@@ -20,7 +20,7 @@ Use this backlog for non-critical work that is accepted but does not belong in t
 | Mark Done | Move an item into `## Done` when the work is finished and the durable record should remain visible. |
 | Mark Canceled | Move an item into `## Canceled` when it will not be pursued; keep the ID and reason. |
 | Defer / Icebox | Move an item into `## Icebox` when it is intentionally deferred with no near-term execution slot. |
-| Mark Blocked | Move an item into `## Blocked` when progress is waiting on another decision, task, or dependency. |
+| Your turn | Move an item into `## Your turn` when a person has to act (answer, approve, unblock), and say which in the item's Notes. |
 | Critical item policy | If the discovery could change the current task or plan correctness, safety, scope, or verification, stop and raise it immediately instead of quietly adding it to the backlog. |
 
 ## Item Template
@@ -75,19 +75,21 @@ The `TASK-XXXX` placeholder describes the required stable ID format. Replace `XX
 
 ### TASK-0006 — Plumb required-vs-advisory checks into the sweep engine
 - Status: Inbox
-- Summary: The sweep engine demotes `pr:ready-merge` on ANY completed failing check (engine-level red); the required-vs-advisory split lives in each repo's `merge-gate` manifest row and binds only the Reviewer's verdict (contracted in `docs/references/pr-review.md`, Merge). Once a real advisory check lands on a swept repo, add an engine input (e.g. `PR_SWEEP_REQUIRED_CHECKS`, repo→check-names map, default all = current behavior) consumed by `ci_round_due`.
+- Summary: The sweep engine demotes `needs-human:merge` on ANY completed failing check (engine-level red); the required-vs-advisory split lives in each repo's `merge-gate` manifest row and binds only the Reviewer's verdict (contracted in `docs/references/pr-review.md`, Merge). Once a real advisory check lands on a swept repo, add an engine input (e.g. `PR_SWEEP_REQUIRED_CHECKS`, repo→check-names map, default all = current behavior) consumed by `ci_round_due`.
 - Source: Independent review of PR #24 (finding F1, 2026-09-30); contract note added in the same PR.
-- Notes: Deliberately deferred — no swept repo currently runs an advisory check, so the env would be dead config. Revisit when the first advisory check appears.
+- Notes: Deliberately deferred — no swept repo currently runs an advisory check, so the env would be dead config. Revisit when the first advisory check appears. Checks only a person can satisfy are already excluded with `PR_HUMAN_CHECKS`; this item is about advisory code checks.
 
-### TASK-0007 — Unit-test the pipeline-dispatch.py copy of the shared sweep helpers
+### TASK-0009 — Unit-test the pipeline-dispatch.py copy of the shared sweep helpers
 - Status: Inbox
 - Summary: `scripts/pipeline-dispatch.py` carries duplicated copies of the `reported.json` / `dispatches.jsonl` helpers from `scripts/pr-sweep-dispatch.py` (the repo's copy-one-file install model, documented in each script header). The Python unit suite imports only `pr-sweep-dispatch.py`; the pipeline copy is covered only where `tests/specs/pipeline-dispatch-spec.sh` happens to exercise it (now including the corrupt-ledger rebuild case from PR #38). Add direct unit coverage for the pipeline copy so future drift between the two files fails a test instead of surviving silently.
 - Source: Independent review of PR #38 (finding F3, 2026-10-09); https://github.com/smantzavinos/engineering-agents/pull/38
-- Notes: Either import the pipeline script the same way the unit suite imports `pr-sweep-dispatch.py`, or (better, if the duplication is ever consolidated) extract a shared module both scripts embed at install time.
+- Notes: Either import the pipeline script the same way the unit suite imports `pr-sweep-dispatch.py`, or (better, if the duplication is ever consolidated) extract a shared module both scripts embed at install time. Renumbered from a duplicate `TASK-0007` (the Done item keeps that ID). Since the board-pipeline adoption the scripts already share `scripts/commands.py` and `scripts/comment_style.py` from their own directory, and `tests/scripts/test_pipeline_triage_markers.py` imports `pipeline-dispatch.py` directly, so a shared ledger module is now the natural fix.
 
-## Clarification needed
-
-_No items yet._
+### TASK-0010 — Automate GitHub ProjectV2 custom view creation in `scripts/gh-project.py`
+- Status: Inbox
+- Summary: Add a `views [--dry]` subcommand (or include view reconciliation in board setup) to `scripts/gh-project.py` using GitHub's REST API (`POST /orgs/{org}/projectsV2/{number}/views` and `/users/{user}/projectsV2/{number}/views`) to create the standard workflow views (`Board` by `Status`, `Your turn` filtered `status:"🧑 Your turn"` grouped by `Waiting for`, `Active pipeline`, and `Triage & Backlog`) and check for them in `gh-project.py check`.
+- Source: Board onboarding follow-up (2026-11-30); verified live that the existing `project` token scope already supports `POST /orgs/{org}/projectsV2/{number}/views` (GraphQL reads existing views via `projectV2.views`, REST creates them).
+- Notes: GraphQL has no `createProjectV2View` mutation, which is why `gh-project.py` currently stops at fields/options/labels and leaves newly aligned boards with only the default `View 1` table. Document the recommended default view set in `docs/references/task-tracking.md` and `docs/references/delivery-pipeline.md` alongside the script subcommand.
 
 ## In progress
 
@@ -97,19 +99,22 @@ _No items yet._
 
 _No items yet._
 
-## Blocked
+## Your turn
 
-### TASK-0004 — Un-pin llmAgents input once upstream Copilot Enterprise compaction fix lands
-- Status: Blocked
-- Summary: `flake.nix` pins the `llmAgents` input to `github:numtide/llm-agents.nix/70ff0e7f69a5fe712d675ac29b484e91e98daff0` (pi **0.80.7**), rolling back from latest (pi 0.80.10) because pi >=0.80.8 broke `/compact` and auto-compaction for GitHub Copilot Enterprise accounts (`Error: Compaction failed: Turn prefix summarization failed: 421 Misdirected Request`). Root cause: the 0.80.8 "Unified model runtime and provider authentication" (`ModelRuntime`) refactor stopped threading the resolved Enterprise base URL into the compaction/summarization call path, so it falls back to the individual-account Copilot endpoint and gets rejected.
-- Source: Chat discussion diagnosing multi-worktree compaction failures (2026-07-20); upstream bug https://github.com/earendil-works/pi/issues/6768.
-- Notes: A community fix exists but is unmerged as of 2026-07-20: https://github.com/earendil-works/pi/compare/main...Marvae:fix/copilot-summarization-base-url. To un-pin: watch https://github.com/numtide/llm-agents.nix/commits/main/packages/pi/hashes.json for a bump to a pi version where #6768 is closed, then in `flake.nix` restore `url = "github:numtide/llm-agents.nix";` and run `nix flake lock --update-input llmAgents`. Re-verify `pi --version` and test `/compact` on a Copilot Enterprise session before considering this done.
+_No items yet._
 
 ## Icebox
 
 _No items yet._
 
 ## Done
+
+### TASK-0004 — Un-pin llmAgents input once upstream Copilot Enterprise compaction fix lands
+- Status: Done
+- Summary: `flake.nix` pins the `llmAgents` input to `github:numtide/llm-agents.nix/70ff0e7f69a5fe712d675ac29b484e91e98daff0` (pi **0.80.7**), rolling back from latest (pi 0.80.10) because pi >=0.80.8 broke `/compact` and auto-compaction for GitHub Copilot Enterprise accounts (`Error: Compaction failed: Turn prefix summarization failed: 421 Misdirected Request`). Root cause: the 0.80.8 "Unified model runtime and provider authentication" (`ModelRuntime`) refactor stopped threading the resolved Enterprise base URL into the compaction/summarization call path, so it falls back to the individual-account Copilot endpoint and gets rejected.
+- Source: Chat discussion diagnosing multi-worktree compaction failures (2026-07-20); upstream bug https://github.com/earendil-works/pi/issues/6768.
+- Notes: A community fix exists but is unmerged as of 2026-07-20: https://github.com/earendil-works/pi/compare/main...Marvae:fix/copilot-summarization-base-url. To un-pin: watch https://github.com/numtide/llm-agents.nix/commits/main/packages/pi/hashes.json for a bump to a pi version where #6768 is closed, then in `flake.nix` restore `url = "github:numtide/llm-agents.nix";` and run `nix flake lock --update-input llmAgents`. Re-verify `pi --version` and test `/compact` on a Copilot Enterprise session before considering this done.
+- Resolution (2026-10-12): Pi fixed #6768 and #7579 in core ("Fixed GitHub Copilot compaction and branch summaries using the Individual endpoint instead of the credential-resolved Business or Enterprise endpoint"). The 0.80.7 pin was lifted in `0ff58f4`; `pilot/frontier-pipeline` pins Pi 1.1.0. The same class of bug in pi-checkpoint's summarizer is patched at build time (`1266657`) and reported upstream as nicknisi/pi-extensions#165. Verified in the sandbox: `self_compact` compaction succeeds on a Copilot Enterprise account with Claude and GPT models, top level and in a subagent.
 
 ### TASK-0007 — Fix two stale specs failing on clean main (repo-readiness-docs, skill-content)
 - Status: Done

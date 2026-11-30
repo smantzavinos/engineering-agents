@@ -6,7 +6,7 @@ This repository keeps **one canonical, harness-neutral source** for each skill a
 
 Skills define reusable process. The *process* is identical across harnesses, but the *implementation details* differ:
 
-- Delegation syntax: Pi uses `subagent({ agent, task, skill })`; OpenCode uses the `task` tool.
+- Delegation syntax: Pi's frontier skills name roles and link to `delegate` for the terminal and T3 launchers. OpenCode uses the `task` tool.
 - Delegation target: a role may map to a named subagent on one harness and a task **category** on another.
 - Skill-file paths and a few harness-specific UI phrases (e.g. "press Tab" vs. "start a Design session").
 - Frontmatter `compatibility`.
@@ -71,8 +71,9 @@ A skill may restrict itself to specific harnesses:
 harnesses: [opencode]
 ```
 
-Absent ⇒ the skill renders for every harness. OpenCode-only skills include
-`configure-opencode` and the team planning/execution skills.
+Absent ⇒ the skill renders for every harness. The frontier-pipeline skills are
+`[pi]`; the sequential-pipeline skills are `[opencode, hermes]` (ADR 0007);
+`configure-opencode` is `[opencode]`.
 
 ## Harness profiles
 
@@ -103,7 +104,7 @@ Each `harnesses/<id>.json` declares:
 | `codeReview` | `code-reviewer` subagent | `category="ultrabrain"` |
 | `oracle` | `oracle` subagent | `category="ultrabrain"` |
 
-**Pi** keeps the full named-subagent roster (`planner`, `worker`, `ui-worker`, `researcher`, `plan-reviewer`, `code-reviewer`, `oracle`).
+**Pi** keeps the full named-subagent roster (`planner`, `worker`, `ui-worker`, `researcher`, `plan-reviewer`, `code-reviewer`, `oracle`). No skill rendered for Pi uses a delegation macro today: the frontier-pipeline skills name their agents in prose, and the sequential pipeline that used these roles is retired for Pi (ADR 0007). The Pi column is kept for skills that will use macros.
 
 **OpenCode** ships only the three primary mode agents (`discovery`, `design`, `execute`) and delegates every engineering sub-role through the `task` tool:
 - Reasoning-heavy roles (planning, all reviews, oracle) → `category="ultrabrain"`.
@@ -131,6 +132,21 @@ OpenCode team mode accepts category-backed members and eligible direct subagent 
 | planned complex implementation | `deep` | `openai/gpt-5.5` xhigh |
 | Strong rescue implementer | direct `hephaestus` | `openai/gpt-5.5` xhigh |
 | fresh final reviewer | external `deep` (escalate to `ultrabrain`) | `openai/gpt-5.5` xhigh |
+
+## Pi skill visibility
+
+Visible skills are listed in the model's prompt. Manual-only skills are still
+installed: use `/skill:name` or read their `SKILL.md` directly. Pi uses the
+`disable-model-invocation: true` frontmatter flag for this, not a load filter.
+
+- Process skills: keep the Pi renderer's `hiddenSkills` in `harnesses/pi.json`
+  limited to `configure-pi` and `create-skills`.
+- Managed packages: a declaration's `hiddenSkills` names the facade's manual-only
+  skills. The compiler writes a facade-local `SKILL.md`, preserves sibling
+  resources, rebases relative Markdown links, and never rewrites the vendored source.
+- Both the Home Manager and NixOS Pi modules copy the pinned `visual-explainer`
+  and mark it manual-only at build time. Turning off an extension with `-ne` does not by itself hide its
+  package skills.
 
 ## Renderer commands
 

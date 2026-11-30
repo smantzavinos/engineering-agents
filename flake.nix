@@ -10,10 +10,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Pin the audited llm-agents snapshot for standalone development and
-    # managed-package compatibility; flake.lock also pins its dependencies.
-    # Historical Copilot Enterprise compaction issue to re-test before apply:
-    # https://github.com/earendil-works/pi/issues/6768
+    # Pin the audited llm-agents snapshot (Pi 1.3.0) for standalone development
+    # and managed-package compatibility; flake.lock also pins its dependencies.
+    # Copilot Enterprise compaction (earendil-works/pi#6768) is fixed in core
+    # Pi and upstream in pi-checkpoint >=0.2.2.
     # Review temporary overlays before future Pi bumps:
     # `rg -n "PI-VERSION-OVERLAY" .`
     llmAgents = {
@@ -101,7 +101,7 @@
         # Pi config + managed package delivery for system users via activation
         # script (hermes agent profiles). Consumes the same build-time
         # managed-packages derivation as homeManagerModules.pi.
-        pi-for-user = import ./nix/modules/pi/nixos-user.nix { inherit self llmAgents visualExplainer; };
+        pi-for-user = import ./nix/modules/pi/nixos-user.nix { inherit self llmAgents visualExplainer agentKit; };
       };
 
       # ============================================================
@@ -276,30 +276,55 @@
         pi-agent-config-shape = pkgs.runCommand "pi-agent-config-shape-check" {} ''
           cfgd=${self.packages.${system}.pi-agent-config-default}
           ${pkgs.jq}/bin/jq -e '.settings.allowInstall == false and .settings.scriptMode == true and .settings.toolPrefix == "server"' \
-            "$cfgd/agent/mcp.json" >/dev/null || { echo "FAIL: MCP adapter must disable installs, keep scripting enabled, and preserve server tool prefix"; exit 1; }
-          for f in settings.json models.json mcp.json keybindings.json guardrails.json \
+            "$cfgd/agent/mcp-adapter.json" >/dev/null || { echo "FAIL: MCP adapter must disable installs, keep scripting enabled, and preserve server tool prefix"; exit 1; }
+          for f in settings.json models.json mcp-adapter.json keybindings.json guardrails.json \
                    preset.jsonc CLAUDE.md CODEX.md themes/catppuccin-mocha.json \
                    extensions/startup-staleness-warning/index.ts; do
             test -e "$cfgd/agent/$f" || { echo "MISSING: agent/$f"; exit 1; }
           done
-          for a in planner plan-reviewer code-reviewer worker worker-high worker-low ui-worker researcher vision oracle; do
+          for a in plan-author implementer reviewer helper planner plan-reviewer code-reviewer worker worker-high worker-low ui-worker researcher vision oracle; do
             test -f "$cfgd/agent/agents/$a.md" || { echo "MISSING: agents/$a.md"; exit 1; }
           done
           for s in $(ls ${self}/dist/skills/pi); do
             test -d "$cfgd/agent/skills/$s" || { echo "MISSING: skills/$s"; exit 1; }
           done
-          ${pkgs.jq}/bin/jq -e '.defaultProvider == "zai-coding-plan" and .defaultModel == "glm-5.2"' \
+          ${pkgs.jq}/bin/jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-5.6-sol"' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: default settings body"; exit 1; }
           ${pkgs.jq}/bin/jq -e '(.packages | index("./packages/pi-powerline-footer")) != null' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: powerline not in runtime packages"; exit 1; }
           ${pkgs.jq}/bin/jq -e '(.packages | index("./packages/pi-zentui")) == null' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: zentui must not be a runtime package by default"; exit 1; }
-          for id in glm-5.3 glm-5.2 glm-5 glm-5-turbo; do
+          for id in glm-5.4 glm-5.3 glm-5.2 glm-5 glm-5-turbo; do
             ${pkgs.jq}/bin/jq -e --arg id "$id" '.providers["zai-coding-plan"].models[] | select(.id == $id)' \
               "$cfgd/agent/models.json" >/dev/null || { echo "FAIL: zai catalog missing $id"; exit 1; }
           done
           touch $out
         '';
+
+        # Home Manager extraModels must reach the generated models.json.
+        pi-extra-models =
+          let
+            configured = zaiEnabled: (self.checks.${system}.pi-module.extendModules {
+              modules = [{
+                engineering-agents.pi = {
+                  zai.enable = zaiEnabled;
+                  extraModels.github-copilot = [{ id = "test-copilot-model"; api = "openai-responses"; }];
+                  extraModels.zai-coding-plan = [{ id = "test-zai-model"; }];
+                };
+              }];
+            }).config.home.file.".pi/agent/models.json".source;
+          in
+          pkgs.runCommand "pi-extra-models-check" { nativeBuildInputs = [ pkgs.jq ]; } ''
+            for catalog in ${configured true} ${configured false}; do
+              jq -e '.providers["github-copilot"] == { models: [{ id: "test-copilot-model", api: "openai-responses" }] }' "$catalog"
+            done
+            jq -e '.providers["zai-coding-plan"] |
+              .apiKey == "$ZAI_API_KEY" and .api == "openai-completions" and
+              any(.models[]; .id == "glm-5.3") and any(.models[]; .id == "test-zai-model")' \
+              ${configured true}
+            jq -e '.providers | has("zai-coding-plan") | not' ${configured false}
+            touch $out
+          '';
 
         # makePiConfig agentOverrides patch shipped agent frontmatter at build
         # time and subagent settings pass through to settings.json.
@@ -320,13 +345,14 @@
           if grep -l '^fallbackModels:' "$cfgd"/agent/agents/*.md; then
             echo "FAIL: agent frontmatter declares unsupported fallbackModels"; exit 1
           fi
-          grep -Fqx 'model: zai-coding-plan/glm-5.2' "$cfgd/agent/agents/code-reviewer.md" \
-            || { echo "FAIL: unspecified fields must pass through (code-reviewer model)"; exit 1; }
+          grep -Fqx 'model: zai-coding-plan/glm-5.3' "$cfgd/agent/agents/code-reviewer.md" \
+            || { echo "FAIL: unspecified fields must use the model set (code-reviewer)"; exit 1; }
           grep -Fqx 'thinking: low' "$cfgd/agent/agents/oracle.md" \
             || { echo "FAIL: oracle thinking patch missing"; exit 1; }
-          # Untouched agent keeps its shipped frontmatter.
-          grep -Fqx 'model: openai-codex/gpt-5.5' "$cfgd/agent/agents/planner.md" \
-            || { echo "FAIL: planner must remain unpatched without an override"; exit 1; }
+          grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/oracle.md" \
+            || { echo "FAIL: a thinking-only override must keep the selected model"; exit 1; }
+          grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/planner.md" \
+            || { echo "FAIL: legacy planner must use the plan-author model"; exit 1; }
           # Settings passthrough.
           ${pkgs.jq}/bin/jq -e '.subagents.disableBuiltins == true and .subagents.defaultModel == "zai-coding-plan/glm-5" and .subagents.agentOverrides.researcher.model == "zai-coding-plan/glm-5-turbo"' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: subagent settings passthrough"; exit 1; }
@@ -337,7 +363,7 @@
         # patched, git metadata present, install-state is well-formed.
         pi-managed-packages-shape = pkgs.runCommand "pi-managed-packages-shape-check" {} ''
           tree=${self.packages.${system}.pi-managed-packages}
-          for id in pi-subagents pi-hooks pi-agent-guidance pi-mcp-adapter \
+          for id in pi-subagents pi-checkpoint pi-mcp-adapter \
                     pi-web-access pi-powerline-footer pi-zentui \
                     pi-subdir-context pi-ding pi-notify pi-session-autoname pi-ext-leader-key \
                     pi-guardrails pi-preset pi-btw; do
@@ -346,12 +372,13 @@
           test ! -e "$tree/agent/packages/pi-gitnexus" || { echo "FAIL: retired pi-gitnexus must be absent"; exit 1; }
           test ! -e "$tree/agent/packages/pi-auto-rename" || { echo "FAIL: replaced pi-auto-rename must be absent"; exit 1; }
           # Removed with team mode / code-mode consolidation; must not come back.
-          for id in pi-messenger pi-prompt-template-model pi-ext-review pi-interactive-shell; do
+          for id in pi-messenger pi-prompt-template-model pi-ext-review pi-interactive-shell pi-hooks pi-agent-guidance; do
             test ! -e "$tree/agent/packages/$id" || { echo "FAIL: $id must not be installed"; exit 1; }
           done
 
           # Facade source links must resolve to reachable files.
-          test -f "$tree/agent/packages/pi-subagents/_source/index.ts" || { echo "FAIL: pi-subagents _source unreachable"; exit 1; }
+          test -f "$tree/agent/packages/pi-subagents/_source/index.js" || { echo "FAIL: pi-subagents _source unreachable"; exit 1; }
+          test -f "$tree/agent/packages/pi-checkpoint/_source/extensions/self-compact/self-compact.ts" || { echo "FAIL: pi-checkpoint _source unreachable"; exit 1; }
           test -f "$tree/agent/packages/pi-session-autoname/_source/src/index.ts" || { echo "FAIL: pi-session-autoname _source unreachable"; exit 1; }
           test -f "$tree/agent/packages/pi-powerline-footer/_source/index.ts" || { echo "FAIL: powerline _source unreachable"; exit 1; }
 
@@ -369,7 +396,7 @@
           fi
 
           # Git sources carry install metadata for the staleness checker.
-          test -f "$tree/vendor/node_modules/pi-subagents/.pi-managed-install.json" || { echo "FAIL: git install metadata missing"; exit 1; }
+          test -f "$tree/vendor/node_modules/pi-guardrails/.pi-managed-install.json" || { echo "FAIL: git install metadata missing"; exit 1; }
 
           # Powerline theme override applied at build time.
           ${pkgs.jq}/bin/jq -e '.colors.model == "#cba6f7"' \
@@ -378,7 +405,7 @@
 
           # Install state covers every declared facade package and no GitNexus.
           count=$(${pkgs.jq}/bin/jq '.sources | map(.packageIds[]) | unique | length' "$tree/agent/managed-packages.install-state.json")
-          [ "$count" = "15" ] || { echo "FAIL: install-state covers $count packageIds, expected 15"; exit 1; }
+          [ "$count" = "16" ] || { echo "FAIL: install-state covers $count packageIds, expected 16"; exit 1; }
           touch $out
         '';
 
@@ -386,7 +413,7 @@
         # script that materializes config + managed packages into targetDir.
         pi-for-user-module =
           let
-            mockBaseModule = { config, lib, ... }: {
+            mockBaseModule = { lib, ... }: {
               options.system.activationScripts = lib.mkOption {
                 type = lib.types.attrsOf (lib.types.submodule {
                   options.text = lib.mkOption { type = lib.types.str; default = ""; };
@@ -395,7 +422,7 @@
                 default = {};
               };
             };
-            eval = nixpkgs.lib.evalModules {
+            eval = overrides: nixpkgs.lib.evalModules {
               modules = [
                 mockBaseModule
                 self.nixosModules.pi-for-user
@@ -406,15 +433,21 @@
                     user = "testuser";
                     group = "testgroup";
                     targetDir = "/tmp/test-pi";
-                    args = {};
-                  };
+                  } // overrides;
                 }
               ];
             };
-            scriptText = eval.config.system.activationScripts."pi-for-user".text;
+            activation = overrides: (eval overrides).config.system.activationScripts."pi-for-user".text;
+            scriptText = activation { };
+            copilotScript = activation {
+              modelSet = "copilot";
+              zai.enable = false;
+              args.modelSet = "direct"; # The module option takes precedence.
+            };
           in
           pkgs.runCommand "pi-for-user-module-check" {
-            inherit scriptText;
+            inherit scriptText copilotScript;
+            nativeBuildInputs = [ pkgs.jq ];
           } ''
             echo "$scriptText" | grep -qF 'agent="/tmp/test-pi/agent"' || {
               echo "FAIL: activation script must target the configured targetDir/agent"
@@ -440,6 +473,33 @@
               echo "FAIL: activation script must chown to the configured user/group"
               exit 1
             }
+
+            # Exercise activation in the build sandbox without changing file ownership.
+            chown() { :; }
+            activate() (
+              eval "''${copilotScript//\/tmp\/test-pi/$TMPDIR/test-pi}"
+            )
+            agent="$TMPDIR/test-pi/agent"
+            mkdir -p "$agent/extensions"
+            ln -s /nix/store/old-pi-agent-config/agent/extensions/direnv "$agent/extensions/direnv"
+            touch "$agent/mcp-adapter.json"
+            printf '%s\n' '{"workflow":"summary-review","provider":"brave"}' > "$agent/web-search.json"
+            activate
+            jq -e '.defaultProvider == "github-copilot" and .defaultModel == "claude-sonnet-5.5"' "$agent/settings.json" >/dev/null
+            test ! -e "$agent/mcp-adapter.json"
+            test ! -L "$agent/extensions/direnv"
+            grep -qE '/extensions/direnv/direnv\.ts$' "$agent/t3-profile.args"
+            if grep -qF '/pi-mcp-adapter' "$agent/t3-profile.args"; then
+              echo 'FAIL: z.ai-off T3 profile must not load pi-mcp-adapter'
+              exit 1
+            fi
+            jq -e '.workflow == "none" and .provider == "brave"' "$agent/web-search.json" >/dev/null
+
+            printf '%s\n' 'not JSON' > invalid.json
+            cp invalid.json "$agent/web-search.json"
+            activate 2>activation.stderr
+            grep -qF 'skipping invalid Pi web-search config' activation.stderr
+            cmp invalid.json "$agent/web-search.json"
             touch $out
           '';
 
@@ -447,7 +507,7 @@
         # script that materializes the config into targetDir.
         opencode-for-user-module =
           let
-            mockBaseModule = { config, lib, ... }: {
+            mockBaseModule = { lib, ... }: {
               options.system.activationScripts = lib.mkOption {
                 type = lib.types.attrsOf (lib.types.submodule {
                   options.text = lib.mkOption { type = lib.types.str; default = ""; };
@@ -549,6 +609,14 @@
               engineering-agents.pi.enableVisualExplainer = true;
             }
           ];
+        };
+
+        # Both model sets, including Codex fallbacks when z.ai is disabled.
+        pi-copilot-module = self.checks.${system}.pi-module.extendModules {
+          modules = [{ engineering-agents.pi = { modelSet = "copilot"; zai.enable = false; }; }];
+        };
+        pi-direct-no-zai-module = self.checks.${system}.pi-module.extendModules {
+          modules = [{ engineering-agents.pi.zai.enable = false; }];
         };
 
         # Alternate Pi footer profile builds independently and must load only

@@ -21,6 +21,7 @@ If this section and a canonical doc disagree, the canonical doc wins.
 | [Execution modes](execution-modes.md) | Deciding HOW Hermes drives the pipeline: Pi subprocesses vs Hermes subagents vs single session |
 | [PR automation](pr-automation.md) | Setting up an agent to detect and review PRs automatically (no-agent cron sweep, labels, triggers, detached review sessions) |
 | [Delivery pipeline](../references/delivery-pipeline.md) | Wiring triage, work dispatch and gate replies around the PR sweep (item state machine, WIP limit, human gates) |
+| [Comment style](../references/comment-style.md) | Writing or checking any comment a bot posts (first line, sections, budgets, reply menus, board names) |
 
 ## How Hermes consumes this repo
 
@@ -79,13 +80,53 @@ An agent being handed ownership of one or more repos runs this once:
    [Software development process](dev-process.md), then create the sweep cron
    from the template in [PR automation](pr-automation.md) — one job covering
    all owned repos. If the repo runs the
-   [Delivery pipeline](../references/delivery-pipeline.md), also create its
-   triage, work and hygiene jobs from `scripts/pipeline-dispatch.py` (install
-   notes in its header; run each once with `PIPELINE_DRY=1` first), and confirm
-   the repo documents the pipeline hooks in its task-tracking doc.
-3. **Register the trigger surface**: confirm which GitHub handle mentions
-   should trigger this agent, and check the repo's `pr-tracking` manifest
-   row documents it.
+   [Delivery pipeline](../references/delivery-pipeline.md), also:
+   - install `scripts/*.py` with the prompt directories into
+     `$HERMES_HOME/scripts/`;
+   - set up the board once: `python3 scripts/gh-project.py fields` (Status,
+     Waiting for and the other fields, with their board names) and
+     `python3 scripts/gh-project.py labels`; on a board that used the older
+     columns, run `python3 scripts/gh-project.py migrate-your-turn --dry`, then
+     without `--dry`;
+   - create the triage (every 15m), work (every 3m) and hygiene (every 7d) jobs
+     from `scripts/pipeline-dispatch.py`, with
+     `PIPELINE_LIST_CMD="python3 <scripts>/gh-project.py list"` and
+     `PIPELINE_MOVE_CMD="python3 <scripts>/gh-project.py move {number} {status}"`
+     (install notes in its header; run each once with `PIPELINE_DRY=1` first);
+   - create the board-sync job (every 5m) from `scripts/board-sync.py` (run
+     once with `--dry` first), the owner digest (daily, `board-sync.py
+     --digest`: everything waiting on a person, silent when nothing waits)
+     and the unheard job (every 5m, `scripts/unheard.py`: one reply to
+     comments no bot will act on; run once with `--dry` first);
+   - several repositories on one board: list them in `repositories` in the
+     board config (`GH_PROJECT_CONFIG`), e.g. `{"repo": "o/app",
+     "repositories": {"o/app": {"checkout": "/srv/app"}, "o/lib":
+     {"checkout": "/srv/lib", "base": "develop"}}}`, or in
+     `PIPELINE_REPOSITORIES`; the same jobs then serve every listed
+     repository, and the PR sweep needs no `PR_SWEEP_REPOS`. Adding a
+     repository to the board means adding it there;
+   - optional Jira links: set `JIRA_BASE_URL` and `JIRA_PROJECTS` for the
+     board-sync job and store `JIRA_PAT` (a Jira Server or Data Center
+     token) in the job's environment or `$HERMES_HOME/.env`; run
+     `board-sync.py --jira-check` once;
+   - agree the limits with the human: `PIPELINE_WIP` (author sessions at
+     once, shared by work sessions and fix-bot rounds; set it on both
+     dispatchers), `PIPELINE_WIP_CODING` (new items within it), and quiet
+     hours (`PIPELINE_QUIET_HOURS=22:00-07:00`, `PIPELINE_QUIET_WEEKENDS=1`,
+     `PIPELINE_QUIET_MODES`, default `work pr`; `PIPELINE_FORCE=1` for one
+     run). A job whose every tick fails sends one alert, hourly at most, and
+     one line when it runs again;
+   - confirm the repo documents the pipeline hooks in its task-tracking doc.
+3. **Register the trigger surface**: confirm the command handle
+   (`PR_AGENT_HANDLE`, default `/devbot`; first line `<handle> <command>`)
+   and the owner logins (`PIPELINE_OWNERS`, required by every job). Commands
+   on a PR count from the owners, `PIPELINE_RESPONDERS`, the PR's assignees
+   and the assignees of the issues it closes. With a `/` handle only, set
+   `PIPELINE_BOT_LOGINS` to the account the bots post as (otherwise the
+   dispatchers use the account `gh` is logged in as, and refuse to run when
+   none resolves). When people and bots share one account, set
+   `PIPELINE_SHARED_ACCOUNT=1`. Check the repo's
+   `pr-tracking` manifest row documents them.
 4. **Agree the execution mode** (Pi subprocesses / Hermes subagents / single
    session) with the human when a plan is approved for execution — see
    [Execution modes](execution-modes.md).

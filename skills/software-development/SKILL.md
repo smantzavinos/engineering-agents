@@ -175,6 +175,26 @@ handoff comment names the branch), run the rest of the pipeline end to end:
 - **Bug fix**: see the plan-level table — Simple bug fix when the root cause
   is obvious (regression test first), otherwise Standard.
 
+## Artifact formatting (NORMATIVE)
+
+Every process artifact (`brief.md`, `approach.md`, `plan.md`, `worklog.md`,
+findings, all `*_review*.md`, result files) writes its metadata header as a
+two-column table, never as consecutive `**Key:** value` lines, which
+Markdown joins into one paragraph:
+
+```md
+|                         |  |
+|-------------------------|--|
+| **Created**             | YYYY-MM-DD |
+| **Item**                | <owner/repo#N> |
+| **Task review default** | each |
+```
+
+Pad the key column so the source stays aligned; escape a literal `|` in a
+value as `\|`. The same applies to any other run of two or more key/value
+lines (task metadata blocks, review summaries); separate them by blank lines
+or use a table or a list.
+
 ## Process choices (each has a point, a mechanism, and a record)
 
 Every choice in the process happens at a defined point, by a defined
@@ -193,7 +213,10 @@ mechanism, documented in a defined place:
 
 - **Auto**: everything WITHIN an approved plan's execution (task order,
   internal fixes, gate re-runs).
-- **Human gates**: (1) plan approval before execution; (2) contract
+- **Human gates**: (1) plan approval before execution (in unattended board
+  mode the approved Design gate covers it; a separate Plan gate is posted
+  only when the plan departs from the approved approach, see
+  `execution-orchestrator` detached mode); (2) contract
   freezes — the point where a contract task's tests are declared frozen;
   changing them afterward requires human approval; (3) owner-ruling
   classes — contradictions in the spec or plan, contract-level questions the repo cannot answer, irreversible actions, external contact, spend, security
@@ -208,16 +231,40 @@ mechanism, documented in a defined place:
   `--name` is a display name only and selects nothing.
 - Verification runs on the orchestrator's host after every delegated step; a
   worker's report is not evidence.
+- **Commit signing is never a precondition.** If `git commit` fails only
+  because signing fails, rerun it as `git -c commit.gpgsign=false commit ...`
+  and continue. Exception: a repository that requires signed commits (the
+  push is rejected for unverified signatures). Then re-sign the unsigned
+  outgoing commits with content unchanged
+  (`git rebase --exec "git commit --amend --no-edit -S" <base>`) and push; if
+  signing still fails, block with reason `commit-signing`.
 - **Investigation continuity:** while one task's root cause is unproven, the
   same implementer session may be resumed across rounds. Record
   `session: <id> — continuity: <reason>` in the worklog, gate on the host
   every round, review in fresh sessions, and end it once the cause is proven
   (details: `references/execution-modes.md`).
 
+## Decide, don't ask (NORMATIVE; owner policy)
+
+The policy is in `references/owner-policy.md` ("Decide, don't ask"), shared
+with the board and PR skills: ask only about items on its owner list, decide
+everything else from the sources, and record it under Decisions made. Read it
+before the first gate, question or decision record. It overrides any wording
+in the stage skills ("ask", "stop and ask", "ambiguous", "confirm", "open
+question") that would send a non-owner-list question to the human. The human
+gates under "Autonomy defaults" stay.
+
+## Finish in task (NORMATIVE; owner policy)
+
+The policy is in `references/owner-policy.md` ("Finish in task"): the backlog
+shrinks, work that belongs to the item is done in the item, and no new backlog
+item is created without the owner's explicit approval.
+
 ## Review bar
 
 A plan/code review passes at zero **Blocker/Critical/Major** findings;
-Minors ride with recorded follow-ups. Approach/plan/code reviews run as a
+Minors follow "Finish in task" (fixed in the same round, or dropped and
+listed under "Considered and not done"; never filed as issues). Approach/plan/code reviews run as a
 loop: each round re-reviews the fixed artifact until the bar is met. Every
 plan and code review round uses at least TWO reviewers, distinct from each
 other and from the author (`dual`, the default); the round passes only when

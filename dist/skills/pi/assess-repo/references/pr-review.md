@@ -76,7 +76,8 @@ Each section is a fixed-shape table so skills can parse it deterministically.
 ```
 
 Severity vocabulary for `review-rules`: `BLOCKER` (cannot merge), `MAJOR`
-(fix before merge), `MINOR` (fix or backlog), `ESCALATE` (human decision
+(fix before merge), `MINOR` (fix now or list under `Considered and not done`;
+never backlog — see "Finish in task"), `ESCALATE` (human decision
 required, always).
 
 New repos: `assess-repo` drafts the manifest as part of repo setup.
@@ -85,9 +86,10 @@ New repos: `assess-repo` drafts the manifest as part of repo setup.
 
 ## PR body contract
 
-Every PR body contains these sections, in this order. Sections with no content
-say `None.` rather than being dropped — absence must be distinguishable from
-omission.
+PR bodies use these sections, in this order. Leave out a section that has no
+content; never write `None.`. `Intent and scope` and `What changed / What did
+not change` are always present. Bot-written bodies start with `🤖 ` and follow
+the [comment style](comment-style.md) for wording.
 
 ```markdown
 ## Intent and scope
@@ -116,8 +118,19 @@ Automation first; manual steps listed separately with exact steps.
 The filled table: rule → evidence/link → pass/fail/N-A. Pre-filled by the
 author; confirmed by the reviewer.
 
+## Decisions made
+Numbered list, each with its source in brackets (`owner-policy.md`,
+"Decide, don't ask"). The owner vetoes with `revise: D<n>` in a comment.
+
+## Considered and not done
+One line each: review Minors and nice-to-haves deliberately left out.
+
+## Proposed new issues (need your OK)
+Genuine defects outside this PR that cannot be fixed here, each with the
+duplicate search done. Never filed without the owner's approval.
+
 ## Follow-ups
-Known limitations and backlog items (with IDs).
+Only issues that already exist, with numbers.
 ```
 
 Rules for the body:
@@ -157,7 +170,7 @@ repeats these.
 | R5 | **Consistency.** Patterns, UI, APIs, and tests match the repo's existing exemplars. | MAJOR | Diff against neighboring code; manifest review-inputs name the exemplars |
 | R6 | **Tests catch bugs, not mirror implementation.** Each behavioral change has a test that would fail on a real regression; assertions check behavior, not internal call patterns; no tautological tests. | BLOCKER | Invert each new test mentally: would plausible bugs pass it? |
 
-Severity calibration and finding format reuse the `review-code` conventions
+Severity calibration and finding format reuse the code-review skill's conventions
 (Blocker/Critical/Major/Minor/Nit). Common-rule severities above are floors,
 not ceilings.
 
@@ -183,13 +196,15 @@ not ceilings.
    the stamp plus verification that prior findings are resolved. Unchanged,
    already-approved code is not re-reviewed.
 5. **Review threads gate READY.** The Reviewer posts READY only when every
-   review thread on the PR is resolved. An unresolved thread is `FIX` (the
-   author resolves it by fixing or by answering with evidence), or an ESCALATE
-   finding when it needs a human decision. The Reviewer never resolves threads
+   review thread on the PR is resolved. An unresolved thread whose last
+   comment is not the PR author's is `FIX` (the author resolves it by fixing
+   or by answering with evidence), or an ESCALATE finding when it needs a
+   human decision. The Reviewer never resolves threads
    itself. The author side (babysit) resolves the threads it addresses.
 6. **Fix loops are bounded.** The author fixes and pushes; after **two** fix
    loops without a `READY` verdict, the PR escalates to the human with the
-   findings history summarized. Agents do not loop indefinitely, and the
+   findings history summarized. An explicit owner `fix` command is a ruling
+   for that round and is not counted against the bound. Agents do not loop indefinitely, and the
    human never reviews an intermediate state.
 7. **Notifications.** On `READY`, the author notifies the human with a short
    digest: what the PR does, evidence links, the verdict, and the merge-gate
@@ -205,8 +220,12 @@ not ceilings.
 ## Merge
 
 The merge gate is the repo's `merge-gate` manifest section (required checks,
-required verdict, who merges). Default: only the human
-merges; agents stage work for merge. Required checks are a hard gate in both
+required verdict, who merges). Only the human merges; agents stage work for
+merge. The agent's merge handoff (`needs-human:merge`) requires an independent
+READY at the exact current head and completed, passing checks; pending,
+absent or incomplete check evidence is not green. Checks only a person can
+satisfy (for example a merge-label check; `PR_HUMAN_CHECKS`) are expected to
+be absent at handoff and are never an agent failure. Required checks are a hard gate in both
 directions: the Reviewer posts BLOCKED, never READY, when a required check is
 red at the reviewed head; the author (usually the babysitting session) keeps
 them green and fixes reds — CI maintenance rounds do not consume the
@@ -215,6 +234,57 @@ verdict; the sweep's mechanical demotion treats every completed failing
 check as red (its CI red→round transition fires once per head+conclusion
 set, tracked in `ci_key`); classic commit statuses (context/state) are not
 read.
+
+### A change across several repositories
+
+For a change whose code is in git submodules of a root repository, pinned by
+commits of the root.
+
+- **The set.** One PR per changed submodule, and one PR in the root. The root
+  PR holds the pointer moves and whatever the root itself changes (plan
+  record, docs). Every repository in the set needs its own
+  `pr-review-hooks.md`; each PR follows this contract in its own repository.
+- **Links.** The root PR's body lists every PR of the set, with the commit
+  of each submodule that the root pins. Each submodule PR's body links the
+  root PR. The plan record and the evidence that spans repositories go in the
+  root PR; a submodule PR carries what its own diff needs.
+- **Opened together.** Push every branch, then open the submodule PRs, then
+  the root PR. A set with one changed submodule is still two PRs.
+- **Merge order.** Submodule PRs first, each by the method its repository's
+  `merge-gate` names: a merge commit, a squash or a rebase. The root PR is
+  `BLOCKED` until every submodule PR of the set is merged.
+- **The merged commit.** A merge leaves one commit for the PR at the tip of
+  the submodule's target branch (on GitHub:
+  `gh pr view <n> --json mergeCommit`). After a squash or a rebase it is a
+  new commit and does not descend from the reviewed head. No step may assume
+  that it does.
+- **The tree check.** Before a pointer moves, confirm that the merged commit
+  holds exactly what was reviewed: its tree equals the tree of the reviewed
+  head, the head the last `READY` verdict marker on that PR names.
+
+  ```sh
+  git -C <submodule> fetch origin <target branch> refs/pull/<n>/head
+  git -C <submodule> rev-parse '<merged commit>^{tree}' '<reviewed head>^{tree}'   # the same id twice
+  ```
+
+  If the trees differ (the target branch moved and the merge took in other
+  work, or the head moved after the verdict), escalate with
+  `git diff --stat <reviewed head> <merged commit>`. Never move that pointer
+  on your own; the human decides.
+- **The last pointer move.** When every submodule PR is merged and every tree
+  check has passed, the author side (the session that opened the set, or the
+  one babysitting the root PR) adds one commit to the root PR that moves each
+  pointer to its merged commit. The body then lists, per submodule, the merged
+  commit beside the reviewed head. The move changes no file (the trees are
+  equal), so it is not re-reviewed; the root's required checks run on it as on
+  any push.
+- **The review record keeps naming the reviewed commits.** The root's earlier
+  commits pin them, and the ledger and the verdict markers name them. After a
+  squash or a rebase they are not on the target branch. They stay reachable
+  on the host under the PR's head ref (on GitHub `refs/pull/<n>/head`, fetched
+  as above), which a default fetch does not bring.
+- **A fix after review** in a submodule is a new commit there and a new root
+  commit that pins it. Never rewrite a pinned commit before the merge.
 
 ---
 
