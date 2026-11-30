@@ -85,6 +85,12 @@ The `TASK-XXXX` placeholder describes the required stable ID format. Replace `XX
 - Source: Independent review of PR #38 (finding F3, 2026-10-09); https://github.com/smantzavinos/engineering-agents/pull/38
 - Notes: Either import the pipeline script the same way the unit suite imports `pr-sweep-dispatch.py`, or (better, if the duplication is ever consolidated) extract a shared module both scripts embed at install time. Renumbered from a duplicate `TASK-0007` (the Done item keeps that ID). Since the board-pipeline adoption the scripts already share `scripts/commands.py` and `scripts/comment_style.py` from their own directory, and `tests/scripts/test_pipeline_triage_markers.py` imports `pipeline-dispatch.py` directly, so a shared ledger module is now the natural fix.
 
+### TASK-0010 — Automate GitHub ProjectV2 custom view creation in `scripts/gh-project.py`
+- Status: Inbox
+- Summary: Add a `views [--dry]` subcommand (or include view reconciliation in board setup) to `scripts/gh-project.py` using GitHub's REST API (`POST /orgs/{org}/projectsV2/{number}/views` and `/users/{user}/projectsV2/{number}/views`) to create the standard workflow views (`Board` by `Status`, `Your turn` filtered `status:"🧑 Your turn"` grouped by `Waiting for`, `Active pipeline`, and `Triage & Backlog`) and check for them in `gh-project.py check`.
+- Source: Full Book onboarding status reset (2026-11-30); verified live against `laminar-logic-systems` Project #2 that the existing `project` token scope already supports `POST /orgs/{org}/projectsV2/{number}/views` (GraphQL reads existing views via `projectV2.views`, REST creates them).
+- Notes: GraphQL has no `createProjectV2View` mutation, which is why `gh-project.py` currently stops at fields/options/labels and leaves newly aligned boards with only the default `View 1` table. Document the recommended default view set in `docs/references/task-tracking.md` and `docs/references/delivery-pipeline.md` alongside the script subcommand.
+
 ## In progress
 
 _No items yet._
