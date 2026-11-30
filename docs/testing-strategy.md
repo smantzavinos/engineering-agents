@@ -60,13 +60,21 @@
 - `bash tests/specs/repo-readiness-docs-spec.sh` — root routing and canonical repo-operating docs
 - `bash tests/specs/proof-set-runtime-spec.sh` — proof-set runtime contract regression coverage
 - `bash tests/specs/skill-content-spec.sh` — skill frontmatter and content checks
+- `bash tests/specs/skill-render-spec.sh` — skill rendering drift, per-harness delegation, and `delegate/role.mjs` checks
 - `bash tests/specs/pi-module-content-spec.sh` — Pi module content integrity
+- `bash tests/specs/pi-vendor-spec.sh` — build-time vendor pin and lockfile contracts
 - `bash tests/specs/preset-spec.sh` — preset configuration validation
 - `bash tests/specs/compiler-contract-spec.sh` — compile helper and fixture contract validation
-- `bash tests/specs/wave-engine-spec.sh` — Parallel graph helpers: validation, fence groups, failure classification, generated DAG workflowScript
-- `bash tests/specs/plan-check-spec.sh` — plan gate: tasks.json schema, verification classes, intra-wave write-set collisions, plan drift
-- `bash tests/specs/flake-eval-spec.sh` — Nix flake evaluation (included by `./tests/run-tests.sh all`)
+- `bash tests/specs/pi-startup-wrapper-spec.sh` — repo-owned `pi` wrapper startup snapshot and T3 profile handoff checks
 - `bash tests/specs/pi-dev-spec.sh` — repo-local Pi sandbox isolation and credential-copy contract
+- `bash tests/specs/hermes-docs-spec.sh` — Hermes ops docs and PR automation contract
+- `bash tests/specs/pr-sweep-dispatch-spec.sh` — PR sweep dispatcher (dry-run + Python unit suite)
+- `bash tests/specs/pipeline-dispatch-spec.sh` — delivery-pipeline dispatcher (dry-run + Python unit suite)
+- `bash tests/specs/board-tools-spec.sh` — `gh-project.py`, `board-sync.py`, `unheard.py`, and `commands.py` checks
+- `bash tests/specs/model-check-spec.sh` — architecture model-to-code and approved-vs-shipped checks (`tools/model-check.test.mjs`)
+- `bash tests/specs/flake-eval-spec.sh` — Nix flake evaluation (included by `./tests/run-tests.sh all`)
+
+See `tests/README.md` for the complete spec inventory.
 
 ## Gate Roles
 - **Task completion gate:** `./tests/run-tests.sh fast`
@@ -113,8 +121,8 @@ A passing test therefore cannot mean an edited test.
 - **Fresh final reviewer:** full-diff review with no knowledge of how the tasks went.
 
 ## Related Docs
-- `docs/approaches/parallel.md` — Parallel scheduler, fences, and verification classes.
-- `docs/execution-patterns.md` — runtime sandbox constraints and the parent-driven loop.
+- `docs/frontier-pipeline.md` — Pi frontier pipeline and model checks (ADR 0007).
+- `docs/process.md` — sequential pipeline for OpenCode and Hermes (ADR 0006).
 - `plans/README.md` — tells plans where to source these commands and gate roles.
 - `tests/README.md` — suite inventory, file layout, and individual spec entry points.
 - `docs/issues_learnings.md` — place recurring verification surprises or lessons here when they should stay visible.

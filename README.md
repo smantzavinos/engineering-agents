@@ -93,6 +93,9 @@ The sandbox uses `.pi-dev/home` as `HOME` and never modifies `~/.pi`. `--copy-au
 | [Repository Setup](docs/repo-setup.md) | What repos need to work with this process |
 | [Agent Architecture](docs/agent_architecture_and_workflow.md) | Sequential pipeline: diagrams of agent modes and sub-agent calls |
 | [Orchestration](docs/orchestration.md) | Sequential pipeline: three agent modes, prompt patterns |
+| [Delivery Pipeline](docs/references/delivery-pipeline.md) | Board-driven backlog lifecycle, `Your turn` / `Waiting for`, commands, and scheduled jobs ([ADR 0008](docs/adr/0008-board-pipeline-improvements.md)) |
+| [Board Automation on T3](docs/t3/README.md) | Run board sync, unheard, triage, and PR sweep with systemd timers and a T3 Code server ([ADR 0010](docs/adr/0010-board-automation-on-t3.md)) |
+| [Hermes Operations](docs/hermes/README.md) | Hermes runtime setup, skill reference map, and PR automation |
 | [Extension Spec](docs/extension-spec.md) | Minimal state validation and continuation enforcement |
 
 ### Repo Operational Contracts
@@ -113,7 +116,7 @@ This repository also documents its own operating contract so contributors can us
 
 Which skills a harness gets is set by each skill's `harnesses:` line ([skill rendering](docs/skill-rendering.md)).
 
-**Pi: the frontier pipeline**
+**Pi: the frontier pipeline & utilities**
 
 | Skill | Used by | Purpose |
 |-------|---------|---------|
@@ -125,6 +128,7 @@ Which skills a harness gets is set by each skill's `harnesses:` line ([skill ren
 | `plan`, `implement`, `review` | plan-author, implementer, reviewer | Each role's job |
 | `architecture-model` | Every role | Shared rules for the model, tags, checks, deviations and approvals; ships the check |
 | `delegate`, `test-quality` | Every role | Offloading read-heavy work; which tests to write and keep |
+| `configure-pi` | Utility (Pi-only, manual) | Create/update repo-local `.pi/settings.json` and `.pi/extensions/guardrails.json` overrides |
 
 **OpenCode and Hermes: the sequential pipeline**
 
@@ -132,6 +136,7 @@ Which skills a harness gets is set by each skill's `harnesses:` line ([skill ren
 |-------|-------|---------|
 | `discovery` | Discovery | Socratic dialogue to clarify intent |
 | `design` | Design | Collaborative research and approach development |
+| `prototype-first` | Prototype | Human-paired build-to-learn prototype feeding into sequential Design |
 | `research` | Design | Investigate a specific topic in a codebase |
 | `create-plan` | Planning | Create sequential implementation plans with verification class + execution tier per task |
 | `review-plan` | Planning | Review sequential plans for completeness and consistency |
@@ -143,6 +148,15 @@ Which skills a harness gets is set by each skill's `harnesses:` line ([skill ren
 | `review-epic` | Review | Epic-level review across child plans |
 | `work-item` | Backlog | Run one backlog item to its gate, block or PR |
 | `configure-opencode` | Utility | Create/update repo-local OpenCode config overrides (OpenCode-only) |
+
+**Hermes-only & cross-harness automation**
+
+| Skill | Harnesses | Purpose |
+|-------|-----------|---------|
+| `software-development` | Hermes | Single entry-point skill routing fresh Hermes sessions through the pipeline |
+| `discover-and-design`, `discover-and-design-simple` | Hermes | Combined discovery + design shortcuts (standard and small changes) |
+| `skill-sync` | Hermes | Keep a Hermes agent's installed skill store synced with `dist/skills/hermes/` |
+| `babysit-pr` | Pi, Hermes | Watch a PR, answer review threads, fix CI/review issues, and maintain claim heartbeats |
 
 **Every harness**
 
@@ -248,6 +262,10 @@ launcher. T3 uses its own delegation tools, with the same installed role
 models and `.pi/settings.json` overrides. In T3, start the process with
 `/skill:scope`, `/skill:run-plan` or `/skill:run-epic` instead of `/preset`.
 See [ADR 0009](docs/adr/0009-delegation-through-t3.md).
+
+In both profiles, `pi-checkpoint` exposes `/self-compact-thresholds`,
+`/self-compact-thresholds-increase`, and `/self-compact-thresholds-decrease` to
+inspect or adjust self-compaction thresholds for the current session.
 
 ```bash
 pi

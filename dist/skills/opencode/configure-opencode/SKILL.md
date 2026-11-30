@@ -105,7 +105,7 @@ If the user explicitly wants them disabled, use the mechanism appropriate to the
 The two files hold different agent sets, and some overlap is normal.
 
 - **`opencode.jsonc` `agent`** — OpenCode-native agents: `build`, `plan`, `planner`, `plan-reviewer`, `code-reviewer`, `worker`, `ui-worker`, and any repo-defined custom agents.
-- **`.opencode/oh-my-openagent.jsonc` `agents`** — oh-my-openagent built-ins: `sisyphus`, `sisyphus-junior`, `oracle`, `explore`, `librarian`, `atlas`, `prometheus`, `metis`, `momus`, `multimodal-looker`, `hephaestus`, plus `OpenCode-Builder`. `hephaestus` is the direct-subagent Strong rescue implementer used by team-mode escalations — see [Team-Mode Execution](../../docs/team-mode-execution.md). Note: `deep` is a **category**, not an agent — see the categories list below.
+- **`.opencode/oh-my-openagent.jsonc` `agents`** — oh-my-openagent built-ins: `sisyphus`, `sisyphus-junior`, `oracle`, `explore`, `librarian`, `atlas`, `prometheus`, `metis`, `momus`, `multimodal-looker`, `hephaestus`, plus `OpenCode-Builder`. `hephaestus` is the direct-subagent strong rescue implementer (note: the dedicated team-mode pipeline was retired by ADR 0006; see `docs/investigations/2026-07-31-plan-execution-efficiency/pi-team-execution.md` for historical context). Note: `deep` is a **category**, not an agent — see the categories list below.
 
 Overlap (e.g. `plan`, `build`, `worker` appearing in both) is intentional and sometimes required: the OpenCode-native side controls the agent as OpenCode sees it, and the plugin side controls oh-my-openagent routing/behavior. When an agent exists in both, keep the model choices consistent unless you have a specific reason to diverge. If you only need to change plugin-driven behavior, edit only `oh-my-openagent.jsonc`.
 
@@ -286,9 +286,8 @@ Per-agent fields commonly include:
 Common category keys include:
 `quick`, `ultrabrain`, `writing`, `visual-engineering`, `artistry`, `unspecified-low`, `unspecified-high`, `deep`.
 
-`unspecified-low` is also the team-mode mechanical-implementer category (see
-[Team-Mode Execution](../../docs/team-mode-execution.md)); `quick` remains a distinct
-general-purpose category and is not used by team-mode packet routing.
+`unspecified-low` is the general low-tier category for mechanical work; `quick` remains a
+distinct general-purpose fast category.
 
 Per-category fields commonly include:
 - `model`

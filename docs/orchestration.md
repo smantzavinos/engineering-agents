@@ -347,25 +347,14 @@ Each sub-agent starts with **fresh context**. This is critical:
 
 ---
 
-## Parallel Role Execution (Pi)
+## Parallel Role Execution (Retired — see ADR 0006 and ADR 0007)
 
-The Execution Orchestrator above is the frozen sequential path (OpenCode). Pi runs
-**Parallel**: a DAG per planned fence group. See [Parallel Approach](approaches/parallel.md).
-
-```text
-approach + approach review
-  └─ dynamic-create-plan → dynamic-review-plan → [human approval] → fence-group execution
-```
-
-`plan.md` and `tasks.json` are gated by `node tools/check-plan.mjs`. The parent owns
-planning, approval, host verification, commits, and final review.
-
-```text
-create plan + task graph -> review -> approval
--> freeze interfaces -> freeze contracts (different agent than implementers)
--> [ generate dataflow.<group>.js -> host verification -> review -> checkpoint ]*
--> final gate -> fresh strong review -> complete
-```
+> **Retired:** Parallel DAG/fence execution was retired by
+> [ADR 0006](adr/0006-retire-parallel-execution.md) (archived under
+> `docs/investigations/2026-09-23-retired-parallel-execution/`). Pi now runs the
+> [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)),
+> while OpenCode and Hermes run the sequential pipeline above. The role-to-runtime
+> and model mapping tables below remain as reference for the sequential pipeline.
 
 #### Parallel execution roles
 
@@ -448,8 +437,8 @@ These are properties of the runtime, not preferences:
   prevented at plan time inside a fence group.
 - A run allows 64 spawns and never refunds them; per-child default timeout is 30 minutes.
 
-See [Execution Patterns](execution-patterns.md) and the `dynamic-execute-plan` skill for the
-full protocol.
+See [ADR 0006](adr/0006-retire-parallel-execution.md) for the retirement record and
+[Frontier Pipeline](frontier-pipeline.md) for the current Pi pipeline.
 
 ---
 

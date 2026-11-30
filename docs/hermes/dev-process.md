@@ -6,7 +6,7 @@ Policy lives in the canonical docs and is never restated here:
 
 - [Development Process](../process.md) — the pipeline: brief → research →
   approach → approach review → plan → plan review → worklog → execute →
-  code review → [PR review](references/pr-review.md).
+  code review → [PR review](../references/pr-review.md).
 - [Testing Strategy](../testing-strategy.md) — verification classes
   (contract / characterization / check / none) and gate roles.
 - [Coding Rules](../coding-rules.md) — verification rules every plan must

@@ -87,7 +87,7 @@ A document defining the testing approach. Must cover:
 | Test data / fixture strategy | Where fixtures live, how to create test data |
 | Environment requirements | What needs to be running for tests to work |
 
-**This is the most critical repo document for the process.** Skills define test *types* (unit, integration, e2e, golden). This document defines how those types map to actual commands in this repo. See [Standard Test Levels](../references/standard-test-levels.md) for the full definition of standard levels that repos must map to.
+**This is the most critical repo document for the process.** Skills define test *types* (unit, integration, e2e, golden). This document defines how those types map to actual commands in this repo. See [Standard Test Levels](../skills/assess-repo/references/standard-test-levels.md) for the full definition of standard levels that repos must map to.
 
 **Location:** Referenced from root AGENTS.md. Common: `docs/engineering/test_architecture.md` or `docs/testing-strategy.md`
 

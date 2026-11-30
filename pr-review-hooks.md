@@ -14,7 +14,7 @@ disagree, the canonical contract wins.
 | docs/references/pr-review.md       | the canonical review contract this manifest integrates                                                     |
 | docs/coding-rules.md               | repo-wide editing, shell, documentation, and verification rules                                            |
 | docs/testing-strategy.md           | canonical test tiers, gates, and prerequisites — verification rows below cite it                           |
-| docs/execution-patterns.md         | the execution contract a diff claims to follow (contract-first tests, host verification)                   |
+| docs/frontier-pipeline.md          | Pi frontier pipeline contract (ADR 0007); `docs/process.md` for OpenCode/Hermes sequential pipeline        |
 | docs/requirements.md               | requirement ID system; tests cite via `Requirement: <ID>`                                                  |
 | docs/backlog.md                    | TASK-XXXX tracking; PRs closing backlog items must move the item, not duplicate it                         |
 | .llm/process_docs_rules.txt        | read before reviewing changes to process/routing/cross-linked Markdown                                     |

@@ -1,19 +1,10 @@
 # Execution Approaches
 
-After a reviewed `approach.md`, pick an execution approach. Front door is
-`/discovery` then `/design`. Shorter paths: `/discover-and-design` when the
-work was already talked through in detail and now needs documenting plus a gap
-check, `/discover-and-design-simple` when the work is small and obvious, or
-`/direct-plan` to skip the documents entirely and go straight from the
-conversation to a Parallel plan.
-The model does not auto-invoke those skills.
-Planning, execution, and verification are not.
+Which execution approach an agent runs depends on the harness ([ADR 0006](../adr/0006-retire-parallel-execution.md), [ADR 0007](../adr/0007-frontier-pipeline-on-pi.md)):
 
-| Approach | Pi | Notes |
-|---|---|---|
-| [Parallel](parallel.md) | **Current** | One DAG scheduler. Optional planned fences for verify+commit. |
-| Sequential | Frozen | Original TDD checklist. Installed on OpenCode only. Do not extend. |
-| Team / Crew | Abandoned | Do not use. Do not mention in new Pi process. |
-
-Pi skills keep the historical `dynamic-*` names. They implement Parallel.
-`dynamic-execute-dag-plan` is removed. OpenCode trees stay on disk unchanged.
+| Approach | Harness | Status | Notes |
+|---|---|---|---|
+| [Frontier pipeline](../frontier-pipeline.md) | Pi | **Current** | Prototype → `scope` (diagram-backed plan + pattern catalog) → `run-plan` / `run-epic` unattended build with `model-check.mjs` and fresh review. |
+| [Sequential](../process.md) | OpenCode, Hermes | **Current** | Discovery → Design → Plan → Worklog → Task-by-task build → Fresh review, with opportunistic parallel dispatch at the orchestrator's discretion. |
+| Parallel (DAG / fences) | — | **Retired** | Retired by [ADR 0006](../adr/0006-retire-parallel-execution.md). Historical artifacts archived under `docs/investigations/2026-09-23-retired-parallel-execution/`. |
+| Team / Crew | — | **Retired** | Superseded by ADR 0004 and retired by ADR 0006. Do not use in new process work. |

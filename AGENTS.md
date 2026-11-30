@@ -5,9 +5,8 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 ## Rules
 - Keep this file short and routing-oriented; put detailed policy in the linked docs.
 - Prefer small, focused changes that preserve the existing command surface.
-- Follow the execution contract in `docs/execution-patterns.md`: contract-first tests authored
-  by a different agent than the implementer, parent-run host verification at wave boundaries,
-  and a fresh final review.
+- Follow the process contract for your harness (`docs/frontier-pipeline.md` on Pi per ADR 0007;
+  `docs/process.md` on OpenCode and Hermes) and the verification rules in `docs/testing-strategy.md`.
 
 ## Tech Stack
 - Markdown docs define the process and contributor contract.
@@ -46,8 +45,8 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 
 ## Planning Artifacts
 - `plans/README.md` — repo-specific planning guidance, canonical verification sources, and plan/worklog constraints for this repo.
-- `docs/approaches/parallel.md` — Pi execution approach: DAG scheduler, planned fence groups, planning rules.
-- `docs/execution-patterns.md` — Parallel runtime constraints (sandbox, parent-driven loop).
+- `docs/frontier-pipeline.md` — Pi frontier pipeline (model-backed plans, pattern catalog, `scope`/`run-plan`/`run-epic`; ADR 0007).
+- `docs/process.md` — sequential pipeline (OpenCode and Hermes; ADR 0006).
 - Use plan/worklog artifacts to reference the canonical testing, backlog, and requirements docs instead of restating their policies inconsistently.
 
 ## Board Automation

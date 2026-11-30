@@ -4,11 +4,11 @@
 
 This document defines the three agent modes, how they interact, when sub-agents are spawned, and the complete flow from idea to implementation.
 
-> **Harness note:** The diagrams below show the Pi roster for sequential execution. OpenCode
-> also provides a separate role-based team pipeline after approach review. Category-backed
-> team members run through Sisyphus-Junior with category-specific models; direct team members
-> may use `sisyphus`, `atlas`, `sisyphus-junior`, or `hephaestus`. See
-> [Team-Mode Execution](team-mode-execution.md) and [Skill Rendering](skill-rendering.md).
+> **Harness note:** The diagrams below show the historical Pi roster for sequential execution.
+> Team-mode execution was retired by [ADR 0006](adr/0006-retire-parallel-execution.md) (historical
+> investigation archived at
+> [pi-team-execution.md](investigations/2026-07-31-plan-execution-efficiency/pi-team-execution.md)).
+> See [Skill Rendering](skill-rendering.md) for current per-harness skill rendering.
 
 ---
 

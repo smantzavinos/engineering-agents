@@ -26,10 +26,13 @@ below can be done by a human or an in-session agent.
 **Runtime.** Two runtimes start the scheduled jobs and their sessions: Hermes
 (`docs/hermes/README.md`) and systemd timers with a T3 Code server
 (`docs/t3/README.md`; triage and the PR sweep only, since `work-item` is not
-rendered for Pi). Hermes sessions load the canonical skills directly. The
-rendered Pi/OpenCode bundles restrict some skills to one harness (`execution-orchestrator` is OpenCode-only,
-`discover-and-design` and `babysit-pr` are Pi-only), so a harness that only has
-its rendered bundle cannot run the standard track unattended.
+rendered for Pi). Hermes sessions install the rendered Hermes tree
+(`dist/skills/hermes/`), which includes the full sequential track (`discover-and-design`,
+`execution-orchestrator`, `work-item`, `babysit-pr`, `software-development`).
+Pi runs the frontier pipeline ([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md))
+and omits the sequential work skills, while OpenCode omits Hermes-only
+`discover-and-design` and `babysit-pr` (`[pi, hermes]`), so unattended
+standard-track `work-item` runs currently belong to Hermes.
 
 Scheduled jobs follow the PR automation pattern (`docs/hermes/pr-automation.md`):
 the tick is a deterministic script with no LLM call, reads tracker state,

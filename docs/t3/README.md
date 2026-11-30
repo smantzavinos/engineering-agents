@@ -49,6 +49,18 @@ convention; every path is set in the environment file.
 - **Revision.** The scripts come from `engineering-agents/` in the board
   directory; the skills come from the Pi installation (Home Manager). Update
   both to the same revision.
+- **T3 profile (`t3-profile.args`).** `engineering-agents.pi` and
+  `engineering-agents.pi-for-user` automatically pass `managedPackagesDir` to
+  `makePiConfig` so `t3-profile.args` is installed beside `settings.json`. If a
+  host calls `makePiConfig` directly, pass `managedPackagesDir` explicitly or
+  the T3 RPC profile will not be emitted.
+- **Headless `pi-guardrails` path access.** Interactive ask-mode path prompts
+  cannot be answered by a headless bot session and will cause repeated tool
+  retries (especially when a session writes result files under
+  `state/pr-automation/` or opens review worktrees outside the clone root). In
+  the bot user's Pi guardrails config (`~/.pi/agent/extensions/guardrails.json`),
+  set `pathAccess.mode` to `"block"` and include the board directory
+  (`~/devbot/<board>`), `/tmp`, and `/nix/store` in `pathAccess.allowedPaths`.
 
 ## Identity
 

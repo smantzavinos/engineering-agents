@@ -16,6 +16,11 @@ home-manager switch --flake .#<hostname>
 
 4. Authenticate the installed tools when needed (`/login` inside `pi`, `opencode auth login` for OpenCode).
 
+## Pi Model Sets, T3 Profile, and Checkpointing
+- **Model sets (`modelSet`, `zai.enable`, `extraModels`):** `engineering-agents.pi.modelSet` selects `"direct"` (default: OpenAI Codex + optional GLM via z.ai) or `"copilot"` (GitHub Copilot only). Set `zai.enable = false` to omit GLM definitions and `pi-mcp-adapter` (using Codex in GLM role slots for `"direct"`). Use `extraModels.<provider>` to add temporary or custom Pi model entries to `models.json`. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes the same options.
+- **T3 vs terminal profiles ([ADR 0009](adr/0009-delegation-through-t3.md)):** The repo-owned `pi` wrapper automatically selects the T3 profile (`t3-profile.args`) when invoked as a T3 RPC child (`T3_PI_MCP_EXTENSION_PATH` with `--mode rpc`), excluding terminal-only packages (footer, presets, Pi subagent launcher) while keeping shared tools (`pi-guardrails`, `pi-lens`, `pi-checkpoint`, `pi-tasks`, web tools). Normal terminal launches keep the full terminal profile.
+- **Runtime checkpoint thresholds:** `pi-checkpoint` provides `/self-compact-thresholds`, `/self-compact-thresholds-increase`, and `/self-compact-thresholds-decrease` to inspect or tune self-compaction thresholds for the active session without changing Nix config.
+
 ## Pi Footer Profile
 The Pi module manages Powerline and Zentui sources but loads exactly one footer/editor extension. Set the profile in the Home Manager configuration and apply it; do not load both extensions in one Pi process.
 

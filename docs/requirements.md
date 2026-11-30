@@ -66,12 +66,13 @@ Contributors need a canonical place to record approved non-critical discoveries 
 
 Maintainers need a lightweight canonical system for the repo's accepted requirements so changes can be proposed, approved, cited, and queried consistently.
 
-### UC-005 — Execute reviewed approaches through team mode
+### UC-005 — Execute reviewed approaches through team mode *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Actors:** ACT-001, ACT-002
 
-Contributors need a high-speed execution path that separates contracts, implementation,
-review, remediation, and verification while retaining explicit ownership and final quality
-gates.
+Retired. Role-based team mode and its parallel execution follow-up were retired by
+`docs/adr/0006-retire-parallel-execution.md`; Pi now uses the frontier pipeline
+(`docs/frontier-pipeline.md`, `docs/adr/0007-frontier-pipeline-on-pi.md`) and OpenCode/Hermes
+use the sequential pipeline (`docs/process.md`).
 
 ## Workflows
 
@@ -95,12 +96,10 @@ When non-critical work is accepted but out of scope, record it in `docs/backlog.
 
 Keep draft requirement changes in plan artifacts until approval, then update `docs/requirements.md`, cite the relevant IDs in touched artifacts, and record the change in the worklog.
 
-### WF-005 — Plan and execute with a role-based team
+### WF-005 — Plan and execute with a role-based team *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Use case:** UC-005
 
-After approach review, create and review `team_plan.md`, initialize `team-worklog.md`, write
-acceptance contracts before or alongside implementation, run live review/remediation with
-bounded escalation, close the implementation team, and run a fresh strong final review.
+Retired. Replaced by `docs/frontier-pipeline.md` on Pi and `docs/process.md` on OpenCode/Hermes.
 
 ## Functional Requirements
 
@@ -134,21 +133,17 @@ Materially edited readiness-related tests shall cite the requirements they verif
 
 The proof-set verification path shall support the current `@earendil-works/pi-coding-agent` namespace and the legacy `@mariozechner/pi-coding-agent` namespace, while reporting missing entrypoints as explicit non-zero environment failures.
 
-### FR-007 — Separate post-approach planning pipelines
+### FR-007 — Separate post-approach planning pipelines *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Use case:** UC-005
 
-The repo shall provide separate sequential and team planning pipelines after approach review.
-Team planning shall create `team_plan.md` directly from the reviewed approach rather than
-deriving it from `plan.md`.
+Retired. Team planning (`team_plan.md`) was removed by ADR 0006; Pi uses diagram-backed
+plans (`docs/frontier-pipeline.md`, ADR 0007) and OpenCode/Hermes use the sequential
+`plan.md` pipeline (`docs/process.md`).
 
-### FR-008 — Role-based team execution
+### FR-008 — Role-based team execution *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Use case:** UC-005
 
-Team execution shall define early acceptance contracts, file-owned implementation packets
-with plan-time implementer classes (mechanical, bounded-cheap, standard, complex), a
-lead-created dependency task graph with lane-scoped claims, cost-aware live review,
-reviewer-created remediation, an on-demand strong rescue role, targeted verification
-ownership, lead-owned broad gates, and fresh strong final review.
+Retired. Role-based team execution and its parallel scheduler were removed by ADR 0006.
 
 ## Non-Functional Requirements
 
@@ -162,13 +157,10 @@ The backlog and requirements systems shall remain lightweight, Markdown-based, a
 
 Repo-operating docs shall stay concise, routing-oriented where appropriate, and specific enough to be checked by durable shell-based readiness specs.
 
-### NFR-003 — Event-driven team coordination
+### NFR-003 — Event-driven team coordination *(Retired — superseded by ADR 0006)*
 **Scope:** UC-005, WF-005
 
-Blocked team members shall not poll on a timer. Members shall check the task board once
-after completing a task and claim only ready, file-disjoint work in their own lane. The lead
-shall not end a turn while a ready task is undispatched, and no more than four members shall
-work concurrently.
+Retired with team mode (ADR 0006).
 
 ## Operational Requirements
 
@@ -182,12 +174,11 @@ work concurrently.
 
 Approved requirement changes shall be applied during normal task execution, and the affected requirement IDs shall be recorded in the matching worklog update.
 
-### OPR-003 — Team-mode verification ownership
+### OPR-003 — Team-mode verification ownership *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Scope:** UC-005, WF-005
 
-Implementers shall run only packet-defined minimal checks; the contract/verifier shall own
-targeted acceptance evidence; the lead shall run integration and final gates; and a fresh
-strong reviewer shall perform the final independent review after team closure.
+Retired with team mode (ADR 0006). Current verification ownership is defined in
+`docs/testing-strategy.md` and `docs/frontier-pipeline.md`.
 
 ## Related Docs
 - `plans/README.md` — repo-specific rules for citing and applying these IDs in plans and worklogs.
