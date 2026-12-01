@@ -56,11 +56,11 @@
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1795446572,
-        "narHash": "sha256-0Tbj8Pguizw47TLEW0ZEYMoDjXnNWP/dM7cSJ++FuyA=",
+        "lastModified": 1796070120,
+        "narHash": "sha256-fTXoz4fpg+OEjH7o0m3W3fblpiVt/znoje51XneMfdA=",
         "owner": "smantzavinos",
         "repo": "c4ish",
-        "rev": "2dc728a5bae4ad1c481a690ea9286ff494dea1a8",
+        "rev": "dd51dcacea193dc08f764d65c7c06710bbed82f6",
         "type": "github"
       },
       "original": {
