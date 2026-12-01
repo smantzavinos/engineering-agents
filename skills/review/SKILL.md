@@ -28,6 +28,7 @@ A plan's design is a model built from the project's pattern catalog. `architectu
   - each proposed pattern is worth one (the shape will be reused). Its requirements in `plan.md` → Design can be checked on one definition, the element named as its golden example can meet them all, and its catalog, rule and profile files are listed under Changes outside the model. The files themselves are written in the build;
   - no pattern the model uses is a draft entry: one the profile marks `proposed` and this plan doesn't propose. A draft in use is a major until the human approves the entry;
   - every scenario is walked by a tour step that actually shows it;
+  - every plan with runtime or data flow includes at least one sequence diagram in `sequences[]` covering the primary happy path and key failure/branch paths, with cross-element messages linked to `relationships[]` (no unlinked-message warnings) and payloads matching the contracts. A missing or inaccurate sequence on a flow-bearing plan is a major (`design`);
   - contracts can be implemented as written, every access rule is a clause named `access`, and every data relationship says who enforces it;
   - context is one hop from what changes: no inventory of the system, and nothing the change touches left out;
   - nothing is stated in two homes. A repeat is a minor; a contradiction is a major.
@@ -57,7 +58,7 @@ A plan's design is a model built from the project's pattern catalog. `architectu
   - **unaccounted lines:** read every run of them. Accept it as glue, or raise the missing element as a major. A run in a file the plan didn't list under Changes outside the model must be noted under Details in the ledger; judge whether it belongs in this plan;
   - check 3: a difference with no recorded deviation is a major. A re-approval difference is a stop: record it as a blocker headed `re-approval`, and say so first in your reply;
   - **each recorded deviation:** is it right, and is its class right? One recorded in too low a class is a major. Raise a model change to re-approval when it loosens what the human approved in a way the comparison can't see: a limit raised in a clause's text, or more changed in a listed catalog file than the plan proposed;
-  - the model still validates, and still tells the truth about the code it points at.
+  - the model still validates, and still tells the truth about the code it points at (including `sequences[]` matching the shipped runtime/data flow).
 
   **Read by pattern state.** For each changed definition, find its element and its tag:
   - *catalogued, with a rule that passes:* skip only what the entry says the rule proves. Read the logic, the contract and the tests;

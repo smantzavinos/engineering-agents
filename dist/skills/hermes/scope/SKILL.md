@@ -56,9 +56,9 @@ Relay the human's feedback at any point by continuing the same `plan-author`.
 
 ## Approval gate
 When the review is clean, generate the tour pages in a directory outside the repo (`c4ish tour <model> --out <dir>`) and give the human:
-- the command that opens the tour in the viewer, and the path of the static pages;
+- the command that opens the tour and animated sequence flows in the viewer (`c4ish view <model> --tour`), and the path of the static pages;
 - the link to `plan.md`;
-- a short list, read from the model: the scenarios, each proposed pattern, each bespoke element with its reason, and any open question notes.
+- a short list, read from the model: the scenarios, the sequence diagrams included, each proposed pattern, each bespoke element with its reason, and any open question notes.
 
 Approving the plan approves every proposed pattern and catalog change in it. Say so.
 

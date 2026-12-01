@@ -539,6 +539,18 @@ describe('approved versus shipped', () => {
 		assert.deepEqual(classes(r), ['scenario:S1 re-approval: scenario removed', 'scenario:S3 model-change']);
 	});
 
+	it('a structural sequence change is a model change and passes once recorded in Deviations', () => {
+		const diff = diffOf(
+			{ kind: 'sequence', id: 'write-pin', change: 'changed', fields: [{ path: ['steps'], change: 'changed' }] },
+			{ kind: 'sequence', id: 'read-pin', change: 'added', after: { id: 'read-pin' } }
+		);
+		const unrecorded = checkApproved(diff, { categories, project });
+		assert.equal(unrecorded.verdict, 'fail');
+		assert.deepEqual(classes(unrecorded), ['sequence:write-pin model-change', 'sequence:read-pin model-change']);
+		const recorded = checkApproved(diff, { categories, project, deviations: new Map([['sequence:write-pin', 'added retry step'], ['sequence:read-pin', 'documented read flow']]) });
+		assert.equal(recorded.verdict, 'pass');
+	});
+
 	it('guards a kind by the category its profile gives it; with no categories nothing is guarded', () => {
 		const diff = diffOf({ kind: 'element', id: 't', change: 'added', after: { kind: 'data' } }, { kind: 'element', id: 'x', change: 'added', after: { kind: 'external' } });
 		assert.deepEqual(classes(checkApproved(diff, { categories: kindCategories({ elementKinds: { data: { category: 'product' }, external: { label: 'External' }, component: { category: 'code' } } }), project })), ['element:t re-approval: product element added', 'element:x model-change']);

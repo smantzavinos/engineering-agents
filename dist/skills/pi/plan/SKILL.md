@@ -20,22 +20,23 @@ Launch role `helper` for scouting and `researcher` for external research ([`dele
 
 ## The model
 `model.c4ish.json` beside `plan.md`, written as `c4ish guide` says, against the project's profile: set the model's `profile` to the profile's path relative to the model, so that `validate` and the checks judge it by the same one.
-- **What it shows:** every element the work adds, changes or removes, and the unchanged context one hop from them. Product concepts when the user sees a difference, and the engineering elements that implement each.
+- **What it shows:** every element the work adds, changes or removes, and the unchanged context one hop from them. Include an `engineering` view always, and a `product` view whenever the user sees a difference (product concepts and the engineering elements that implement each via `implementedBy`; omit `product` only for purely internal refactors with no user-facing concept change).
 - **Each element** has a change state. Each new or modified one that lives in code has a pattern state; reused context names its pattern when the catalog has one, and otherwise says `pattern: null`. Each new, modified or removed one has a code reference, at least to its path.
 - **Choosing a pattern:** start from the chooser table of the catalog area. Read the entry and its golden example before you draw the element, and draw it as the entry's "In a plan model" says.
 - **Relationships:** each data relationship says who enforces it.
 - **Contracts:** every interface two elements build against, as named clauses. The access rule is the clause named `access`.
+- **Sequences (`sequences[]`):** include **at least one sequence diagram** for every plan that has runtime or data flow, covering the primary end-to-end happy path and key failure/branch paths (omit only when the plan has no runtime flow, such as pure static config or schema-only work). Link cross-element messages to `relationships[]` via `"relationship": "<id>"` so `validate --strict` stays clean (`unlinked-sequence-message`), include compact `data` payloads, and use `alt`/`opt`/`loop`/`par` blocks for branches and error paths (`c4ish guide` → Sequences).
 - **Notes:** a risk or open question about one element or connector, attached to it.
 - **Scenarios:** each acceptance scenario by id and title. The detail stays in `plan.md`.
-- **Ids are stable.** Give an id to every part, tie and note whose text may change. Ids never change after approval.
+- **Ids are stable.** Give an id to every part, tie, sequence and note whose text may change. Ids never change after approval.
 
 **No pattern fits:**
 - *A one-off:* mark it bespoke with a one-line reason. First search the code for `@pattern bespoke` doing the same job. If there is one, this is the second use: propose a pattern that covers both, add the earlier code to the model as a reused element with a code reference, and plan its retag. That edit is allowed outside the claim.
 - *A shape that will be reused:* propose a pattern. At plan time you write its `proposedPatterns` entry in the model, and in `plan.md` → Design what it goes through, what it protects against and its numbered requirements, with the element that will be its golden example. The implementer writes the catalog entry, the profile entry and any rule, in the form the catalog contract gives; list those files under Changes outside the model. The human approves the proposal with the plan.
 
-**The tour:** one tour, id `review`, in the order a reviewer should look: what changes for the user, the main flows, the patterns in use, each proposed pattern and bespoke element, what is removed, then the risks. Every scenario is walked by a step that actually shows it. One to three sentences a step, stating nothing that isn't in the model or `plan.md`.
+**The tour:** one tour, id `review`, in the order a reviewer should look: what changes for the user, the main flows, the patterns in use, each proposed pattern and bespoke element, what is removed, then the risks. Every scenario is walked by a step that actually shows it. One to three sentences a step, stating nothing that isn't in the model or `plan.md`. Keep the tour focused on architecture, patterns, and risks; let `sequences[]` carry the step-by-step runtime/data flow (and animated **▶ Flow** playback in the viewer).
 
-**Before handoff:** `c4ish validate --strict` prints `0 error(s), 0 warning(s)`. Then open the tour pages and read them as the human will.
+**Before handoff:** `c4ish validate --strict` prints `0 error(s), 0 warning(s)`. Then open the tour pages and rendered sequence(s) and read them as the human will.
 
 ## plan.md
 - **Goal:** what this delivers, the acceptance scenarios it owns, and an estimate in changed lines with the implementer's hours for it. For a single plan there is no epic, so this section also carries what was agreed with the human:

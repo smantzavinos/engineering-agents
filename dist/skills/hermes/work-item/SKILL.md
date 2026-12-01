@@ -84,10 +84,10 @@ Frontier Pipeline.
      - Otherwise (all `gated` items, or any plan that proposes/changes a
        catalog entry): post the **Plan gate** comment
        (`<!-- gate stage=Plan head=<sha> branch=<branch> plan=<plan_dir> -->`)
-       summarizing the scenarios, proposed patterns, bespoke elements, decisions
-       made, a link to `plan.md`, and the `c4ish tour` command to inspect the
-       model. Move to `Your turn` (`Waiting for: approve`) and stop
-       (`outcome: "gated"`).
+       summarizing the scenarios, sequence diagrams, proposed patterns, bespoke
+       elements, decisions made, a link to `plan.md`, and the `c4ish view` /
+       `c4ish tour` commands to inspect the model and sequence flows. Move to
+       `Your turn` (`Waiting for: approve`) and stop (`outcome: "gated"`).
 3. **Resume after Plan gate.**
    - On `revise: …`: continue (or relaunch) `plan-author` with the owner's
      reply, run a fresh `reviewer`, commit and push `{branch}`, and post a

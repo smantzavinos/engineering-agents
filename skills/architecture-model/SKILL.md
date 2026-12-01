@@ -29,6 +29,7 @@ Diagrams and tour pages are generated when needed and never committed. After the
 | Content | Home |
 |---|---|
 | What is built in code: elements, change state, pattern state, code references, relationships, who enforces each data relationship | Model |
+| Ordered runtime / data flows across elements, payloads, and branch/error paths | Model `sequences[]` (messages linked to `relationships[]`; rendered as sequence diagrams and animated over C4 views) |
 | Interfaces: arguments, results, access rule, limits, failure behaviour | Model contracts, as named clauses. The access rule is always the clause named `access` |
 | A risk or open question about one element or connector | A model note attached to it |
 | Each scenario's id and title | Model, so a tour step can name it |
@@ -94,7 +95,7 @@ A deviation is a difference from the approved model in what check 3 compares. It
 
 When a difference fits both lists, re-approval wins.
 
-**Model changes** include: a component added, split, merged or dropped; a change state that flips (planned reused, built modified); a new bespoke or partial-fit element; one catalogued pattern swapped for another; a relationship added, removed or rerouted without lowering enforcement; fields, indexes or ties changed without lowering enforcement; a clause added, or one other than `access` changed; a library added; a scenario added.
+**Model changes** include: a component added, split, merged or dropped; a change state that flips (planned reused, built modified); a new bespoke or partial-fit element; one catalogued pattern swapped for another; a relationship added, removed or rerouted without lowering enforcement; fields, indexes or ties changed without lowering enforcement; a sequence added, removed or structurally changed (`sequence:<id>`); a clause added, or one other than `access` changed; a library added; a scenario added.
 
 Changing the code of a golden example is ordinary code, and the comparison doesn't see it: note it under `Details`, and the code reviewer checks that the example still meets every requirement of its entry.
 
@@ -123,8 +124,10 @@ Details go in words under their own heading, `Details`, beside it. Each fix pass
 
 ```sh
 c4ish validate <plan>/model.c4ish.json --strict      # until: 0 error(s), 0 warning(s)
-c4ish view <plan>/model.c4ish.json --tour            # the tour, in the viewer
+c4ish view <plan>/model.c4ish.json --tour            # the tour & animated sequence flows, in the viewer
 c4ish tour <plan>/model.c4ish.json --out <dir>       # the tour as static pages
+c4ish render <plan>/model.c4ish.json --all           # SVGs for all views and sequences (seq-<id>.svg)
+c4ish render <plan>/model.c4ish.json --sequence <id> # one sequence diagram SVG
 c4ish diff <plan>/model.c4ish.json --base <commit> --out <file>   # a tour of only what differs
 node <skill>/tools/model-check.mjs all --model <plan>/model.c4ish.json --project <path file>
 ```

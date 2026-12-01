@@ -35,7 +35,7 @@ The plan's design is a model the human approved. `architecture-model` holds the 
 
 ## Model checks
 After the build and before the gates:
-1. Make every code reference exact: the name of the definition, not only its path. Bring the model in line with what you built, run `c4ish validate --strict` on it, and commit.
+1. Make every code reference exact: the name of the definition, not only its path. Bring the model (elements, relationships, contracts, and `sequences[]`) in line with what you built, run `c4ish validate --strict` on it, and commit.
 2. Start your ledger entry (Handoff, step 2) with its heading and its `### Deviations` list, and commit it. The check reads the list from the ledger, so it comes first.
 3. Run `model-check all` with the fixed command (`architecture-model` → Commands), on a clean tree. Fix what it reports in the code, the tags or the model:
    - a failure of check 2 is yours to fix: a wrong reference, a missing or disagreeing tag, a change state the code doesn't bear out;
