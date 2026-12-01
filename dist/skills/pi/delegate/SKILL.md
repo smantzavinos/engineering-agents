@@ -10,8 +10,8 @@ You are the expensive model. Spend your tokens on decisions, and hand the legwor
 
 ## Launching a role
 
-Use [Launching a role](references/launching-a-role.md) for Pi's T3 and terminal
-launchers, continuation, steering, and the IDs to save.
+Use [Launching a role](references/launching-a-role.md) for T3, terminal Pi, and
+Hermes (`pi -p`) launchers, continuation, steering, and the IDs to save.
 
 ## Delegate when
 - The work is read-heavy or output-heavy.

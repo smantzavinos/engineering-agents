@@ -23,9 +23,8 @@ model.
 
 ## Scope
 
-Supported: board sync, unheard, triage and the PR sweep (review and fix bots).
-The work tick (`pipeline-dispatch.py work`) is not scheduled: its session runs
-the `work-item` skill, which is not rendered for Pi.
+Supported: board sync, unheard, triage, **work** (`pipeline-dispatch.py work`
+via the Frontier `work-item` skill), and the PR sweep (review and fix bots).
 
 ## One server per board
 
@@ -91,6 +90,7 @@ T3CODE_HOME=/home/<you>/devbot/<board>/t3
 PIPELINE_SESSION_PROVIDER=pi
 PR_SESSION_PROVIDER=pi
 PIPELINE_TRIAGE_MODEL=<provider/model>
+PIPELINE_WORK_MODEL=<provider/model>
 PR_REVIEW_MODEL=<provider/model>
 PR_BABYSIT_MODEL=<provider/model>
 
@@ -172,12 +172,12 @@ WantedBy=timers.target
 | `board-sync` | `board-sync.py` | 5 min |
 | `unheard` | `unheard.py` | 5 min |
 | `triage` | `pipeline-dispatch.py triage` | 15 min |
+| `work` | `pipeline-dispatch.py work` | 3 min |
 | `pr-sweep` | `pr-sweep-dispatch.py` | 2 min |
 
-Not scheduled: `pipeline-dispatch.py work` (see Scope), `pipeline-dispatch.py
-hygiene` and `board-sync.py --digest`; the last two only print, so run them by
-hand when wanted. A tick that is still running when its timer fires again is
-not started twice.
+Not scheduled: `pipeline-dispatch.py hygiene` and `board-sync.py --digest`;
+both only print, so run them by hand when wanted. A tick that is still running
+when its timer fires again is not started twice.
 
 ## Bring-up
 

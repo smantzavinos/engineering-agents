@@ -5,8 +5,7 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 ## Rules
 - Keep this file short and routing-oriented; put detailed policy in the linked docs.
 - Prefer small, focused changes that preserve the existing command surface.
-- Follow the process contract for your harness (`docs/frontier-pipeline.md` on Pi per ADR 0007;
-  `docs/process.md` on Hermes) and the verification rules in `docs/testing-strategy.md`.
+- Follow the Frontier Pipeline process contract (`docs/frontier-pipeline.md`; ADR 0007, ADR 0012) and the verification rules in `docs/testing-strategy.md`.
 
 ## Tech Stack
 - Markdown docs define the process and contributor contract.
@@ -45,8 +44,8 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 
 ## Planning Artifacts
 - `plans/README.md` — repo-specific planning guidance, canonical verification sources, and plan/worklog constraints for this repo.
-- `docs/frontier-pipeline.md` — Pi frontier pipeline (model-backed plans, pattern catalog, `scope`/`run-plan`/`run-epic`; ADR 0007).
-- `docs/process.md` — sequential pipeline (Hermes; ADR 0006, ADR 0011).
+- `docs/frontier-pipeline.md` — Frontier Pipeline across Pi and Hermes (model-backed plans, pattern catalog, `scope`/`work-item`/`run-plan`/`run-epic`; ADR 0007, ADR 0012).
+- `docs/process.md` — historical sequential pipeline reference (retired by ADR 0012).
 - Use plan/worklog artifacts to reference the canonical testing, backlog, and requirements docs instead of restating their policies inconsistently.
 
 ## Board Automation

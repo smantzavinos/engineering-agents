@@ -53,18 +53,22 @@ else
 fi
 
 # Skills that declare packaged references in skill-resources.json must render them
-for packaged in discover-and-design discover-and-design-simple; do
-  for resource in references/brief-template.md references/approach-template.md; do
-    if grep -q "skills/discovery/references/brief-template.md\|skills/design/references/approach-template.md" skill-resources.json \
-       && [[ -f "$REPO_ROOT/dist/skills/hermes/${packaged}/${resource}" ]]; then
-      pass "${packaged} packages ${resource}"
+for harness in pi hermes; do
+  for packaged in work-item/docs/references/delivery-pipeline.md \
+                  work-item/docs/references/owner-policy.md \
+                  architecture-model/tools/model-check.mjs \
+                  architecture-model/references/pattern-catalog.md \
+                  map-patterns/references/pattern-catalog.md \
+                  assess-repo/references/pattern-catalog.md; do
+    if [[ -f "$REPO_ROOT/dist/skills/${harness}/${packaged}" ]]; then
+      pass "${harness} tree packages ${packaged}"
     else
-      fail "${packaged} is missing packaged ${resource} — check skill-resources.json entries for discover-and-design*"
+      fail "${harness} tree is missing ${packaged} — check skill-resources.json"
     fi
   done
 done
 
-# Retired parallel-machinery skills must not be rendered anywhere
+# Retired parallel-machinery and OpenCode skills must not be rendered anywhere
 for retired in dynamic-create-plan dynamic-execute-plan dynamic-review-plan dynamic-review-code direct-plan create-team-plan review-team-plan create-team-worklog execution-orchestrator-team configure-opencode; do
   if [[ -e "$REPO_ROOT/dist/skills/pi/${retired}" || -e "$REPO_ROOT/dist/skills/hermes/${retired}" ]]; then
     fail "${retired} is retired but still rendered"
@@ -109,26 +113,17 @@ else
   pass "Pi tree uses only Pi-style delegation"
 fi
 
-# The Pi tree is the frontier pipeline (ADR 0007): its entry points, its role
-# skills and the shared rules must all render, with the check script and the
-# catalog contract packaged where the skills say they are.
-for frontier in prototype scope run-plan run-epic map-patterns plan implement review \
-                architecture-model delegate test-quality; do
-  if [[ -f "$REPO_ROOT/dist/skills/pi/${frontier}/SKILL.md" ]]; then
-    pass "Pi tree renders ${frontier}"
-  else
-    fail "Pi tree is missing ${frontier}"
-  fi
-done
-for packaged in architecture-model/tools/model-check.mjs \
-                architecture-model/references/pattern-catalog.md \
-                map-patterns/references/pattern-catalog.md \
-                assess-repo/references/pattern-catalog.md; do
-  if [[ -f "$REPO_ROOT/dist/skills/pi/${packaged}" ]]; then
-    pass "Pi tree packages ${packaged}"
-  else
-    fail "Pi tree is missing ${packaged} — check skill-resources.json"
-  fi
+# Both Pi and Hermes run the Frontier Pipeline (ADR 0007 + ADR 0012):
+# all entry points, role skills, shared rules, and work-item render for both.
+for harness in pi hermes; do
+  for frontier in prototype scope run-plan run-epic map-patterns plan implement review \
+                  architecture-model delegate test-quality work-item; do
+    if [[ -f "$REPO_ROOT/dist/skills/${harness}/${frontier}/SKILL.md" ]]; then
+      pass "${harness} tree renders ${frontier}"
+    else
+      fail "${harness} tree is missing ${frontier}"
+    fi
+  done
 done
 
 # configure-pi is Pi-only, project-scoped, and preserves the spawn-limit boundary.
@@ -155,28 +150,16 @@ for gone in pi-team-plan pi-team-lead pi-team-worker; do
     fail "${gone} must be absent from the Pi tree"
   fi
 done
-# The sequential pipeline is retired for Pi (ADR 0007) and OpenCode is retired
-# (ADR 0011). Hermes still runs the sequential pipeline, so its skills render
-# for Hermes and must not reach the Pi tree.
-for sequential in discovery design research review-approach review-epic \
-                  create-plan review-plan create-worklog execute-task \
-                  execution-orchestrator review-code prototype-first work-item; do
-  if [[ -f "$REPO_ROOT/dist/skills/hermes/${sequential}/SKILL.md" ]]; then
-    pass "${sequential} renders for Hermes"
+# The sequential pipeline is retired across all harnesses (ADR 0012; OpenCode
+# retired by ADR 0011). None of the 14 retired sequential skills may render.
+for sequential in discovery design discover-and-design discover-and-design-simple \
+                  research review-approach review-epic create-plan review-plan \
+                  create-worklog execute-task execution-orchestrator review-code \
+                  prototype-first; do
+  if [[ -e "$REPO_ROOT/dist/skills/pi/${sequential}" || -e "$REPO_ROOT/dist/skills/hermes/${sequential}" ]]; then
+    fail "${sequential} is retired (ADR 0012) but still rendered"
   else
-    fail "${sequential} must render for Hermes (Hermes still runs the sequential pipeline)"
-  fi
-  if [[ -e "$REPO_ROOT/dist/skills/pi/${sequential}" ]]; then
-    fail "${sequential} is retired for Pi (ADR 0007) but still rendered there"
-  else
-    pass "${sequential} is not rendered for Pi (retired with ADR 0007)"
-  fi
-done
-for hermes_seq in discover-and-design discover-and-design-simple; do
-  if [[ -e "$REPO_ROOT/dist/skills/pi/${hermes_seq}" ]]; then
-    fail "${hermes_seq} is retired for Pi (ADR 0007) but still rendered there"
-  else
-    pass "${hermes_seq} is not rendered for Pi (retired with ADR 0007)"
+    pass "${sequential} is not rendered anywhere (retired by ADR 0012)"
   fi
 done
 for hermes_only in skill-sync software-development; do
@@ -261,19 +244,20 @@ else
   fail "a rendered Pi subagent block is not valid JavaScript"
 fi
 
-# Hermes alignment (PR #25 follow-up): every skill the Hermes pipeline routes
-# to must render for Hermes; pi delegations must select model + skill and keep
-# reviewer sessions distinct; packaged references must exist.
+# Hermes alignment (ADR 0012): Hermes routes through software-development into
+# the Frontier Pipeline and packages its operational references.
 H="$REPO_ROOT/dist/skills/hermes"
-for s in discover-and-design discover-and-design-simple babysit-pr software-development skill-sync; do
+for s in scope run-plan run-epic work-item babysit-pr software-development skill-sync; do
   if [[ -f "$H/$s/SKILL.md" ]]; then pass "hermes tree renders $s"; else fail "hermes tree is missing $s"; fi
 done
 for r in execution-modes.md testing-strategy.md agent-roles.md; do
   if [[ -f "$H/software-development/references/$r" ]]; then pass "software-development packages $r"; else fail "software-development lacks references/$r"; fi
 done
-if grep -rq -- '--session-id <session-id>' "$H"; then fail "hermes pi delegation uses a shared <session-id> placeholder"; else pass "hermes pi delegations use stage-specific session ids"; fi
-if grep -rh '^pi -p ' "$H" | grep -v -- '--model <model-for-' | grep -q .; then fail "a hermes pi delegation lacks --model"; else pass "every hermes pi delegation selects a model"; fi
-if grep -rh '^pi -p .*--name "[a-z-]*reviewer"' "$H" | grep -v -- '-review-<N>' | grep -q .; then fail "a hermes review delegation reuses a non-review session id"; else pass "hermes review delegations get -review-<N> session ids"; fi
+if grep -Fq '## Hermes (`pi -p`)' "$H/delegate/references/launching-a-role.md"; then
+  pass "hermes delegate ships the pi -p launcher instructions"
+else
+  fail "hermes delegate is missing pi -p launcher instructions"
+fi
 
 printf '\n'
 # ============================================================
@@ -323,7 +307,7 @@ else
   fail "harnesses/pi.json hiddenSkills must stay exactly configure-pi and create-skills"
 fi
 for visible in scope run-plan run-epic prototype map-patterns assess-repo delegate backlog \
-               triage-backlog pull-request babysit-pr plan implement review architecture-model test-quality; do
+               triage-backlog work-item pull-request babysit-pr plan implement review architecture-model test-quality; do
   if [[ -f "$REPO_ROOT/dist/skills/pi/${visible}/SKILL.md" ]] \
      && ! grep -Fq 'disable-model-invocation' "$REPO_ROOT/dist/skills/pi/${visible}/SKILL.md"; then
     pass "${visible} stays visible to the model in Pi"

@@ -4,11 +4,11 @@ How a Hermes agent runs this repo's software development process on the repos
 it owns. This is the mechanics-and-setup companion to the canonical pipeline.
 Policy lives in the canonical docs and is never restated here:
 
-- [Development Process](../process.md) — the pipeline: brief → research →
-  approach → approach review → plan → plan review → worklog → execute →
-  code review → [PR review](../references/pr-review.md).
-- [Testing Strategy](../testing-strategy.md) — verification classes
-  (contract / characterization / check / none) and gate roles.
+- [Frontier Pipeline](../frontier-pipeline.md) — the pipeline across Pi and
+  Hermes ([ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)): prototype
+  or documented scope → `scope` / `work-item` (`plan.md` + `model.c4ish.json`
+  + fresh review) → `run-plan` / `run-epic` → [PR review](../references/pr-review.md).
+- [Testing Strategy](../testing-strategy.md) — verification tiers and gate roles.
 - [Coding Rules](../coding-rules.md) — verification rules every plan must
   follow.
 - [Plans Directory Guide](../../plans/README.md) — artifact contract.
@@ -20,8 +20,8 @@ If this document and a canonical doc disagree, the canonical doc wins.
 1. **Verify the repo is onboarded.** Root `AGENTS.md` routes the process
    docs; `pr-review-hooks.md` exists at the root (see the PR review process).
    Missing pieces: report to the human, offer an assess-repo run.
-2. **Locate the canonical docs at run time.** Read `docs/process.md` and
-   `docs/testing-strategy.md` from the repo checkout — fetch first. Never
+2. **Locate the canonical docs at run time.** Read `docs/frontier-pipeline.md`
+   and `docs/testing-strategy.md` from the repo checkout — fetch first. Never
    work from memory of a previous version.
 3. **Confirm the stop boundaries** with the human once: plan review and code
    review end in human approval; the agent never merges PRs.
@@ -38,18 +38,15 @@ checklist — what each installed skill must cover — used when judging a
 
 | Agent-side skill | Must cover | Canonical source |
 |------------------|------------|------------------|
-| discovery / brief | Intent, non-goals, constraints, likely-overlooked needs | `process.md` §Brief |
-| research / findings | Evidence-based findings files with file:line anchors | `process.md` §Research |
-| approach / design | Conceptual model, alternatives, boundary clarity | `process.md` §Approach |
-| plan creation | Dependency-ordered tasks; verification class + execution tier per task; repo's canonical commands, never invented | `testing-strategy.md` + `coding-rules.md` |
-| plan review | Iterate to zero Blocker/Critical/Major | `process.md` §Plan Review |
-| execution log | One current NEXT STEP; per-task atomic commits | `process.md` §Worklog/Execute |
-| task execution | Red→Green→Verify for contract/characterization; proving command for check/none | `testing-strategy.md` Verification classes |
-| code review | Coverage matrix, anti-patterns, severity calibration; reviewer ≠ implementer | `process.md` §Code Review |
+| pattern catalog (`map-patterns`) | Catalog entries, golden examples, profile, and path file | `references/pattern-catalog.md` |
+| prototyping (`prototype`) | Fast throwaway demo + `PROTOTYPE.md` | `frontier-pipeline.md` |
+| scoping (`scope`) | Prototype or documented scope → `plan.md` + `model.c4ish.json` + fresh review + tour approval | `frontier-pipeline.md`, `skills/scope/SKILL.md` |
+| plan / implement / review | Role rules, `@pattern` tags, `model-check.mjs`, fresh review, deviations | `skills/architecture-model/SKILL.md`, `skills/plan/SKILL.md`, `skills/implement/SKILL.md`, `skills/review/SKILL.md` |
+| autonomous build (`run-plan` / `run-epic`) | Unattended build, T1 beside review, full gates, re-approval stops | `skills/run-plan/SKILL.md`, `skills/run-epic/SKILL.md` |
 | PR preparation & review | Body contract, rules table, verdict + stamp; author links the item and starts babysitting | `references/pr-review.md` + the `pull-request` skill |
 | backlog operations | Ask-before-capture, transitions by actor, claim/heartbeat, gate comment and reply grammar | `references/task-tracking.md`, `references/delivery-pipeline.md` + the `backlog` skill |
 | triage | Definition of Ready, field filling, questions with recommended answers; never Up next/Icebox/Canceled | the `triage-backlog` skill |
-| dispatched work | One stage per session, resume from committed artifacts, gates instead of chat questions | the `work-item` skill; `discover-and-design` unattended mode; `execution-orchestrator` detached mode |
+| dispatched work | Frontier `work-item` Plan gate (and `Autonomy: auto` catalog-change stop), `run-plan`, fast-path/docs/spike tracks | the `work-item` skill |
 
 ## Refinements (conventions from practice, binding for our agents)
 

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Created** | 2026-11-30 |
-| **Status** | Phases 1–2 complete; Phase 3 next |
+| **Status** | Phases 1–3 complete & verified (paused before merge to `main`) |
 | **Branch** | `feat/t3-pi-consolidation` (starting from `055c453f`) |
 | **Goal** | Make `engineering-agents` crisp, coherent, and centered on **T3 Code + Pi (Frontier Pipeline)**, fully retire OpenCode, align delegation docs around T3 Code, clean up legacy Pi agents, and track the remaining full-switch items. |
 
@@ -48,10 +48,13 @@
    - Clean up unused Pi delegation macros/roles in `harnesses/pi.json` if confirmed unused.
    - Clean up or update this repo's `.pi/settings.json` (currently outdated pre-ADR-0007/0009 `github-copilot/*` overrides for legacy roles).
 
-### Phase 3 — Deferred / Follow-up Items (Tracked, Not In Current Pass)
-- **Pi `work-item` bridge (ADR 0007 / ADR 0010 stages 2–3):** drive `scope` / `run-plan` from board items + submodule worktrees, enabling full T3 work-tick support and eventual retirement of the remaining Hermes sequential skills.
-- **Onboard `engineering-agents` itself to the frontier pipeline:** run `map-patterns` to create this repo's own pattern catalog and route it from `AGENTS.md` (held off per owner request).
-- **Existing `docs/backlog.md` Inbox items:** `TASK-0003`, `TASK-0006`, `TASK-0009`, `TASK-0010`.
+### Phase 3 — Frontier Pipeline Everywhere (Multi-Input `scope`, Unified `work-item`, Full Hermes Switchover)
+- **Step 3A:** Generalize `scope` and `plan` (and `review` epic mode) to accept parallel inputs: **prototype** (`PROTOTYPE.md` + branch) OR **documented scope** (issue / spec / design note / conversation); remove Pi-only harness restriction from Frontier skills; add Hermes (`pi -p`) launcher section to `skills/delegate/references/launching-a-role.md`.
+- **Step 3B:** Rewrite `work-item` for both Pi and Hermes to run the Frontier Pipeline unattended (`standard-implementation` Plan gate + `Autonomy: auto` rule with catalog-change stop + `missing-pattern-catalog` block + single-plan escalation; `docs-process` / `fast-path` / `analysis-spike` without requiring a model), enable `pipeline-dispatch.py work` on T3 (`docs/t3/README.md`), and update `scripts/pipeline-prompts/work.md` and `docs/references/delivery-pipeline.md`.
+- **Step 3C:** Write ADR 0012 (`docs/adr/0012-frontier-pipeline-everywhere.md`), retire and delete the 14 sequential skills across both Pi and Hermes, update `software-development` as the Hermes Frontier router, align `harnesses/{pi,hermes}.json` and `skill-resources.json`, and regenerate `dist/skills/`.
+- **Deferred (separate follow-up):**
+  - Onboard `engineering-agents` itself to the frontier pipeline (`map-patterns`, held off per owner request).
+  - Existing `docs/backlog.md` Inbox items: `TASK-0003`, `TASK-0006`, `TASK-0009`, `TASK-0010`.
 
 ---
 
@@ -73,3 +76,5 @@
 - [x] **Phase 2.1:** Align delegation docs & `role.mjs` config guidance around T3 Code + audit terminal-only vs T3 Pi config
 - [x] **Phase 2.2:** Remove legacy Pi agents (`planner`, `plan-reviewer`, `code-reviewer`, `worker-high`, `worker-low`, `ui-worker`); note `.pi/settings.json` is gitignored/local-only
 - [x] **Phase 2 Gate:** Pass `render-skills --check`, `run-tests.sh fast`, `pi-dev.sh --verify`, `run-tests.sh all`
+- [x] **Phase 3A–3D:** Multi-input `scope`/`plan`, unified Frontier `work-item` + T3 work tick, ADR 0012 + full Hermes switchover & retirement of 14 sequential skills, docs updated
+- [x] **Phase 3 Gate:** Update specs and pass `render-skills --check`, `run-tests.sh all`, `pi-dev.sh --verify`, link check, hygiene scan

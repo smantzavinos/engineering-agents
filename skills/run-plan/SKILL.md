@@ -1,7 +1,6 @@
 ---
 name: run-plan
 description: Build one approved plan to a PR without supervision — one implementer, fresh code review, the model checks, gates — stopping only when the build needs the human to re-approve a change to what they approved. Use after `scope` records the approval.
-harnesses: [pi]
 ---
 
 # Run plan

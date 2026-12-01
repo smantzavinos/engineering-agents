@@ -1,9 +1,11 @@
 # Execution Modes for Hermes
 
-The pipeline (brief → research → approach → approach review → plan → plan
-review → worklog → execute → code review → PR review) is invariant. What
-varies is **how Hermes drives the stages**. Three modes exist; they differ in
-isolation, cost, and speed — not in what each stage must produce.
+The Frontier Pipeline (prototype or documented scope → `scope` / `work-item` →
+`plan.md` + `model.c4ish.json` + fresh review → `run-plan` / `run-epic` → PR
+review; [ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)) is invariant.
+What varies is **how Hermes drives the roles** (`plan-author`, `implementer`,
+`reviewer`, `helper`, `researcher`, `oracle`). Three modes exist; they differ
+in isolation, cost, and speed — not in what each role must produce.
 
 **Mode selection is normative in the `software-development` skill** (its
 "Execution mode selection" table): confirm the mode with the human when the

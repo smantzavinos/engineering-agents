@@ -311,21 +311,25 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module does not install architecture-model/tools/model-check.mjs"
   fi
 
-  # Retired: pi-team-* went away with team mode, and the sequential pipeline
-  # with ADR 0007 (Pi runs the frontier pipeline; Hermes keeps the sequential
-  # one, and OpenCode was retired by ADR 0011). Pi installs every skill in
-  # dist/skills/pi, so none of these may be rendered there.
+  # Retired: pi-team-* went away with team mode, OpenCode with ADR 0011, and
+  # the 14 sequential skills with ADR 0012 (both Pi and Hermes now run the
+  # Frontier Pipeline, including work-item).
   for skill in pi-team-plan pi-team-lead pi-team-worker \
                discovery design discover-and-design discover-and-design-simple \
                research review-approach review-epic create-plan review-plan \
                create-worklog execute-task execution-orchestrator review-code \
-               prototype-first work-item; do
+               prototype-first; do
     if [[ -e "$PI_FILES/.pi/agent/skills/$skill" ]]; then
       fail "Pi module must not link retired skill: $skill"
     else
       pass "Pi module omits retired skill: $skill"
     fi
   done
+  if [[ -f "$PI_FILES/.pi/agent/skills/work-item/SKILL.md" ]]; then
+    pass "Pi module links Frontier work-item skill"
+  else
+    fail "Pi module must link Frontier work-item skill (ADR 0012)"
+  fi
 
   # Verify visual-explainer is installed from the pinned flake input (not a
   # runtime git clone) and that slash-command prompts come from commands/.

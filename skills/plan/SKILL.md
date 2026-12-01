@@ -1,7 +1,6 @@
 ---
 name: plan
 description: Write the plan for one piece of work — a short plan.md and a diagram model built from the project's pattern catalog — revise it from review findings, and hand back. Used by the plan-author role.
-harnesses: [pi]
 ---
 
 # Plan
@@ -12,7 +11,7 @@ Write what a strong engineer needs to build this in one session without guessing
 
 ## Inputs
 - the agreed scope in your task, or `epic.md` and this child's entry, with the plans, models and ledgers of the children it depends on. A dependency that isn't built yet is represented by its approved plan: plan against that, and expect a scout to check the plan once the code is integrated;
-- `PROTOTYPE.md` and the prototype diff;
+- `PROTOTYPE.md` and the prototype diff (when starting from a prototype), or the work item / documented scope;
 - the project's path file, its catalog docs and profile (`architecture-model` → The files);
 - the repo's docs and rules, and the code that will change.
 
@@ -43,7 +42,7 @@ Launch role `helper` for scouting and `researcher` for external research ([`dele
   - the full-gate commands, the test map and the smoke set;
   - budget and autonomy limits, and an escalation implementer if one was named.
 - **Context:** links to the code, docs and earlier decisions that matter.
-- **Design:** the key decisions and why, rejected alternatives when the choice isn't obvious, and each departure from the prototype with its reason. Then a link to the model: it is the Changes section.
+- **Design:** the key decisions and why, rejected alternatives when the choice isn't obvious, and each departure from the prototype or input scope with its reason. Then a link to the model: it is the Changes section.
 - **Changes outside the model** (this exact heading): one list item per path or glob, starting with it in backticks. Migrations, configuration, dependency bumps, build and CI, docs, test infrastructure, and every catalog, rule or profile file a proposal adds or changes. A catalog, rule or profile file changed without being listed here stops the build for re-approval.
 - **Scenarios:** each with its id, as in the model, and what must be observed.
 - **Tests:** the contracts each scenario and each risky piece of logic needs proven, and the owning layer for each (`test-quality`), including the tests each pattern's entry asks for. For each planned test, say the regression it catches and what it asserts on: observable behaviour, and in a UI test the role and accessible name of what it finds, never markup, styling hooks or implementation. A known defect is fixed or left unasserted, not pinned (`test-quality` → Integrity). This is the test budget: code review rejects new tests that don't trace to it, so keep it complete and lean.

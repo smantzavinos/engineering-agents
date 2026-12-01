@@ -1,8 +1,13 @@
 # Launching a role
 
-Pi has two launchers for the same named roles. If `delegate_task` is available,
-use T3. Otherwise use terminal Pi's `subagent`. Don't substitute a different
-model or launcher for a missing role model; stop and report the model and set.
+Named roles (`plan-author`, `implementer`, `reviewer`, `helper`, `researcher`,
+`oracle`) run through the active harness's launcher:
+- If `delegate_task` is available, use **T3**.
+- Otherwise on interactive Pi, use **Terminal Pi** (`subagent`).
+- On **Hermes**, use `pi -p` subprocesses (or Hermes subagents for tiny errands).
+
+Don't substitute a different model or launcher for a missing role model; stop
+and report the model and set.
 
 ## T3
 
@@ -69,3 +74,22 @@ record the new run ID. Use `action: "steer"` with `id` and `message` to guide a
 running child, `action: "stop"` with `id` to cancel it permanently, and `action: "status"`
 with `id` to reconcile a known run after recovery. Start a new run for every
 fresh review. See the manual-only `/skill:pi-subagents` for launcher details.
+
+## Hermes (`pi -p`)
+
+Hermes drives the same named roles through headless `pi -p` subprocesses
+(`docs/hermes/execution-modes.md`). Resolve the role's model and skills from
+`role.mjs` (or the repository's configured role → model mapping) and invoke:
+
+```bash
+pi -p --model <model-for-role> --session-id <plan-slug>-<role> "<brief>"
+```
+
+- Always pass `-p` so `pi` runs headlessly instead of blocking on the TUI.
+- Name the role (`agents/<role>.md`) and its skills in the prompt.
+- Reuse `--session-id <plan-slug>-plan-author` or `<plan-slug>-implementer`
+  when continuing the same author or implementer across review rounds.
+- **Fresh review rule:** every `reviewer` pass MUST use a brand-new
+  `--session-id <plan-slug>-<stage>-review-<N>` — never reuse the author's or
+  implementer's session ID.
+- Record each session ID and launcher (`hermes-pi`) in `state.json`.

@@ -7,7 +7,7 @@ Read this file before creating or materially editing anything under `skills/`.
 - `SKILL.md` files are **canonical, harness-neutral templates**. They are rendered per harness into `dist/skills/<harness>/` by `tools/render-skills.mjs`. See `docs/skill-rendering.md`.
 - `SKILL.md` starts with YAML frontmatter. Keep `name` and `description` accurate. Do **not** add a `compatibility:` line — the renderer injects it per harness. Add other metadata only when it has a durable consumer.
 - Use the `harnesses: [..]` frontmatter key only to restrict a skill to specific harnesses
-  (default: all). Frontier-pipeline skills use `[pi]`; sequential-pipeline skills use `[hermes]` (ADR 0007, ADR 0011).
+  (default: all). All Frontier Pipeline skills, `work-item`, and shared board/PR skills render for both Pi and Hermes (ADR 0012); only harness-specific utilities restrict it (`configure-pi` is `[pi]`; `software-development` and `skill-sync` are `[hermes]`).
 - Express harness-specific delegation with macros, never with hardcoded `subagent(...)` calls:
   - `{{delegate:ROLE skill=NAME}}prompt text{{/delegate}}` (the `skill=` part is optional)
   - `{{note:KEY}}` for harness-specific phrasing

@@ -19,11 +19,9 @@ This repository packages a reusable autonomous software-delivery process. It com
 ## Core Flows
 1. **Consume the repo**: import the flake module, enable the Pi module, apply with Home Manager, then use the installed agents and skills in T3 Code or terminal Pi.
 2. **Read the process**: start in `README.md`, then move into `docs/` for workflow, setup, and references.
-3. **Change the repo safely**: on Pi, follow the frontier pipeline in
+3. **Change the repo safely**: follow the Frontier Pipeline in
    `docs/frontier-pipeline.md` (diagram-backed plan, pattern catalog, `model-check.mjs`,
-   fresh review; see ADR 0007). On Hermes, follow the sequential pipeline in
-   `docs/process.md` (opportunistic parallel dispatch at the orchestrator's discretion; see
-   ADR 0006, ADR 0011). For Pi-module changes, run
+   fresh review; see ADR 0007, ADR 0012). For Pi-module changes, run
    `scripts/pi-dev.sh --verify` against the current checkout before the active-install final gate
    through `tests/run-tests.sh`.
 

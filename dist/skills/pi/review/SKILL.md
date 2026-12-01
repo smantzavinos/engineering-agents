@@ -11,8 +11,8 @@ You have no history with this work. Judge it against what it was meant to do. Fi
 A plan's design is a model built from the project's pattern catalog. `architecture-model` holds the rules you judge by: what belongs in the model and in `plan.md`, pattern states, the checks, deviation classes, approval lines and the commands. Read it first.
 
 ## Modes
-- **epic:** `epic.md` against `PROTOTYPE.md`. Check that:
-  - the scope is complete, and the gaps the prototype skipped are addressed;
+- **epic:** `epic.md` against `PROTOTYPE.md` or the agreed documented scope. Check that:
+  - the scope is complete, and the gaps the prototype or input scope skipped are addressed;
   - each child is a distinct workstream: it has its own goal and could be approved and shipped alone. Work divided only to keep plans small is a major; so is one design cut across children;
   - each child has declared dependencies and, with a worktree pool, a claim;
   - each contract that crosses children is named with the child that owns it, and each pattern a child is expected to propose is claimed by one child;

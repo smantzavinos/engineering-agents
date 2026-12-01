@@ -1,7 +1,6 @@
 ---
 name: run-epic
 description: Run an approved epic of distinct plans to completion without supervision — for each child a plan loop with its own model, then the build loop of `run-plan`, with lanes, checkpoints and integration between them. Rare; use after `scope` approves an epic.
-harnesses: [pi]
 ---
 
 # Run epic

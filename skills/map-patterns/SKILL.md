@@ -1,7 +1,6 @@
 ---
 name: map-patterns
 description: Reverse-engineer the patterns a codebase already uses and write them into the project's pattern catalog — the entries, one golden example each, the catalog profile and the path file — with what was found about existing code kept outside it. Use to start a catalog, to extend it to an area a plan is about to touch, or to change an entry. The human approves every entry.
-harnesses: [pi]
 ---
 
 # Map patterns

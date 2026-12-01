@@ -70,8 +70,11 @@ A skill may restrict itself to specific harnesses:
 harnesses: [pi]
 ```
 
-Absent ⇒ the skill renders for every harness. The frontier-pipeline skills and `configure-pi` are
-`[pi]`; the sequential-pipeline skills and Hermes-specific skills are `[hermes]` (ADR 0007, ADR 0011).
+Absent ⇒ the skill renders for every harness. All Frontier Pipeline skills,
+`work-item`, and shared board/PR skills render for both Pi and Hermes
+([ADR 0012](adr/0012-frontier-pipeline-everywhere.md)). Only harness-specific
+utilities declare `harnesses:` (`configure-pi` is `[pi]`; `software-development`
+and `skill-sync` are `[hermes]`).
 
 ## Harness profiles
 
@@ -94,15 +97,14 @@ Each `harnesses/<id>.json` declares:
 
 | Role | Pi | Hermes (`pi -p`) |
 |------|----|------------------|
-| `planner` | `plan-author` | `planner` |
-| `worklog`, `research` | `helper` | `worklog` / `researcher` |
-| `executeTask`, `executeTaskHigh`, `fix` | `implementer` | `worker` / `worker-high` |
-| `executeTaskLow` | `helper` | `worker-low` |
-| `researchExternal` | `researcher` | `researcher` |
-| `planReview`, `approachReview`, `epicReview`, `codeReview` | `reviewer` | `plan-reviewer` / `approach-reviewer` / `epic-reviewer` / `code-reviewer` |
+| `planAuthor` | `plan-author` | `plan-author` |
+| `implementer` | `implementer` | `implementer` |
+| `reviewer` | `reviewer` | `reviewer` |
+| `helper` | `helper` | `helper` |
+| `researcher` | `researcher` | `researcher` |
 | `oracle` | `oracle` | `oracle` |
 
-No skill rendered for Pi uses a delegation macro today: the frontier-pipeline skills name their roles in prose and route through `delegate` (`role.mjs` + T3 `delegate_task` or terminal `subagent`), and the sequential pipeline is retired for Pi (ADR 0007). The Pi role map stays in `harnesses/pi.json` only for any future macro-based skill.
+Frontier Pipeline skills name their roles in prose and route through `delegate` (`role.mjs` + T3 `delegate_task`, terminal `subagent`, or Hermes `pi -p`). The role maps stay in `harnesses/{pi,hermes}.json` for any macro-based skill.
 
 ## Pi skill visibility
 

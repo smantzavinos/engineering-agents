@@ -1,24 +1,4 @@
 {
-  "discover-and-design": [
-    {
-      "source": "skills/discovery/references/brief-template.md",
-      "target": "references/brief-template.md"
-    },
-    {
-      "source": "skills/design/references/approach-template.md",
-      "target": "references/approach-template.md"
-    }
-  ],
-  "discover-and-design-simple": [
-    {
-      "source": "skills/discovery/references/brief-template.md",
-      "target": "references/brief-template.md"
-    },
-    {
-      "source": "skills/design/references/approach-template.md",
-      "target": "references/approach-template.md"
-    }
-  ],
   "pull-request": [
     {
       "source": "docs/references/pr-review.md",
@@ -103,16 +83,6 @@
     {
       "source": "docs/references/owner-policy.md",
       "target": "references/owner-policy.md"
-    }
-  ],
-  "execution-orchestrator": [
-    {
-      "source": "docs/references/agent-roles.md",
-      "target": "docs/references/agent-roles.md"
-    },
-    {
-      "source": "docs/hermes/execution-modes.md",
-      "target": "references/execution-modes.md"
     }
   ],
   "assess-repo": [

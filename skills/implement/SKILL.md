@@ -1,7 +1,6 @@
 ---
 name: implement
 description: Build an entire approved plan and its model top to bottom, tag the code with its patterns, keep the model in line with what is built, pass the quality gates and the model checks, fix review findings, and hand back. Used by the implementer role.
-harnesses: [pi]
 ---
 
 # Implement

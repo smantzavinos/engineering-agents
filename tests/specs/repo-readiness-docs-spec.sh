@@ -145,15 +145,14 @@ assert_file_contains "$REPO_ROOT/docs/testing-strategy.md" "no mandatory break-i
 assert_file_contains "$REPO_ROOT/docs/testing-strategy.md" "apply to every plan" "Testing strategy makes verification classes the standard for all plans, not a parallel-mode alternative"
 assert_file_contains "$REPO_ROOT/docs/testing-strategy.md" "high-risk invariant" "Testing strategy keeps break-it only as a high-risk footnote"
 assert_file_not_contains "$REPO_ROOT/docs/testing-strategy.md" "dynamic-review-code" "Testing strategy does not route break-it to a retired skill"
-assert_file_not_contains "$REPO_ROOT/skills/create-plan/SKILL.md" "Break-it" "create-plan TDD checklists drop the default break-it step"
-assert_file_not_contains "$REPO_ROOT/skills/create-plan/references/plan-template.md" "Break-it check" "plan template drops the break-it checkbox"
-assert_file_not_contains "$REPO_ROOT/skills/execute-task/SKILL.md" "Break-it" "execute-task drops the break-it step"
-assert_file_contains "$REPO_ROOT/skills/execute-task/SKILL.md" "Red-Green-Verify" "execute-task follows Red-Green-Verify"
-assert_file_not_contains "$REPO_ROOT/skills/review-code/SKILL.md" "per-task break-it evidence" "review-code no longer requires per-task break-it evidence"
-assert_file_contains "$REPO_ROOT/skills/review-code/SKILL.md" "verification evidence" "review-code checks per-task verification evidence instead"
-assert_file_not_contains "$REPO_ROOT/skills/review-plan/SKILL.md" "Break-it check is present for every task" "review-plan no longer demands break-it in every task"
-assert_file_contains "$REPO_ROOT/skills/review-plan/SKILL.md" "Verification class declared for every task" "review-plan demands a verification class for every task"
-assert_file_not_contains "$REPO_ROOT/skills/create-worklog/references/worklog-template.md" "Break-it" "worklog template drops the break-it field"
+
+# ADR 0012: Frontier Pipeline runs everywhere (Pi + Hermes); sequential skills are retired
+assert_file_exists "$REPO_ROOT/docs/adr/0012-frontier-pipeline-everywhere.md" "ADR 0012 exists"
+assert_file_contains "$REPO_ROOT/docs/adr/0012-frontier-pipeline-everywhere.md" "Status: Accepted" "ADR 0012 is accepted"
+assert_file_contains "$REPO_ROOT/docs/adr/README.md" "0012-frontier-pipeline-everywhere.md" "ADR index lists 0012"
+assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" "Pi and Hermes" "Frontier pipeline doc covers both Pi and Hermes"
+assert_file_contains "$REPO_ROOT/docs/process.md" "Historical reference — sequential pipeline retired by" "process.md is marked historical (retired by ADR 0012)"
+assert_file_contains "$REPO_ROOT/docs/t3/README.md" "pipeline-dispatch.py work" "T3 board doc enables the work tick"
 
 # T2: one sequential-first pipeline; parallel machinery retired to history
 assert_file_not_contains "$REPO_ROOT/docs/process.md" "plan.md + tasks.json" "process.md no longer routes to the tasks.json pipeline"
@@ -344,7 +343,7 @@ assert_file_contains "$REPO_ROOT/docs/references/agent-roles.md" "Implementer, l
 assert_file_contains "$REPO_ROOT/docs/references/agent-roles.md" "fails assessment" "Agent roles doc states the assessment consequence"
 assert_file_contains "$REPO_ROOT/skills/assess-repo/SKILL.md" "Agent role → model assignment" "Assess-repo checks role→model assignment"
 assert_file_contains "$REPO_ROOT/docs/orchestration.md" "references/agent-roles.md" "Orchestration doc routes to the canonical roles inventory"
-assert_file_contains "$REPO_ROOT/skills/create-plan/references/plan-template.md" "agent-roles.md" "Plan template points tiers at the roles doc"
+assert_file_contains "$REPO_ROOT/skills/assess-repo/references/agent-configuration.md" "docs/references/agent-roles.md" "Assess-repo agent config points at the roles doc"
 
 # Hermes operations docs and skill reference map
 assert_file_contains "$REPO_ROOT/docs/hermes/README.md" "## Skill reference map" "Hermes README maps jobs to canonical skill paths"

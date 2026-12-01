@@ -1,6 +1,6 @@
 # Extension Spec: State Validation & Continuation Enforcement
 
-> **Scope: sequential pipeline (Hermes / historical).** Pi runs the [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)) under T3 Code or terminal Pi and does not use this `state.json` continuation extension.
+> **Historical reference — sequential pipeline retired by [ADR 0012](adr/0012-frontier-pipeline-everywhere.md).** Both Pi (T3 Code & terminal) and Hermes now run the [Frontier Pipeline](frontier-pipeline.md) and do not use this `state.json` continuation extension.
 
 This document specifies the minimal coding agent extension that supports the autonomous sequential development process. The extension is intentionally small — all workflow intelligence lives in skills and the orchestrator LLM.
 

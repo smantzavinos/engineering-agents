@@ -49,65 +49,63 @@ assert_references_valid() {
 printf 'Skill content verification\n'
 printf '==========================\n\n'
 
-# Skills that should have references
-SKILLS_WITH_REFS=(discovery design create-plan create-worklog review-plan review-approach review-code assess-repo)
+# Skills that carry references
+SKILLS_WITH_REFS=(assess-repo delegate)
 for skill in "${SKILLS_WITH_REFS[@]}"; do
   assert_references_valid "$REPO_ROOT/skills/$skill" "$skill"
 done
 
-# Verify key skills have essential sections
-# Discovery should reference brief (case-insensitive, anywhere in file)
-if grep -qi 'brief' "$REPO_ROOT/skills/discovery/SKILL.md"; then
-  pass "discovery references brief"
+# Frontier Pipeline skills (ADR 0007 + ADR 0012): verify core contracts
+if grep -qi 'PROTOTYPE.md' "$REPO_ROOT/skills/scope/SKILL.md" \
+  && grep -qi 'documented scope' "$REPO_ROOT/skills/scope/SKILL.md"; then
+  pass "scope accepts both prototype and documented-scope inputs"
 else
-  fail "discovery does not reference brief"
+  fail "scope must accept both PROTOTYPE.md and documented scope inputs"
 fi
 
-# Design should reference approach (case-insensitive, anywhere in file)
-if grep -qi 'approach' "$REPO_ROOT/skills/design/SKILL.md"; then
-  pass "design references approach"
+if grep -qi 'model.c4ish.json' "$REPO_ROOT/skills/plan/SKILL.md" \
+  && grep -qi 'documented scope' "$REPO_ROOT/skills/plan/SKILL.md"; then
+  pass "plan writes model.c4ish.json from prototype or documented scope"
 else
-  fail "design does not reference approach"
+  fail "plan must reference model.c4ish.json and documented scope"
 fi
 
-# Execute-task should mention "TDD" or "test"
-if grep -qi "tdd\|test" "$REPO_ROOT/skills/execute-task/SKILL.md"; then
-  pass "execute-task references TDD/testing"
+if grep -qi 'model-check' "$REPO_ROOT/skills/implement/SKILL.md" \
+  && grep -qi 'test-quality' "$REPO_ROOT/skills/implement/SKILL.md"; then
+  pass "implement enforces model-check and test-quality"
 else
-  fail "execute-task does not reference TDD/testing"
+  fail "implement must reference model-check and test-quality"
 fi
 
-# Review-code should mention "plan"
-if grep -qi "plan" "$REPO_ROOT/skills/review-code/SKILL.md"; then
-  pass "review-code references plan"
+if grep -qi 'review\.md' "$REPO_ROOT/skills/review/SKILL.md" \
+  && grep -qi 'model.c4ish.json' "$REPO_ROOT/skills/review/SKILL.md"; then
+  pass "review verifies model.c4ish.json and records the review.md ledger"
 else
-  fail "review-code does not reference plan"
+  fail "review must reference review.md ledger and model.c4ish.json"
 fi
 
-# Team mode was retired (ADR-0006); review-code no longer distinguishes
-# execution modes, but it still requires per-task verification evidence.
-if grep -Fq 'per-task verification evidence' "$REPO_ROOT/skills/review-code/SKILL.md"; then
-  pass "review-code checks per-task verification evidence"
+if grep -Fq 'missing-pattern-catalog' "$REPO_ROOT/skills/work-item/SKILL.md" \
+  && grep -Fq 'stage=Plan' "$REPO_ROOT/skills/work-item/SKILL.md" \
+  && grep -Fq 'Autonomy: auto' "$REPO_ROOT/skills/work-item/SKILL.md" \
+  && grep -Fq 'run-plan' "$REPO_ROOT/skills/work-item/SKILL.md"; then
+  pass "work-item implements Frontier Plan gate, missing-pattern-catalog block, Autonomy: auto rule, and run-plan handoff"
 else
-  fail "review-code is missing per-task verification evidence semantics"
+  fail "work-item is missing Frontier Pipeline contract elements"
 fi
 
-
-# Verify approach template has expected structure
-if [[ -f "$REPO_ROOT/skills/design/references/approach-template.md" ]]; then
-  pass "Design approach template exists"
+if grep -Fq '## Hermes (`pi -p`)' "$REPO_ROOT/skills/delegate/references/launching-a-role.md"; then
+  pass "delegate launching-a-role reference covers Hermes (pi -p) alongside T3 and terminal Pi"
 else
-  fail "Design approach template missing"
+  fail "delegate launching-a-role reference is missing the Hermes (pi -p) section"
 fi
 
-# Verify plan template has expected structure
-if [[ -f "$REPO_ROOT/skills/create-plan/references/plan-template.md" ]]; then
-  pass "Plan template exists"
+if [[ -f "$REPO_ROOT/tools/model-check.mjs" ]]; then
+  pass "canonical tools/model-check.mjs exists"
 else
-  fail "Plan template missing"
+  fail "canonical tools/model-check.mjs is missing"
 fi
 
-# Team mode was replaced by code-mode execution: the Pi-only team skills and
+# Team mode was retired (ADR-0006): the Pi-only team skills and
 # the team task reviewer are removed.
 for gone in pi-team-plan pi-team-lead pi-team-worker; do
   if [[ ! -e "$REPO_ROOT/skills/$gone" ]]; then
@@ -121,14 +119,16 @@ if [[ ! -e "$REPO_ROOT/agents/pi-team-reviewer.md" ]]; then
 else
   fail "pi-team-reviewer agent is removed with team mode"
 fi
-# The sequential pipeline is retired for Pi (ADR 0007) and OpenCode is retired
-# (ADR 0011); its skills are restricted to Hermes.
-for sequential in execution-orchestrator execute-task create-worklog \
-                  create-plan review-plan review-code; do
-  if grep -qx 'harnesses: \[hermes\]' "$REPO_ROOT/skills/$sequential/SKILL.md"; then
-    pass "${sequential} is restricted to Hermes"
+
+# Sequential pipeline skills were retired across all harnesses (ADR 0012).
+for sequential in discovery design discover-and-design discover-and-design-simple \
+                  research review-approach review-epic create-plan review-plan \
+                  create-worklog execute-task execution-orchestrator review-code \
+                  prototype-first; do
+  if [[ ! -e "$REPO_ROOT/skills/$sequential" ]]; then
+    pass "${sequential} is removed (retired by ADR 0012)"
   else
-    fail "${sequential} must be restricted to Hermes (retired for Pi in ADR 0007 and OpenCode in ADR 0011)"
+    fail "${sequential} must be removed (retired by ADR 0012)"
   fi
 done
 
@@ -138,32 +138,6 @@ if grep -Fq 'General model suggestion' "$REPO_ROOT/docs/orchestration.md" \
   pass "Orchestration docs separate role routing from general and Copilot model suggestions"
 else
   fail "Orchestration docs are missing role or model recommendation tables"
-fi
-
-# Verify worklog template exists
-if [[ -f "$REPO_ROOT/skills/create-worklog/references/worklog-template.md" ]]; then
-  pass "Worklog template exists"
-else
-  fail "Worklog template missing"
-fi
-
-# Task review toggle: the plan decides per-task review; the orchestrator obeys it
-TPL="$REPO_ROOT/skills/create-plan/references/plan-template.md"
-ORCH="$REPO_ROOT/skills/execution-orchestrator/SKILL.md"
-if grep -q '^\*\*Task review default:\*\*' "$TPL" && [[ "$(grep -c '^\*\*Task review:\*\*' "$TPL")" -ge 2 ]]; then
-  pass "Plan template has a plan-level Task review default and a per-task Task review field"
-else
-  fail "Plan template missing 'Task review default' or per-task 'Task review' field"
-fi
-if grep -q 'Task review' "$ORCH" && grep -q 'review skipped per plan' "$ORCH" && ! grep -q 'optional but recommended' "$ORCH"; then
-  pass "Orchestrator obeys the plan's Task review fields"
-else
-  fail "Orchestrator does not read the plan's Task review fields"
-fi
-if grep -q 'Task review' "$REPO_ROOT/skills/review-plan/SKILL.md" && grep -q 'Task review' "$REPO_ROOT/skills/create-plan/SKILL.md"; then
-  pass "create-plan and review-plan both cover Task review"
-else
-  fail "create-plan or review-plan does not cover Task review"
 fi
 
 # ============================================================

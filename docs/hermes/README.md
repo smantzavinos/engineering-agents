@@ -7,7 +7,7 @@ and setup** — cron jobs, labels, triggers, notification routing. The
 what escalates to a human, how plans and tasks are structured — lives in the
 canonical docs and is never restated here:
 
-- [Development Process](../process.md) — the software development pipeline.
+- [Frontier Pipeline](../frontier-pipeline.md) — the software development pipeline across Pi and Hermes ([ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)).
 - [PR review process](../references/pr-review.md) — review contract, common
   rules, reviewer loop, Required Repo Hooks.
 
@@ -49,22 +49,20 @@ here for direct reading.
 | Job | Canonical path |
 |-----|----------------|
 | Onboard / audit a repo | `skills/assess-repo/SKILL.md` |
-| Clarify intent → brief | `skills/discovery/SKILL.md` |
-| Build-to-learn entry (human-paired prototype → brief) | `skills/prototype-first/SKILL.md` |
-| Research → approach | `skills/design/SKILL.md`, `skills/research/SKILL.md` |
-| Plan creation | `skills/create-plan/SKILL.md` |
-| Plan review | `skills/review-plan/SKILL.md` |
-| Execution log | `skills/create-worklog/SKILL.md` |
-| Task execution | `skills/execute-task/SKILL.md` |
-| Full autonomous execution | `skills/execution-orchestrator/SKILL.md` + [Execution modes](execution-modes.md) |
-| Code review | `skills/review-code/SKILL.md` |
-| Epic decomposition review | `skills/review-epic/SKILL.md` |
+| Map / update pattern catalog | `skills/map-patterns/SKILL.md` |
+| Build-to-learn throwaway demo | `skills/prototype/SKILL.md` |
+| Scope & model-backed plan (prototype or documented scope) | `skills/scope/SKILL.md` |
+| Build one approved plan to a PR | `skills/run-plan/SKILL.md` |
+| Build an approved multi-plan epic | `skills/run-epic/SKILL.md` |
+| Plan / implement / review role skills | `skills/plan/SKILL.md`, `skills/implement/SKILL.md`, `skills/review/SKILL.md` |
+| Architecture model rules & `model-check.mjs` | `skills/architecture-model/SKILL.md` |
+| Role delegation & test quality | `skills/delegate/SKILL.md`, `skills/test-quality/SKILL.md` |
 | PR body + one verdict | `skills/pull-request/SKILL.md` |
 | Live-PR review cycling (session-scoped) | `skills/babysit-pr/SKILL.md` |
 | PR monitoring infrastructure | [PR automation](pr-automation.md) |
 | Backlog operations (capture, move, gates, claims) | `skills/backlog/SKILL.md` |
 | Inbox triage (dispatched) | `skills/triage-backlog/SKILL.md` |
-| Item work from pickup to PR (dispatched) | `skills/work-item/SKILL.md` |
+| Item work from pickup to PR (dispatched, Frontier Pipeline) | `skills/work-item/SKILL.md` |
 | Item pipeline infrastructure | [Delivery pipeline](../references/delivery-pipeline.md) |
 
 ## Agent self-setup checklist

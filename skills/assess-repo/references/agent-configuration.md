@@ -64,7 +64,7 @@ Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settin
 
 `fallbackModels` is unsupported: an agent file or override that sets it fails to load. Configure one model per agent.
 
-## Standard Agent Set (Frontier Pipeline — Pi + T3 Code)
+## Standard Agent Set (Frontier Pipeline — Pi & Hermes)
 
 | Agent | Role | Default Model Tier | Override when... |
 |-------|------|-------------------|------------------|
@@ -77,7 +77,7 @@ Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settin
 | `worker` | General ad-hoc implementation / `pi-tasks` fallback | Execution | Ad-hoc terminal or general edits |
 | `vision` | Screenshot, mockup, and visual analysis | Visual | Different multimodal model needed |
 
-> **Hermes sequential repos:** Hermes runs the sequential pipeline (`docs/process.md`) with `pi -p --model <model-for-ROLE>` against the sequential roles (`planner`, `plan-reviewer`, `code-reviewer`, `worker-high`, `worker-low`, `ui-worker`, `worker`, `researcher`, `oracle`). See `docs/references/agent-roles.md`.
+Both T3 Code (`role.mjs`), terminal Pi (`pi-subagents`), and Hermes (`pi -p`) run this same Frontier role set ([ADR 0012](../../../docs/adr/0012-frontier-pipeline-everywhere.md)). See `docs/references/agent-roles.md`.
 
 ## Common Configurations
 

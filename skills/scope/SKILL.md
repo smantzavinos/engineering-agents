@@ -1,16 +1,17 @@
 ---
 name: scope
-description: Turn a prototype into an agreed plan with the human — one plan with a diagram model they approve from a guided tour, or, rarely, an epic of distinct plans — and record the approval. Interactive; the human approves the result.
-harnesses: [pi]
+description: Turn a prototype or a documented scope (issue, spec, or conversation) into an agreed plan with the human — one plan with a diagram model they approve from a guided tour, or, rarely, an epic of distinct plans — and record the approval. Interactive; the human approves the result.
 ---
 
 # Scope
 
 You are the orchestrator, working with the human.
-- **Input:** a prototype branch and its `PROTOTYPE.md`.
+- **Input (parallel entry paths):**
+  - a **prototype branch and its `PROTOTYPE.md`** (when the quickest way to specify the behavior was building to learn), **or**
+  - a **documented scope** (a backlog work item / issue, spec, design note, or direct conversation) when the desired behavior is already clear without a prototype.
 - **Output:** an approved `plan.md` with its model, which `run-plan` builds without further questions. Rarely, an approved `epic.md`, which `run-epic` runs.
 
-The prototype defines the behavior. Every accepted demo behavior becomes an acceptance scenario. Your job is to find what the prototype skipped and agree how the real build handles it. That usually means error paths, permissions, lifecycle, data changes and docs.
+When starting from a prototype, the prototype defines the behavior — every accepted demo behavior becomes an acceptance scenario, and your job is to find what the prototype skipped (error paths, permissions, lifecycle, data changes, docs). When starting from a documented scope, agree the exact acceptance scenarios and boundaries directly with the human before planning. From the plan loop onward, both inputs run the exact same pipeline.
 
 `architecture-model` holds the rules for the model, the approval lines and the commands. Read it first. For every launch or continuation, follow [`delegate` → Launching a role](../delegate/references/launching-a-role.md) and record the returned launcher IDs in `state.json`.
 
@@ -20,13 +21,13 @@ The project's agent guide must name a path file, and the catalog docs and the pr
 A plan uses approved catalog entries. If it needs an entry that is still a draft (`proposed` in the profile), get the human's approval of that entry and commit it before the plan's approval.
 
 ## Steps
-1. Read `PROTOTYPE.md` and the prototype diff. Launch `helper` for codebase scouting and `researcher` for external dependencies.
-2. Propose the scope: what's in, what's out, and the gaps the prototype skipped. Ask only questions whose answers change the plan, and batch them.
+1. Read the input: `PROTOTYPE.md` and the prototype diff (if starting from a prototype), or the work item / spec / repo context (if starting from documented scope). Launch `helper` for codebase scouting and `researcher` for external dependencies.
+2. Propose the scope: what's in, what's out, the acceptance scenarios, and the gaps the prototype or spec left open. Ask only questions whose answers change the plan, and batch them.
 3. Choose the shape:
    - **one plan** (the default), as large as the work needs. Never divide work to meet a size number: each extra plan adds a fixed cost, and cuts one design into pieces the human has to hold together;
    - an **epic**, only when the work holds genuinely distinct workstreams: parts with their own goal that could each be approved and shipped alone.
-4. Choose disposal: wipe-and-rebuild (default), or clean up the prototype in place when its structure is sound.
-5. Create the work branch (off the default branch, or off the prototype for clean-up in place) and copy `PROTOTYPE.md` into the plan directory. Plans and approvals are committed there. The branch must hold the path file, the catalog and the profile: if it was cut from an older commit, merge the default branch now. Record the branch and its worktree path in `state.json`.
+4. *(Prototype input only)* Choose disposal: wipe-and-rebuild (default), or clean up the prototype in place when its structure is sound.
+5. Create the work branch (off the default branch, or off the prototype for clean-up in place). If starting from a prototype, copy `PROTOTYPE.md` into the plan directory. Plans and approvals are committed there. The branch must hold the path file, the catalog and the profile: if it was cut from an older commit, merge the default branch now. Record the branch and its worktree path in `state.json`.
 6. Launch `helper` to run the full gates on that branch as the baseline, in the background. It writes nothing tracked. When it replies, write its digest and the commit it ran on into `state.json`.
 7. Run the plan loop, then the approval gate.
 
@@ -84,7 +85,7 @@ Rare. An epic is distinct plans, not one design in slices. Write `epic.md` with 
 
 `epic.md` holds:
 - **Goal:** one paragraph. **Scope:** in and out.
-- **Acceptance scenarios:** those from `PROTOTYPE.md` plus agreed additions, each mapped to the child that delivers it.
+- **Acceptance scenarios:** those from `PROTOTYPE.md` (when starting from a prototype) or the documented scope plus agreed additions, each mapped to the child that delivers it.
 - **Children, numbered:** `NN_slug`, with its goal, the children it depends on, when it's done, and a rough estimate in changed lines. Each is a workstream with its own goal, ending in a scenario that can be tested. No contract-only children: a contract a later child needs goes in the earliest child it already depends on.
 - **Cross-plan contracts:** each interface that crosses children, and the child that owns it. The clauses live in the owner's model; a child that uses the contract copies it into its own model as reused, and the owner's copy wins. No detailed model for the whole epic. Add a small overview model of how the plans connect only when it helps.
 - **Proposed patterns:** each new pattern a child is expected to propose, claimed by one child, so two plans written at once don't propose the same shape.

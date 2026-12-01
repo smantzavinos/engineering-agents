@@ -1,19 +1,21 @@
 # Frontier Pipeline
 
-> **Status: the process on Pi** ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md)), run by the `scope`, `run-plan` and `run-epic` skills. Hermes runs the sequential pipeline ([process.md](process.md), [orchestration.md](orchestration.md), [plan-levels.md](plan-levels.md)); OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md). **The skills are the source of truth**; this page is an overview with an example. Where they differ, the skills win. The design and its reasons are in `plans/2026_10_21_architecture_driven_plans/plan.md`.
+> **Status: the process across Pi and Hermes** ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md), [ADR 0012](adr/0012-frontier-pipeline-everywhere.md)), run by the `scope`, `work-item`, `run-plan` and `run-epic` skills. OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md) and the older sequential pipeline was retired by [ADR 0012](adr/0012-frontier-pipeline-everywhere.md). **The skills are the source of truth**; this page is an overview with an example. Where they differ, the skills win. The design and its reasons are in `plans/2026_10_21_architecture_driven_plans/plan.md`.
 
 ## The shape
 
 ```
-prototype ─► scope (with the human) ───────────────► run-plan (unattended) ─────────────────► PR process
-PROTOTYPE.md   plan.md + model + tour                 build, code tagged ─► model checks        pull-request
-               ─► review ─► the human approves        ─► code review + T1 ─► full gates
-                  from the tour                        ─► checks again ─► as-built tour
-               └─► epic.md (rare) ─► run-epic: per child, a plan loop and the same build loop
+prototype (optional) ──┐
+                       ├─► scope (interactive) ─────────► run-plan (unattended) ───► PR process
+documented scope /     ┘     plan.md + model + tour         build, code tagged          pull-request
+work-item (board)            ─► review ─► approve           ─► model checks + review
+                             └─► epic.md (rare) ─► run-epic ─► full gates ─► as-built tour
 ```
 
-1. **Prototype** (`prototype`): a throwaway build, paired with the human, that shows the behaviour wanted. Its accepted demo becomes the acceptance scenarios.
-2. **Scope** (`scope`): the orchestrator and the human agree what the real build covers, including what the prototype skipped. The default is **one plan, as large as the work needs**. A plan-author writes a short `plan.md` and a model; a fresh reviewer checks both; the human approves from the model's tour, and `scope` records the approval.
+1. **Entry (parallel inputs):**
+   - **Prototype** (`prototype`): a throwaway build, paired with the human, that shows the behaviour wanted. Its accepted demo becomes the acceptance scenarios.
+   - **Documented scope / work item** (`scope` directly, or `work-item` unattended from a board): an issue, spec, design note, or conversation when the desired behaviour is already clear without a prototype.
+2. **Scope / Plan** (`scope` interactively, or `work-item` unattended): agree what the real build covers (including what a prototype or issue skipped). The default is **one plan, as large as the work needs**. A `plan-author` writes a short `plan.md` and a model; a fresh `reviewer` checks both; the human approves from the model's tour (or a GitHub Plan gate on unattended board items), and the approval is recorded.
 3. **Run plan** (`run-plan`): one implementer builds the whole plan and tags the code. The model is checked against the code, a fresh reviewer and T1 run side by side, then the full gates and the checks again. It stops only if the build needs the human to re-approve a change to what they approved.
 4. **PR** (`pull-request`): the branch goes through the normal PR review, with what shipped against what was approved, and the as-built tour.
 
@@ -33,7 +35,7 @@ A plan's design is a model: a JSON file the diagram tool (`c4ish`) validates and
 
 ## Roles
 
-The same role definitions serve terminal Pi and T3. See
+The same role definitions serve T3 Code, terminal Pi, and Hermes (`pi -p`). See
 [Launching a role](../skills/delegate/references/launching-a-role.md) for launch,
 continuation and launcher IDs.
 
@@ -50,7 +52,7 @@ continuation and launcher IDs.
 
 | Skill | Who uses it | For |
 |---|---|---|
-| `prototype`, `scope`, `run-plan`, `run-epic` | The human starts them | The steps above |
+| `prototype`, `scope`, `run-plan`, `run-epic`, `work-item` | Human or board dispatcher | The interactive and unattended steps above |
 | `plan`, `implement`, `review` | plan-author, implementer, reviewer | Each role's job |
 | `architecture-model` | Every role | The shared rules for the model, tags, checks, deviations and approvals; ships the check (`tools/model-check.mjs`) |
 | `map-patterns` | The human starts it | Writing the project's pattern catalog from the code that exists |

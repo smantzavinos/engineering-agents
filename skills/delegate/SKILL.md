@@ -1,7 +1,6 @@
 ---
 name: delegate
 description: Offload read-heavy, low-judgment work to fast, cheap subagents so your own context and tokens go to judgment. Use whenever a job means reading a lot to learn a little.
-harnesses: [pi]
 ---
 
 # Delegate
@@ -10,8 +9,8 @@ You are the expensive model. Spend your tokens on decisions, and hand the legwor
 
 ## Launching a role
 
-Use [Launching a role](references/launching-a-role.md) for Pi's T3 and terminal
-launchers, continuation, steering, and the IDs to save.
+Use [Launching a role](references/launching-a-role.md) for T3, terminal Pi, and
+Hermes (`pi -p`) launchers, continuation, steering, and the IDs to save.
 
 ## Delegate when
 - The work is read-heavy or output-heavy.

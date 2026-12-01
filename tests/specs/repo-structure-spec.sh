@@ -72,22 +72,32 @@ assert_file_exists "$REPO_ROOT/docs/references/standard-test-levels.md" "referen
 assert_file_exists "$REPO_ROOT/docs/references/task-tracking.md" "references/task-tracking.md exists"
 assert_file_exists "$REPO_ROOT/docs/references/delivery-pipeline.md" "references/delivery-pipeline.md exists"
 
-# Skills (core frontier + sequential + utility)
+# Skills (Frontier Pipeline + board/PR + utilities — ADR 0012)
 SKILLS=(
   prototype scope run-plan run-epic map-patterns
   plan implement review architecture-model delegate test-quality
-  discovery design research
-  create-plan review-plan
-  create-worklog
-  execute-task execution-orchestrator
-  review-code review-approach review-epic
-  assess-repo create-skills pull-request
+  assess-repo create-skills pull-request babysit-pr
   backlog triage-backlog work-item
-  configure-pi
+  configure-pi software-development skill-sync
 )
 for skill in "${SKILLS[@]}"; do
   assert_file_exists "$REPO_ROOT/skills/${skill}/SKILL.md" "Skill: ${skill}/SKILL.md exists"
   assert_skill_frontmatter "$REPO_ROOT/skills/${skill}/SKILL.md" "Skill: ${skill} has valid frontmatter"
+done
+
+# Retired sequential skills must remain absent (ADR 0012)
+RETIRED_SKILLS=(
+  discovery design discover-and-design discover-and-design-simple
+  research review-approach review-epic create-plan review-plan
+  create-worklog execute-task execution-orchestrator review-code
+  prototype-first
+)
+for skill in "${RETIRED_SKILLS[@]}"; do
+  if [[ ! -e "$REPO_ROOT/skills/${skill}" ]]; then
+    pass "Retired sequential skill: ${skill} is absent"
+  else
+    fail "Retired sequential skill: ${skill} must be absent (ADR 0012)"
+  fi
 done
 
 # Agents (8 + preset)

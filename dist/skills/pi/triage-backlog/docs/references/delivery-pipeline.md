@@ -3,10 +3,11 @@
 How one backlog item moves from `Inbox` to a PR that is ready for the human to
 merge, and which transitions are made by the human, by an agent in session, or
 by a scheduled job. This doc is the state machine that ties together
-[Task Tracking](task-tracking.md) (the item), the Development Process
-(`docs/process.md`) (the work), and the PR Review Process
-(`docs/references/pr-review.md`) (the PR). Those docs stay canonical for their
-own rules; this one defines only the states, the transitions, and who fires them.
+[Task Tracking](task-tracking.md) (the item), the Frontier Pipeline
+(`docs/frontier-pipeline.md`, [ADR 0012](../adr/0012-frontier-pipeline-everywhere.md))
+(the work), and the PR Review Process (`docs/references/pr-review.md`) (the PR).
+Those docs stay canonical for their own rules; this one defines only the states,
+the transitions, and who fires them.
 
 Repos adopt it by mapping each state and hook to their tracker and scheduler. A
 repo without automation runs the same machine by hand: every `[C]` transition
@@ -23,15 +24,14 @@ below can be done by a human or an in-session agent.
 | `[C]` | Scheduled job (cron) that dispatches a fresh agent session | Triage, work pickup, PR review, babysit |
 | `[G]` | Tracker automation built into the platform | Close issue on merge |
 
-**Runtime.** Two runtimes start the scheduled jobs and their sessions: Hermes
-(`docs/hermes/README.md`) and systemd timers with a T3 Code server
-(`docs/t3/README.md`; triage and the PR sweep only, since `work-item` is not
-rendered for Pi). Hermes sessions install the rendered Hermes tree
-(`dist/skills/hermes/`), which includes the full sequential track (`discover-and-design`,
-`execution-orchestrator`, `work-item`, `babysit-pr`, `software-development`).
-Pi runs the frontier pipeline ([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md))
-and omits the sequential work skills, so unattended standard-track `work-item`
-runs currently belong to Hermes (OpenCode was retired by [ADR 0011](../adr/0011-retire-opencode.md)).
+**Runtime.** Two runtimes start the scheduled jobs and their sessions: systemd
+timers with a T3 Code server (`docs/t3/README.md`, primary) and Hermes
+(`docs/hermes/README.md`). Both run the Frontier Pipeline
+([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md),
+[ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)) and install the same
+`work-item`, `plan`, `implement`, `review`, `run-plan`, `architecture-model`,
+`delegate`, `backlog`, `triage-backlog`, `pull-request`, and `babysit-pr`
+skills (OpenCode was retired by [ADR 0011](../adr/0011-retire-opencode.md)).
 
 Scheduled jobs follow the PR automation pattern (`docs/hermes/pr-automation.md`):
 the tick is a deterministic script with no LLM call, reads tracker state,
@@ -47,9 +47,9 @@ These extend the [recommended vocabulary](task-tracking.md#recommended-vocabular
 |-------|--------|--------|
 | Status | `Backlog` (no bot acts on it; a person moves it to `Inbox`), `Inbox`, `Ready`, `Up next`, `In progress`, `Your turn`, `In review`, `Icebox`, `Done`, `Canceled` | See transitions |
 | Waiting for (display only) | `💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`; `⏳ Bot's turn` while a valid reply waits for the dispatcher | Whoever moves the card into `Your turn` sets it, whoever moves it out clears it; board sync (`scripts/board-sync.py`) corrects it. **No bot reads it to decide anything.** |
-| Stage | `Design`, `Plan`, `Execute`, `Research`, `PR` | The working agent, at each stage boundary. Fast-path starts at `Execute`; spikes use `Research` |
+| Stage | `Plan`, `Execute`, `Research`, `PR` (legacy `Design` still accepted by the dispatcher for historical markers) | The working agent, at each stage boundary. Fast-path starts at `Execute`; spikes use `Research` |
 | Autonomy | `gated` (default when empty), `auto` | Human only |
-| Track | `fast-path`, `standard-implementation`, `analysis-spike`, `docs-process` (exact spellings) | Triage; a working agent may promote fast-path to standard. Prototype-first entries run as `standard-implementation`; the human-paired prototype session happens before Stage `Design` and never merges. With `Autonomy: auto`, such items skip the Design gate too (stop triggers in `software-development` still escalate) |
+| Track | `fast-path`, `standard-implementation`, `analysis-spike`, `docs-process` (exact spellings) | Triage; a working agent may promote fast-path to standard. Prototype items run as `standard-implementation` with `PROTOTYPE.md` as the input to `Plan`; documented items run the same `Plan` stage directly from the issue. With `Autonomy: auto`, the Plan gate is skipped unless the plan proposes or changes a pattern catalog entry or hits a STOP-class decision |
 | Priority, Kind, Origin | As in task tracking | Triage fills gaps |
 
 `Your turn` means a person has to act: answer questions, approve a gate, unblock
@@ -142,7 +142,8 @@ stateDiagram-v2
   state track <<choice>>
   [*] --> track
   track --> FastPath: fast-path
-  track --> Standard: standard-implementation, docs-process
+  track --> Standard: standard-implementation
+  track --> Docs: docs-process
   track --> Spike: analysis-spike
   state FastPath {
     F1: Implement in a worktree
@@ -150,17 +151,18 @@ stateDiagram-v2
     F1 --> F2
   }
   state Standard {
-    D: Brief, research, approach
-    GD: Design gate [H]
-    P: Plan and plan review loop
-    GP: Plan gate [H], only when the plan departs from the approved design
-    E: Worklog, execute, per-task review
-    CR: Final code review loop
-    D --> GD
-    GD --> P
+    P: Frontier plan (plan.md + model.c4ish.json) and fresh plan review
+    GP: Plan gate [H] (skipped on Autonomy auto unless catalog changes)
+    E: run-plan (implementer, fresh code review, model checks, gates)
     P --> GP
     GP --> E
-    E --> CR
+  }
+  state Docs {
+    DP: Short plan.md (no model required)
+    DGP: Plan gate [H] (skipped on Autonomy auto)
+    DE: Implement and verify
+    DP --> DGP
+    DGP --> DE
   }
   state Spike {
     S1: Research and findings
@@ -169,6 +171,7 @@ stateDiagram-v2
   }
   FastPath --> OpenPR
   Standard --> OpenPR
+  Docs --> OpenPR
   OpenPR: Author self-review, open PR linked to the item, request review, start babysit
   OpenPR --> [*]
   Spike --> [*]: Done, with follow-ups proposed
@@ -178,14 +181,16 @@ Gates:
 
 | Gate | Track | Human reviews | Skippable |
 |------|-------|---------------|-----------|
-| Design | standard, docs | Brief and approach together, in one approval | Only for prototype-first items with `Autonomy: auto` (the accepted prototype is the approval) |
-| Plan | standard, docs | Reviewed plan | Skipped unless the plan departs from the approved design (adds/removes scope, reverses a decision, or adds an owner-list item); always skipped when Autonomy is `auto` |
+| Plan | standard, docs | Reviewed `plan.md` (+ `model.c4ish.json` summary & tour command on standard) | Skipped when Autonomy is `auto`, **except** when the plan proposes or changes a pattern catalog entry (always stops for the human) |
 | Findings | spike | Findings and proposed follow-ups | No |
-| Escalation | any | A STOP-class decision raised mid-work | No |
+| Escalation | any | A STOP-class decision, epic split, or `run-plan` re-approval deviation | No |
 
 Fast-path has no gate between `Up next` and the PR. If the work turns out not to
 be fast-path, the agent promotes the item to `standard-implementation` and
-enters the design gate.
+enters the Plan gate. If a `standard-implementation` repository has no pattern
+catalog yet, the session blocks cleanly (`Your turn`, `Waiting for: unblock`,
+`<!-- blocked reason=missing-pattern-catalog -->`) and asks the owner to run
+`map-patterns`.
 
 ---
 
@@ -202,14 +207,15 @@ an agent session to move work.
 
 The exact comment format, marker and reply rules are in the `backlog` skill.
 
-**Design without a live conversation.** A dispatched session cannot hold a
-dialogue, so the design stage drafts `brief.md` and `approach.md` anyway,
-choosing defaults where it would have asked. The Design gate lists those as
-numbered assumptions and questions, each with a recommended answer, so
+**Planning without a live conversation.** A dispatched session cannot hold a
+dialogue, so the Plan stage drafts `plan.md` (and `model.c4ish.json` on
+`standard-implementation`) anyway, choosing defaults where it would have asked.
+The Plan gate lists those as numbered decisions and questions, each with a
+recommended answer, plus the model summary and `c4ish tour` command, so
 `approve` accepts them all and `revise:` answers by number. Items too vague to
-draft well are answered with `discuss` and designed live. The live session
-commits and pushes the design, removes the parking marker, and posts a new
-Design gate; the owner's `approve` resumes the pipeline as usual.
+plan well are answered with `discuss` and scoped live with `scope`. The live
+session commits and pushes the plan, removes the parking marker, and posts a
+new Plan gate; the owner's `approve` resumes the pipeline into `run-plan`.
 
 Resumption is from committed artifacts, never from session memory, so any
 session can pick up any item.
@@ -389,11 +395,10 @@ session simply overwrites the claim a dead session left behind.
 |------------|-------|-----------|
 | Select `Up next` (and Icebox/Cancel) | Board | Per item |
 | Answer clarification questions | Item comment | When triage asks |
-| Design gate | Item comment | Standard and docs items |
-| Plan gate | Item comment | Standard and docs items with `Autonomy: gated`, only when the plan departs from the approved design |
+| Plan gate | Item comment | Standard and docs items (skipped on `Autonomy: auto` unless catalog changes) |
 | Findings gate | Item comment | Spikes |
 | Approve proposed follow-ups | One comment | When proposed |
-| ESCALATE / BLOCKED answers | PR comment | When raised |
+| ESCALATE / BLOCKED answers | Item or PR comment | When raised |
 | Merge | PR | Per PR |
 
 A fast-path item needs two touches: select and merge.

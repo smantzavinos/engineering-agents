@@ -70,9 +70,9 @@ Maintainers need a lightweight canonical system for the repo's accepted requirem
 **Actors:** ACT-001, ACT-002
 
 Retired. Role-based team mode and its parallel execution follow-up were retired by
-`docs/adr/0006-retire-parallel-execution.md`; Pi now uses the frontier pipeline
-(`docs/frontier-pipeline.md`, `docs/adr/0007-frontier-pipeline-on-pi.md`) and Hermes
-uses the sequential pipeline (`docs/process.md`; OpenCode retired by ADR 0011).
+`docs/adr/0006-retire-parallel-execution.md`; both Pi and Hermes now run the
+Frontier Pipeline (`docs/frontier-pipeline.md`, ADR 0007, ADR 0012; OpenCode
+retired by ADR 0011).
 
 ## Workflows
 
@@ -99,7 +99,7 @@ Keep draft requirement changes in plan artifacts until approval, then update `do
 ### WF-005 — Plan and execute with a role-based team *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Use case:** UC-005
 
-Retired. Replaced by `docs/frontier-pipeline.md` on Pi and `docs/process.md` on Hermes (OpenCode retired by ADR 0011).
+Retired. Replaced by `docs/frontier-pipeline.md` across both Pi and Hermes (ADR 0007, ADR 0012; OpenCode retired by ADR 0011).
 
 ## Functional Requirements
 
@@ -136,9 +136,9 @@ The proof-set verification path shall support the current `@earendil-works/pi-co
 ### FR-007 — Separate post-approach planning pipelines *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Use case:** UC-005
 
-Retired. Team planning (`team_plan.md`) was removed by ADR 0006; Pi uses diagram-backed
-plans (`docs/frontier-pipeline.md`, ADR 0007) and Hermes uses the sequential
-`plan.md` pipeline (`docs/process.md`; OpenCode retired by ADR 0011).
+Retired. Team planning (`team_plan.md`) was removed by ADR 0006; both Pi and
+Hermes now use diagram-backed Frontier plans (`docs/frontier-pipeline.md`,
+ADR 0007, ADR 0012; OpenCode retired by ADR 0011).
 
 ### FR-008 — Role-based team execution *(Retired — superseded by ADR 0006 and ADR 0007)*
 **Use case:** UC-005

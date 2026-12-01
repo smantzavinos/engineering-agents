@@ -1,6 +1,6 @@
 # Plan Levels
 
-> **This describes the sequential pipeline, which Hermes runs.** Pi runs the frontier pipeline instead ([frontier-pipeline.md](frontier-pipeline.md), [ADR 0007](adr/0007-frontier-pipeline-on-pi.md)); OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md). The sequential skills and the `discovery`, `design` and `execute` presets are no longer installed for Pi, so any Pi presets or Pi subagent calls shown here are historical.
+> **Historical reference — sequential pipeline retired by [ADR 0012](adr/0012-frontier-pipeline-everywhere.md).** Both Pi (T3 Code & terminal) and Hermes now run the [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-frontier-pipeline-on-pi.md), [ADR 0012](adr/0012-frontier-pipeline-everywhere.md)); OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md). Keep this doc only as historical context for older plans.
 
 This document defines the three levels of engineering plans, when to use each, what artifacts they produce, and what stages they require.
 

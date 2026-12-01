@@ -8,51 +8,23 @@
     "create-skills"
   ],
   "roles": {
-    "planner": {
+    "planAuthor": {
       "kind": "agent",
       "agent": "plan-author"
     },
-    "planReview": {
-      "kind": "agent",
-      "agent": "reviewer"
-    },
-    "approachReview": {
-      "kind": "agent",
-      "agent": "reviewer"
-    },
-    "epicReview": {
-      "kind": "agent",
-      "agent": "reviewer"
-    },
-    "codeReview": {
-      "kind": "agent",
-      "agent": "reviewer"
-    },
-    "worklog": {
-      "kind": "agent",
-      "agent": "helper"
-    },
-    "executeTask": {
+    "implementer": {
       "kind": "agent",
       "agent": "implementer"
     },
-    "executeTaskHigh": {
+    "reviewer": {
       "kind": "agent",
-      "agent": "implementer"
+      "agent": "reviewer"
     },
-    "executeTaskLow": {
-      "kind": "agent",
-      "agent": "helper"
-    },
-    "fix": {
-      "kind": "agent",
-      "agent": "implementer"
-    },
-    "research": {
+    "helper": {
       "kind": "agent",
       "agent": "helper"
     },
-    "researchExternal": {
+    "researcher": {
       "kind": "agent",
       "agent": "researcher"
     },
@@ -61,11 +33,5 @@
       "agent": "oracle"
     }
   },
-  "notes": {
-    "ui-implementation-target": "`implementer`",
-    "discovery-design-handoff": "This looks ready for the Design phase. You can start a Design session to research the codebase and develop the approach.",
-    "design-execute-standard": "The approach is ready. Create the plan with `/create-plan`, review it with `/review-plan`, and once you have approved it execute it task-by-task (`/execute-task` per task, sequential with opportunistic parallel dispatch).",
-    "design-execute-epic": "The epic approach and decomposition are ready. Start execution at the child-plan level: `/create-plan` for a child plan, then `/execute-task` per task.",
-    "change-plan-skill": "`create-plan`"
-  }
+  "notes": {}
 }

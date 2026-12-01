@@ -2,7 +2,7 @@
 
 A structured process for using AI coding agents to design and implement software features, bug fixes, and large initiatives with minimal human interaction. Includes process documentation, rendered skills, agent role definitions, board automation scripts, and a Nix Flake for installing and configuring [Pi](https://github.com/badlogic/pi-mono) — designed primarily for **T3 Code + Pi** (with terminal Pi supported too).
 
-> **Harness status:** **Pi** (in T3 Code or terminal) runs the [Frontier Pipeline](docs/frontier-pipeline.md) ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md)). **Hermes** still runs the [sequential pipeline](docs/process.md) for unattended board `work-item` sessions until Pi gets a `work-item` bridge. **OpenCode** is retired ([ADR 0011](docs/adr/0011-retire-opencode.md)).
+> **Harness status:** Both **Pi** (in T3 Code or terminal) and **Hermes** run the [Frontier Pipeline](docs/frontier-pipeline.md) ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)). **OpenCode** and the older sequential pipeline are retired ([ADR 0011](docs/adr/0011-retire-opencode.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)).
 
 ## How It Works
 
@@ -13,10 +13,11 @@ Three components work together to produce reliable autonomous delivery:
 3. **Role delegation** — On **T3 Code + Pi**, orchestrator sessions (`scope`, `run-plan`, `run-epic`) resolve each role's model, thinking level, and skills through `skills/delegate/role.mjs` (reading installed `agents/*.md` + per-repo `.pi/settings.json` overrides) and delegate work via T3's `delegate_task` tool. Terminal Pi shares the same role definitions and falls back to `pi-subagents`.
 
 ```text
-prototype ─► scope (with human) ──────────► run-plan (unattended) ──────────► pull-request
-PROTOTYPE.md   plan.md + model + tour         implement + @pattern tags         PR review &
-               ─► fresh review ─► approve     ─► model checks + code review     as-built tour
-                                              ─► full gates ─► final checks
+prototype (optional) ──┐
+                       ├─► scope (with human) ─────► run-plan (unattended) ───► pull-request
+documented scope /     ┘     plan.md + model + tour    implement + @pattern       PR review &
+work-item (board)            ─► fresh review           ─► model checks + review   as-built tour
+                             ─► approve (tour/gate)    ─► full gates ─► close
 ```
 
 ## Quick Start (T3 Code + Pi)
@@ -152,23 +153,23 @@ Use the provider's actual model ID and request format, and remove temporary entr
 
 ### Documentation (`docs/`)
 
-**Primary — Pi + T3 Frontier Pipeline**
+**Primary — Frontier Pipeline (Pi + T3 Code & Hermes)**
 
 | Document | Purpose |
 |----------|---------|
-| [Frontier Pipeline](docs/frontier-pipeline.md) | The process on Pi (`prototype` → `scope` → `run-plan` / `run-epic`), verification tiers, and example execution diagram |
+| [Frontier Pipeline](docs/frontier-pipeline.md) | The process across Pi and Hermes (`prototype` or documented scope → `scope` / `work-item` → `run-plan` / `run-epic`), verification tiers, and example execution diagram |
 | [Pattern Catalog Contract](docs/references/pattern-catalog.md) | Catalog structure, pattern states, `@pattern` tags, and `model-check.mjs` rules |
 | [Repository Setup](docs/repo-setup.md) | What a repository needs (`AGENTS.md`, pattern catalog, `pr-review-hooks.md`, verification commands) |
-| [Plan Directory Structure](docs/plan-directory-structure.md) | Plan artifacts, naming conventions, and directory layout (frontier and sequential) |
-| [Agent Roles](docs/references/agent-roles.md) | Semantic role catalog across the frontier and sequential pipelines |
+| [Plan Directory Structure](docs/plan-directory-structure.md) | Plan artifacts, naming conventions, and directory layout |
+| [Agent Roles](docs/references/agent-roles.md) | Semantic role catalog and independence rules |
 | [Skill Rendering](docs/skill-rendering.md) | Canonical `skills/` × `harnesses/*.json` → `dist/skills/` pipeline and visibility rules |
 
 **Board Automation (T3 Code & Hermes)**
 
 | Document | Purpose |
 |----------|---------|
-| [Delivery Pipeline](docs/references/delivery-pipeline.md) | Board-driven backlog lifecycle, `Your turn` / `Waiting for`, commands, and scheduled jobs ([ADR 0008](docs/adr/0008-board-pipeline-improvements.md)) |
-| [Board Automation on T3](docs/t3/README.md) | Run board sync, unheard, triage, and PR sweep with systemd timers and a T3 Code server ([ADR 0010](docs/adr/0010-board-automation-on-t3.md)) |
+| [Delivery Pipeline](docs/references/delivery-pipeline.md) | Board-driven backlog lifecycle, `Your turn` / `Waiting for`, Frontier `work-item` Plan gates, commands, and scheduled jobs ([ADR 0008](docs/adr/0008-board-pipeline-improvements.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)) |
+| [Board Automation on T3](docs/t3/README.md) | Run board sync, unheard, triage, work, and PR sweep with systemd timers and a T3 Code server ([ADR 0010](docs/adr/0010-board-automation-on-t3.md)) |
 | [Hermes Operations](docs/hermes/README.md) | Hermes runtime setup, skill reference map, and PR automation |
 
 **Repo Operational Contracts**
@@ -184,57 +185,47 @@ Use the provider's actual model ID and request format, and remove temporary entr
 - [Issues and Learnings Log](docs/issues_learnings.md)
 - [ADR Index](docs/adr/README.md)
 
-**Sequential Pipeline (Hermes runtime)**
+**Historical Reference (Retired Sequential Pipeline — ADR 0012)**
 
 | Document | Purpose |
 |----------|---------|
-| [Process](docs/process.md) | Sequential lifecycle for Hermes (`brief` → `approach` → `plan` → `worklog` → task-by-task build → review) |
-| [Plan Levels](docs/plan-levels.md) | Sequential simple, standard, and epic levels |
-| [Orchestration](docs/orchestration.md) | Sequential modes, delegation tables, and model suggestions |
-| [Agent Architecture](docs/agent_architecture_and_workflow.md) | Sequential workflow diagrams |
-| [Extension Spec](docs/extension-spec.md) | Sequential `state.json` validation and continuation enforcement |
+| [Process](docs/process.md) | Historical sequential lifecycle (`brief` → `approach` → `plan` → `worklog` → task-by-task build → review) |
+| [Plan Levels](docs/plan-levels.md) | Historical sequential simple, standard, and epic levels |
+| [Orchestration](docs/orchestration.md) | Historical sequential modes, delegation tables, and model suggestions |
+| [Agent Architecture](docs/agent_architecture_and_workflow.md) | Historical sequential workflow diagrams |
+| [Extension Spec](docs/extension-spec.md) | Historical sequential `state.json` validation and continuation enforcement |
 
 ### Skills (`skills/`)
 
 Rendered per harness via `harnesses/pi.json` and `harnesses/hermes.json` ([Skill Rendering](docs/skill-rendering.md)).
 
-**Pi: Frontier Pipeline & Utilities (`[pi]`)**
+**Frontier Pipeline & Shared Workflow (`[all]` — Pi and Hermes)**
 
 | Skill | Used by | Purpose |
 |-------|---------|---------|
 | `prototype` | Human | Build a fast throwaway prototype that shows the behavior wanted |
-| `scope` | Human | Agree scope, produce `plan.md` + diagram model, run fresh review, approve from the tour |
-| `run-plan` | Human | Build one approved plan unattended; stop only for re-approval |
+| `scope` | Human | Turn a prototype or documented scope into `plan.md` + diagram model, fresh review, and tour approval |
+| `run-plan` | Human / `work-item` | Build one approved plan unattended; stop only for re-approval |
 | `run-epic` | Human | Rare multi-plan coordination: lanes, checkpoints, integration |
 | `map-patterns` | Human | Reverse-engineer and write the project's pattern catalog from existing code |
 | `plan`, `implement`, `review` | `plan-author`, `implementer`, `reviewer` | Role instructions for planning, full-plan implementation, and fresh review |
 | `architecture-model` | Every role | Shared rules for models, pattern tags, checks, deviations, approvals; ships `tools/model-check.mjs` |
-| `delegate`, `test-quality` | Every role | T3/terminal role launcher (`role.mjs`) and offloading read-heavy work; test selection and review |
-| `configure-pi` | Manual (`/skill:configure-pi`) | Create/update repo-local `.pi/settings.json` role overrides and `.pi/extensions/guardrails.json` |
+| `delegate`, `test-quality` | Every role | T3, terminal Pi, and Hermes (`pi -p`) role launcher (`role.mjs`) and offloading read-heavy work; test selection and review |
+| `work-item` | Board dispatcher | Run one backlog item unattended through the Frontier Pipeline to its gate, block, or PR |
+| `assess-repo` | Human | Assess and set up a repo for the workflow (docs, catalog, `.pi/settings.json`) |
+| `pull-request`, `babysit-pr` | Author / Reviewer / Sweep | Prepare or review a PR per the PR review process; watch threads, fix CI/review issues, maintain claims |
+| `backlog`, `triage-backlog` | Human / Dispatcher | Tracker operations; triaging Inbox items |
+| `create-skills` | Manual on Pi | Author valid `SKILL.md` skills |
 
-**Shared across Pi and Hermes**
+**Harness-Specific Utilities**
 
-| Skill | Purpose |
-|-------|---------|
-| `assess-repo` | Assess and set up a repo for the workflow (docs, catalog, `.pi/settings.json`) |
-| `pull-request` | Prepare or review a PR per the PR review process: body, evidence, rules, verdict |
-| `babysit-pr` | Watch a PR, answer review threads, fix CI/review issues, and maintain claim heartbeats |
-| `backlog`, `triage-backlog` | Tracker operations; triaging Inbox items |
-| `create-skills` | Author valid `SKILL.md` skills (manual-only on Pi) |
+| Skill | Harness | Purpose |
+|-------|---------|---------|
+| `configure-pi` | `[pi]` (manual `/skill:configure-pi`) | Create/update repo-local `.pi/settings.json` role overrides and `.pi/extensions/guardrails.json` |
+| `software-development` | `[hermes]` | Single entry-point skill routing fresh Hermes sessions into the Frontier Pipeline |
+| `skill-sync` | `[hermes]` | Keep a Hermes agent's skill store synced with `dist/skills/hermes/` |
 
-**Hermes: Sequential Pipeline & Runtime (`[hermes]`)**
-
-| Skill | Purpose |
-|-------|---------|
-| `software-development` | Single entry-point skill routing fresh Hermes sessions through the sequential pipeline |
-| `discovery`, `design`, `prototype-first`, `research` | Sequential discovery, collaborative design, and codebase/external research |
-| `discover-and-design`, `discover-and-design-simple` | Combined discovery + design shortcuts (standard and small changes) |
-| `create-plan`, `review-plan`, `review-approach`, `review-epic` | Sequential planning and approach/plan/epic review |
-| `create-worklog`, `execute-task`, `execution-orchestrator`, `review-code` | Sequential worklog, task execution, orchestration, and code review |
-| `work-item` | Run one backlog item to its gate, block, or PR |
-| `skill-sync` | Keep a Hermes agent's skill store synced with `dist/skills/hermes/` |
-
-Retired parallel and team-mode skills are archived under `docs/investigations/2026-09-23-retired-parallel-execution/` ([ADR 0006](docs/adr/0006-retire-parallel-execution.md)).
+Retired parallel/team skills are archived under `docs/investigations/2026-09-23-retired-parallel-execution/` ([ADR 0006](docs/adr/0006-retire-parallel-execution.md)); sequential skills were retired by [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md).
 
 ### Agent Definitions (`agents/`)
 
