@@ -139,9 +139,8 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    # Delivered via system.activationScripts (same reasoning as
-    # opencode-for-user: tmpfiles refuses to write through non-root-owned
-    # parent dirs, activation scripts don't). `ln -sfn` after `rm -rf`
+    # Delivered via system.activationScripts (tmpfiles refuses to write through
+    # non-root-owned parent dirs, activation scripts don't). `ln -sfn` after `rm -rf`
     # force-updates across rebuilds, including over pre-existing real dirs.
     system.activationScripts."pi-for-user" = {
       deps = [ "users" "groups" ];

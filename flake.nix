@@ -44,17 +44,6 @@
         pkgs = nixpkgs.legacyPackages.${system};
         pkgs-unstable = nixpkgs-unstable.legacyPackages.${system};
       });
-
-      # Default Pi configuration options
-      defaultConfig = {
-        # Pi model configuration
-        pi = {
-          defaultProvider = "zai-coding-plan";
-          defaultModel = "glm-5.2";
-          defaultThinkingLevel = "medium";
-          theme = "catppuccin-mocha";
-        };
-      };
     in
     {
       # ============================================================

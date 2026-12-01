@@ -98,14 +98,14 @@ For documents that exist, evaluate:
 - **AGENTS.md:** Does it route to deeper docs, or dump everything in one file?
 - **Architecture:** Does it describe boundaries and relationships, or just list technologies?
 - **Per-directory AGENTS.md:** Do they include patterns AND anti-patterns, or just brief descriptions?
-- **Agent config:** Do model choices match the repo's domain? (Frontend repo should have UI-strong workers) Is there a distinct agent per implementer tier (`worker-high`, `worker-low`) so tier routing needs no per-dispatch model? Does every override name a model available in the machine's selected model set, or does the repo document which set its overrides assume? Do critical agents state a manual fallback order for the providers this repo uses (`fallbackModels` is unsupported)? Settings-level `subagents.agentOverrides` replace agent-file values; see the agent configuration guide.
+- **Agent config:** Do model choices match the repo's domain? Does every override name a model available in the machine's selected model set, or does the repo document which set its overrides assume? Do critical agents (`plan-author`, `implementer`, `reviewer`) state a manual fallback order for the providers this repo uses (`fallbackModels` is unsupported)? Settings-level `subagents.agentOverrides` replace agent-file values (used by both T3 Code via `role.mjs` and terminal Pi); see `references/agent-configuration.md`.
 - **Operational hooks:** For each task-tracking and requirements hook, is the implementation agent-executable? A good hook names the exact file/command, ID rule, required fields, safe read operations, mutating operations, approval boundary, and fallback. A vague concept is not enough.
 - **Task tracking:** Does the repo define every required task-tracking hook from the engineering-agents `docs/references/task-tracking.md`: backlog store, create item, stable ID, reference format, source backlink format, list inbox/untriaged, list `Up next`, mark ready/done/canceled/deferred, move to `Your turn`, and critical/blocking policy? Is `Up next` human-controlled or explicitly delegated? Are agents allowed to create items directly or must they ask?
 - **Delivery pipeline (if adopted):** Does the task-tracking doc also map the pipeline hooks from the engineering-agents `docs/references/task-tracking.md` (`Your turn` with `Waiting for`, Stage/Autonomy, claim, gate comment, item–PR link, PR label families), and does the repo record which scheduled jobs run? If the repo shares a board with other repositories, does the task-tracking doc name the board and say that the repo's entry in the board's `repositories` map has been handed over?
 - **Requirements posture:** Is the repo's requirements posture explicit? Report one of: maintains requirements, explicitly no separate requirements system, unclear, or likely needed but missing.
 - **Requirements:** If the repo maintains requirements, does it define every required requirements hook from the engineering-agents `docs/references/requirements.md`: requirements store, actor/persona definitions, use case definitions, workflow/scenario definitions, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved requirement changes, retire/change requirements, validation/query commands if any, and approval policy? Are mutating operations and human approval boundaries clear?
 - **PR review process:** Does the repo have a `pr-review-hooks.md` manifest at its root answering the required hooks from the engineering-agents `docs/references/pr-review.md`: review inputs, local review rules, verification commands, evidence captures, PR tracking, and merge gate? Are the verification rows runnable commands and is the merge gate explicit?
-- **Agent role → model assignment:** Does the repo define which model fills each agent role from the engineering-agents `docs/references/agent-roles.md` (orchestrator, researcher, planner/contract author, reviewer, fresh reviewer, implementer high/low, optional visual implementer)? Check: every role has a named model or an explicit "default" record; the implementer tier mapping is stated as `worker-high` / `worker-low` overrides; a manual fallback order is stated for implementers/planner/reviewer (not `fallbackModels`, which is unsupported); the mapping lives in the repo's agent-configuration surface and is auditable. A repo that cannot state its role→model mapping fails assessment.
+- **Agent role → model assignment:** Does the repo define which model fills each active role from the engineering-agents `docs/references/agent-roles.md` (Frontier Pipeline on Pi: `plan-author`, `implementer`, `reviewer`, `helper`, `researcher`, `oracle`; or Hermes sequential roles if the repo runs the sequential pipeline)? Check: every role has a named model or an explicit "default" record; a manual fallback order is stated for critical roles (not `fallbackModels`, which is unsupported); the mapping lives in the repo's agent-configuration surface and is auditable. A repo that cannot state its role→model mapping fails assessment.
 - **Tool availability:** For GitHub Projects, CLIs, or other external systems, are required tools installed/authenticated and are fallback procedures documented when access is unavailable?
 
 ### 4. Report or Act
@@ -381,8 +381,8 @@ When setting up or updating agent models for a repo, use `.pi/settings.json` →
 {
   "subagents": {
     "agentOverrides": {
-      "worker": { "model": "<model-id>", "thinking": "high" },
-      "code-reviewer": { "model": "<model-id>", "thinking": "high" }
+      "implementer": { "model": "<model-id>", "thinking": "medium" },
+      "reviewer": { "model": "<model-id>", "thinking": "high" }
     }
   }
 }
@@ -390,13 +390,13 @@ When setting up or updating agent models for a repo, use `.pi/settings.json` →
 
 Only override agents where the model should differ from the global default.
 
-Precedence: Settings-level `subagents.agentOverrides` fields replace the agent file's frontmatter values. Project overrides beat user overrides. Use models available in the machine's selected set; if the repo assumes one set, document which. Do not set `fallbackModels`: it is unsupported, and an agent or override that declares it fails to load.
+Precedence: Settings-level `subagents.agentOverrides` fields replace the agent file's frontmatter values (read by `skills/delegate/role.mjs` in T3 Code and by `pi-subagents` in terminal Pi). Project overrides beat user overrides. Use models available in the machine's selected set; if the repo assumes one set, document which. Do not set `fallbackModels`: it is unsupported, and an agent or override that declares it fails to load.
 
 Ask the user about:
 - Preferred providers (cost constraints, API access)
 - Whether they have provider-specific API keys
 - Any model preferences based on past experience with this codebase
-- Whether critical agents (worker, code-reviewer) should state a manual fallback order, and to which alternate providers
+- Whether critical agents (`plan-author`, `implementer`, `reviewer`) should state a manual fallback order, and to which alternate providers
 
 ## Test Level Mapping
 

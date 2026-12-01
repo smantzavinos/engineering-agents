@@ -127,13 +127,13 @@ Review the approach at [plan directory path]/approach.md for architectural sound
   not a generic checklist dump.
 - Goals, non-goals, and success criteria are explicit. The approach names the
   files/modules that change and what stays the same.
-- No task list, no `tasks.json`, no implementation.
+- No task list, no implementation.
 
 ## What you must not do
 
 - Do not re-run the Socratic interview — the discussion already happened.
 - Do not implement.
-- Do not write `plan.md` or `tasks.json`.
+- Do not write `plan.md`.
 - Do not reopen settled decisions unless verification shows one is wrong — and
   then say so explicitly.
 - Do not skip the human accept-and-commit gate (in unattended mode, the Design gate is that step).

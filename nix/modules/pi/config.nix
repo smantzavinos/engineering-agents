@@ -893,8 +893,7 @@ let
     ' "$out/SKILL.md"
   '';
 
-  # Patch a shipped agent definition's frontmatter at build time (the pi
-  # analogue of opencode's agentModelOverrides). Settings-level
+  # Patch a shipped agent definition's frontmatter at build time.
   # This keeps per-consumer routing (model:, thinking:) in the shipped agent
   # file itself, so it does not depend on settings-level override precedence.
   # Unspecified fields pass through unchanged; the derivation self-verifies.

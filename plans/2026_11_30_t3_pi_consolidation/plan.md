@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | **Created** | 2026-11-30 |
-| **Status** | Approved by owner (2026-11-30) |
-| **Branch** | `main` (starting from `055c453f`) |
+| **Status** | Phases 1–2 complete; Phase 3 next |
+| **Branch** | `feat/t3-pi-consolidation` (starting from `055c453f`) |
 | **Goal** | Make `engineering-agents` crisp, coherent, and centered on **T3 Code + Pi (Frontier Pipeline)**, fully retire OpenCode, align delegation docs around T3 Code, clean up legacy Pi agents, and track the remaining full-switch items. |
 
 ---

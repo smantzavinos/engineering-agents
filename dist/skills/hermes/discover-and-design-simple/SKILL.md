@@ -55,11 +55,11 @@ plan level `simple` and say they can implement directly.
 - Goals, non-goals, and success criteria are explicit.
 - The approach names the files/modules that change and what stays the same.
 - Findings are factual and cite paths. No speculation presented as fact.
-- No task list, no `tasks.json`, no implementation.
+- No task list, no implementation.
 
 ## What you must not do
 
 - Do not implement.
-- Do not write `plan.md` or `tasks.json`.
+- Do not write `plan.md`.
 - Do not invent a second ceremony. If it needs ceremony, this is the wrong skill.
 - Do not skip the human accept-and-commit gate.
