@@ -76,6 +76,30 @@ _No items yet._
 - Source: Board onboarding follow-up (2026-11-30); verified live that the existing `project` token scope already supports `POST /orgs/{org}/projectsV2/{number}/views` (GraphQL reads existing views via `projectV2.views`, REST creates them).
 - Notes: GraphQL has no `createProjectV2View` mutation, which is why `gh-project.py` currently stops at fields/options/labels and leaves newly aligned boards with only the default `View 1` table. Document the recommended default view set in `docs/references/task-tracking.md` and `docs/references/delivery-pipeline.md` alongside the script subcommand.
 
+### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
+- Status: Inbox
+- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end.
+- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01).
+- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`.
+
+### TASK-0012 — Replace deprecated `pkgs.stdenv.isLinux` and `pkgs.system` in Nix modules
+- Status: Inbox
+- Summary: Replace deprecated `pkgs.stdenv.isLinux` and `pkgs.system` references in `nix/modules/t3-code/default.nix`, `nix/modules/pi/default.nix`, and related Nix helpers with `pkgs.stdenv.hostPlatform.isLinux` and `pkgs.stdenv.hostPlatform.system`.
+- Source: NixOS 26.05 evaluation warning observed after landing `6469eb5b` (`plans/2026_11_30_t3_pi_consolidation/plan.md`, 2026-12-01).
+- Notes: Silences the Nix 26.05 deprecation warning (`stdenv.isLinux is deprecated, use stdenv.hostPlatform.isLinux instead`) and removes the need for consumer flakes to carry a `pkgs.system` compatibility overlay. Verify with `bash tests/specs/flake-eval-spec.sh`.
+
+### TASK-0013 — Export a shared T3 Code wrapper helper in `lib.<system>` for NixOS service consumers
+- Status: Inbox
+- Summary: Extract the T3 Code CLI/desktop wrapping logic (`LD_LIBRARY_PATH` native libs, default telemetry opt-out, launcher path, `extraWrapperArgs`) from `nix/modules/t3-code/default.nix` into a pure `lib.<system>.makeT3CodePackages` (or `wrapT3Code`) helper so NixOS service modules can reuse it without duplicating `symlinkJoin` / `makeWrapper` plumbing.
+- Source: Downstream NixOS service alignment after landing `homeManagerModules.t3-code` in `6469eb5b` (`plans/2026_11_30_t3_pi_consolidation/plan.md`, 2026-12-01).
+- Notes: Mirrors the `nix/modules/pi/config.nix` pure-helper pattern consumed by both Home Manager (`default.nix`) and NixOS (`nixos-user.nix`). Keep `homeManagerModules.t3-code` option surface unchanged and add flake-eval coverage.
+
+### TASK-0014 — Normalize relative Markdown links in canonical and rendered skills
+- Status: Inbox
+- Summary: Audit and normalize relative Markdown links across `skills/architecture-model/SKILL.md`, `skills/work-item/SKILL.md`, `skills/babysit-pr/SKILL.md`, and `skills/software-development/SKILL.md` so rendered `dist/skills/` files do not carry broken repo-relative (`../../docs/...`) or ambiguous paths.
+- Source: Link check during `plans/2026_11_30_t3_pi_consolidation/plan.md` Phase 3 verification (2026-12-01).
+- Notes: Distinguish links that resolve inside an installed skill bundle (e.g., `references/pattern-catalog.md`) from repo-doc references (e.g., `docs/references/delivery-pipeline.md`), and consider adding a rendered-skill link assertion to `tests/specs/skill-render-spec.sh`. Re-run `node tools/render-skills.mjs --write` and `--check` when updating canonical skills.
+
 ## In progress
 
 _No items yet._
