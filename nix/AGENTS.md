@@ -3,9 +3,10 @@
 Read this file before editing modules, generated-package helpers, or checked-in policy data under `nix/`.
 
 ## Module Boundaries
-- Keep `nix/modules/pi/` focused on Pi installation, managed-package wiring, settings, T3/terminal profiles, and repo-shipped agent/skill assets.
+- Keep `nix/modules/pi/` focused on Pi installation, bundled `c4ish` wiring, managed-package wiring, settings, T3/terminal profiles, and repo-shipped agent/skill assets.
   - Shared/T3 extensions (`t3-profile.args`, built in `makeT3Profile` in `nix/modules/pi/config.nix`) load `pi-guardrails`, `pi-lens`, `pi-checkpoint`, `pi-subdir-context`, `pi-web-access`, `pi-tasks` (excluding `TaskExecute,TaskOutput,TaskStop`), optional `pi-mcp-adapter`, `pi-lens-policy`, `startup-staleness-warning`, and optional `agent-kit` `direnv`.
   - Terminal-only packages (`pi-subagents`, `pi-tasks-subagents-bridge`, `pi-preset`, footer packages, `pi-ding`, `pi-notify`, `pi-session-autoname`, `pi-ext-leader-key`, `pi-btw`) stay out of `t3-profile.args`.
+- Keep `nix/modules/t3-code/` focused on T3 Code (`t3` CLI and optional `t3code-desktop`) installation and wrapper configuration.
 - Keep `nix/modules/claude-code/` focused on Claude Code installation and configuration.
 - Do not move repo-process policy into Nix unless it materially affects generated configuration or installation behavior.
 

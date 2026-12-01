@@ -105,6 +105,13 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module missing models.json in activation package"
   fi
 
+  if [[ -x "$PI_OUT/home-path/bin/c4ish" ]] \
+    && "$PI_OUT/home-path/bin/c4ish" --version >/dev/null 2>&1; then
+    pass "Pi module bundles runnable c4ish binary"
+  else
+    fail "Pi module missing runnable c4ish binary in home-path/bin"
+  fi
+
   PI_MANAGED_PACKAGES_JSON="$(store_file_from_activate "$PI_OUT/activate" 'pi-managed-packages')/agent/managed-packages.declarations.json"
   if [[ -n "$PI_MANAGED_PACKAGES_JSON" && -f "$PI_MANAGED_PACKAGES_JSON" ]] \
     && jq -e 'all(.packages[]; .packageId != "pi-gitnexus")' "$PI_MANAGED_PACKAGES_JSON" >/dev/null 2>&1; then
@@ -649,8 +656,33 @@ else
   fail "Pi development activation package is missing or has no activation script"
 fi
 
-# 2. Build the default combined module (Pi + Claude Code; OpenCode retired by ADR 0011)
-printf '\nBuilding combined default module (Pi + Claude Code)...\n'
+# 2. Build the T3 Code module (CLI + desktop wrappers)
+printf '\nBuilding T3 Code module activation package...\n'
+T3_OUT=$(nix build "$REPO_ROOT#checks.x86_64-linux.t3-code-module.activationPackage" \
+  --no-link --print-out-paths 2>&1) || true
+T3_OUT=$(echo "$T3_OUT" | grep '^/nix/store' | head -1 || true)
+if [[ -n "$T3_OUT" && -d "$T3_OUT" ]]; then
+  pass "T3 Code module activation package builds"
+  if [[ -x "$T3_OUT/home-path/bin/t3" && -x "$T3_OUT/home-path/bin/t3code-desktop" ]]; then
+    pass "T3 Code module installs wrapped t3 and t3code-desktop binaries"
+  else
+    fail "T3 Code module missing t3 or t3code-desktop in home-path/bin"
+  fi
+  if grep -Fq 'LD_LIBRARY_PATH' "$T3_OUT/home-path/bin/t3" \
+    && grep -Fq 'T3CODE_TELEMETRY_ENABLED' "$T3_OUT/home-path/bin/t3" \
+    && grep -Fq 'T3CODE_OTEL_SDK_DISABLED' "$T3_OUT/home-path/bin/t3" \
+    && grep -Fq 'EXAMPLE_T3_HOOK' "$T3_OUT/home-path/bin/t3" \
+    && grep -Fq 'T3CODE_DESKTOP_LAUNCHER_PATH' "$T3_OUT/home-path/bin/t3code-desktop"; then
+    pass "T3 Code wrappers set LD_LIBRARY_PATH, telemetry defaults, desktop launcher path, and extraWrapperArgs"
+  else
+    fail "T3 Code wrappers missing expected env vars or extraWrapperArgs"
+  fi
+else
+  fail "T3 Code module activation package failed to build"
+fi
+
+# 3. Build the default combined module (Pi + T3 Code + Claude Code; OpenCode retired by ADR 0011)
+printf '\nBuilding combined default module (Pi + T3 Code + Claude Code)...\n'
 BOTH_OUT=$(nix build "$REPO_ROOT#checks.x86_64-linux.both-modules.activationPackage" \
   --no-link --print-out-paths 2>&1) || true
 BOTH_OUT=$(echo "$BOTH_OUT" | grep '^/nix/store' | head -1 || true)
@@ -659,12 +691,15 @@ BOTH_FILES=$(readlink -f "$BOTH_OUT/home-files" 2>/dev/null || echo "")
 if [[ -n "$BOTH_OUT" && -d "$BOTH_OUT" ]]; then
   pass "Combined default module builds successfully"
 
-  # Quick sanity: Pi files present and Claude Code binary wired
-  if [[ -f "$BOTH_FILES/.pi/agent/models.json" ]] && \
-     [[ -x "$BOTH_OUT/home-path/bin/claude" ]]; then
-    pass "Combined build contains Pi config and Claude Code binary"
+  # Quick sanity: Pi files + c4ish, T3 Code binaries, and Claude Code binary wired
+  if [[ -f "$BOTH_FILES/.pi/agent/models.json" ]] \
+    && [[ -x "$BOTH_OUT/home-path/bin/c4ish" ]] \
+    && [[ -x "$BOTH_OUT/home-path/bin/t3" ]] \
+    && [[ -x "$BOTH_OUT/home-path/bin/t3code-desktop" ]] \
+    && [[ -x "$BOTH_OUT/home-path/bin/claude" ]]; then
+    pass "Combined build contains Pi config, c4ish, T3 Code, and Claude Code binaries"
   else
-    fail "Combined build missing Pi config or Claude Code binary"
+    fail "Combined build missing Pi config, c4ish, T3 Code, or Claude Code binary"
   fi
 else
   fail "Combined default module failed to build"

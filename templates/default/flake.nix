@@ -31,21 +31,27 @@
         pkgs = nixpkgs.legacyPackages.${system};
 
         modules = [
-          # Import engineering-agents modules
-          engineering-agents.homeManagerModules.pi
+          # Import engineering-agents modules (default imports pi, t3-code, and claude-code)
+          engineering-agents.homeManagerModules.default
 
           {
             home.username = "<username>";
             home.homeDirectory = "/home/<username>";
             home.stateVersion = "25.05";
 
-            # Enable Pi with frontier-pipeline skills, role agents, and T3 Code profile
+            # Enable Pi with frontier-pipeline skills, role agents, bundled c4ish, and T3 Code profile
             engineering-agents.pi = {
               enable = true;
               # Choose model set: "direct" (default: OpenAI Codex + z.ai) or "copilot"
               modelSet = "direct";
               # Set zai.enable = false if you do not use z.ai Coding Plan
               # zai.enable = false;
+            };
+
+            # Optional: install wrapped T3 Code CLI (`t3`) and desktop app (`t3code-desktop`)
+            engineering-agents.t3-code = {
+              enable = true;
+              # enableDesktop = false; # headless / CLI-only host
             };
           }
         ];

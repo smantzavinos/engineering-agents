@@ -10,14 +10,19 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Pin the audited llm-agents snapshot (Pi 1.3.0) for standalone development
-    # and managed-package compatibility; flake.lock also pins its dependencies.
-    # Copilot Enterprise compaction (earendil-works/pi#6768) is fixed in core
-    # Pi and upstream in pi-checkpoint >=0.2.2.
+    # Pin the audited llm-agents snapshot (Pi 1.7.0, t3code 0.1.13,
+    # t3code-desktop) for standalone development and managed-package
+    # compatibility; flake.lock also pins its dependencies.
     # Review temporary overlays before future Pi bumps:
     # `rg -n "PI-VERSION-OVERLAY" .`
     llmAgents = {
-      url = "github:numtide/llm-agents.nix/06419f6a482c5a4d38d703f4b88b128740d3124e";
+      url = "github:numtide/llm-agents.nix/e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd";
+    };
+
+    # c4ish: diagram models, tours, and sequence diagrams for the Frontier Pipeline.
+    # Keeps its own nixpkgs pin (matching llmAgents above) so its pnpm fetcherVersion stays compatible.
+    c4ish = {
+      url = "github:smantzavinos/c4ish";
     };
 
     # Visual Explainer skill (external, non-flake source)
@@ -34,7 +39,7 @@
 
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, llmAgents, visualExplainer, agentKit }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, llmAgents, c4ish, visualExplainer, agentKit }:
     let
       # System types to support
       supportedSystems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
@@ -56,16 +61,20 @@
       #   imports = [ engineering-agents.homeManagerModules.default ];
       # ============================================================
       homeManagerModules = {
-        # Unified module that imports Pi and Claude Code
+        # Unified module that imports Pi, T3 Code, and Claude Code
         default = { ... }: {
           imports = [
             self.homeManagerModules.pi
+            self.homeManagerModules.t3-code
             self.homeManagerModules.claude-code
           ];
         };
 
-        # Pi coding agent module
-        pi = import ./nix/modules/pi { inherit self llmAgents visualExplainer agentKit; };
+        # Pi coding agent module (bundles c4ish by default)
+        pi = import ./nix/modules/pi { inherit self llmAgents visualExplainer agentKit c4ish; };
+
+        # T3 Code CLI + optional Electron desktop app module
+        t3-code = import ./nix/modules/t3-code { inherit llmAgents; };
 
         # Claude Code CLI module
         claude-code = import ./nix/modules/claude-code { inherit self llmAgents; };
@@ -78,7 +87,7 @@
         # Pi config + managed package delivery for system users via activation
         # script (hermes agent profiles). Consumes the same build-time
         # managed-packages derivation as homeManagerModules.pi.
-        pi-for-user = import ./nix/modules/pi/nixos-user.nix { inherit self llmAgents visualExplainer agentKit; };
+        pi-for-user = import ./nix/modules/pi/nixos-user.nix { inherit self llmAgents visualExplainer agentKit c4ish; };
       };
 
       # ============================================================
@@ -116,6 +125,9 @@
         # Pre-built default Pi static agent tree for inspection/testing.
         # See nix/modules/pi/config.nix for the makePiConfig function.
         pi-agent-config-default = self.lib.${system}.makePiConfig { };
+
+        # Frontier Pipeline architecture-model & sequence-diagram CLI
+        c4ish = c4ish.packages.${system}.default;
 
         # Documentation bundle
         engineering-agents-docs = pkgs.runCommand "engineering-agents-docs" { } ''
@@ -474,6 +486,23 @@
           ];
         };
 
+        # T3 Code module builds a valid activation package (CLI + desktop)
+        t3-code-module = home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          modules = [
+            self.homeManagerModules.t3-code
+            {
+              home.username = testUser;
+              home.homeDirectory = testHome;
+              home.stateVersion = "25.05";
+              engineering-agents.t3-code = {
+                enable = true;
+                extraWrapperArgs = [ "--set-default" "EXAMPLE_T3_HOOK" "1" ];
+              };
+            }
+          ];
+        };
+
         # Claude Code module builds a valid activation package
         claude-code-module = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
@@ -488,7 +517,7 @@
           ];
         };
 
-        # Combined Pi + Claude Code default module
+        # Combined Pi + T3 Code + Claude Code default module
         both-modules = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           modules = [
@@ -500,6 +529,7 @@
               engineering-agents.pi.enable = true;
               engineering-agents.pi.enableAgentKit = true;
               engineering-agents.pi.enableVisualExplainer = true;
+              engineering-agents.t3-code.enable = true;
               engineering-agents.claude-code.enable = true;
             }
           ];

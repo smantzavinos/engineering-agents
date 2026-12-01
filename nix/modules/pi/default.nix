@@ -14,7 +14,7 @@
 #
 # Then: home-manager switch --flake .#<hostname>
 #
-{ self, llmAgents, visualExplainer, agentKit }:
+{ self, llmAgents, visualExplainer, agentKit, c4ish }:
 
 { config, lib, pkgs, ... }:
 
@@ -167,6 +167,21 @@ in
       default = true;
       description = "Install visual-explainer skill";
     };
+
+    c4ish = {
+      enable = lib.mkOption {
+        type = lib.types.bool;
+        default = true;
+        description = "Install the c4ish CLI used by Frontier Pipeline diagram models, tours, and sequence diagrams";
+      };
+
+      package = lib.mkOption {
+        type = lib.types.package;
+        default = c4ish.packages.${pkgs.system}.default;
+        defaultText = lib.literalExpression "c4ish.packages.\${pkgs.system}.default";
+        description = "c4ish package to install when `c4ish.enable` is true";
+      };
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -175,7 +190,7 @@ in
       piWrapperPkg
       piPkg
       pkgs.ast-grep
-    ];
+    ] ++ lib.optional cfg.c4ish.enable cfg.c4ish.package;
 
     home.file = {
       # Static agent files, linked per-entry from the makePiConfig tree.

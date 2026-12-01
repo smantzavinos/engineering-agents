@@ -26,7 +26,7 @@
 #     };
 #   };
 #
-{ self, llmAgents, visualExplainer, agentKit }:
+{ self, llmAgents, visualExplainer, agentKit, c4ish }:
 
 { config, lib, pkgs, ... }:
 
@@ -134,6 +134,17 @@ in
         Not installed into any PATH by this module: the consumer's wrapper
         execs the absolute store path, and a systemd service PATH is
         explicit (it does not inherit user/system profiles).
+      '';
+    };
+
+    c4ishPackage = lib.mkOption {
+      type = lib.types.package;
+      default = c4ish.packages.${pkgs.system}.default;
+      defaultText = lib.literalExpression "c4ish.packages.\${pkgs.system}.default";
+      description = ''
+        c4ish CLI package for Frontier Pipeline diagram models and sequence
+        diagrams. Exposed for service wrappers to include on their explicit
+        service PATH alongside `package`.
       '';
     };
   };

@@ -111,6 +111,7 @@ assert_file_exists "$REPO_ROOT/agents/README.md" "agents/README.md exists"
 
 # Nix modules
 assert_file_exists "$REPO_ROOT/nix/modules/pi/default.nix" "Pi module exists"
+assert_file_exists "$REPO_ROOT/nix/modules/t3-code/default.nix" "T3 Code module exists"
 assert_file_exists "$REPO_ROOT/nix/modules/claude-code/default.nix" "Claude Code module exists"
 assert_file_exists "$REPO_ROOT/nix/modules/pi/compile-managed-packages.mjs" "Compile helper exists"
 assert_file_exists "$REPO_ROOT/nix/modules/pi/guardrails.json" "Guardrails config exists"

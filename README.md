@@ -36,13 +36,21 @@ inputs = {
 ```nix
 # In your home-manager config:
 imports = [
-  engineering-agents.homeManagerModules.pi
-  # Or use engineering-agents.homeManagerModules.default for Pi + Claude Code
+  engineering-agents.homeManagerModules.default
+  # Or import modules individually:
+  # engineering-agents.homeManagerModules.pi
+  # engineering-agents.homeManagerModules.t3-code
+  # engineering-agents.homeManagerModules.claude-code
 ];
 
 engineering-agents.pi = {
   enable = true;
   modelSet = "direct"; # default: OpenAI Codex + optional z.ai GLM (or "copilot")
+};
+
+engineering-agents.t3-code = {
+  enable = true;
+  # enableDesktop = false; # set false on headless servers / CLI-only hosts
 };
 ```
 
@@ -127,6 +135,8 @@ The sandbox uses `.pi-dev/home` as `HOME` and never modifies `~/.pi`. `--copy-au
 | `extraModels` | `{ }` | Extra Pi `models.json` entries grouped by provider ID |
 | `enableAgentKit` | `true` | Install the pinned `agent-kit` direnv extension |
 | `enableVisualExplainer` | `true` | Install the pinned, manual-only `visual-explainer` skill |
+| `c4ish.enable` | `true` | Install the bundled `c4ish` CLI for Frontier Pipeline diagram models, tours, and sequence diagrams |
+| `c4ish.package` | `c4ish.packages.<system>.default` | Override the `c4ish` package installed when `c4ish.enable = true` |
 
 ### Terminal-only options (ignored by T3 Code via `t3-profile.args`)
 
@@ -147,7 +157,19 @@ engineering-agents.pi.extraModels.openai = [
 ];
 ```
 
-Use the provider's actual model ID and request format, and remove temporary entries once Pi's built-in catalog includes them. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes `modelSet`, `zai.enable`, and `args.extraModels` with the same semantics; explicit session defaults still win over set defaults, and project `.pi/settings.json` overrides win at runtime.
+Use the provider's actual model ID and request format, and remove temporary entries once Pi's built-in catalog includes them. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes `modelSet`, `zai.enable`, `args.extraModels`, and `c4ishPackage` with the same semantics; explicit session defaults still win over set defaults, and project `.pi/settings.json` overrides win at runtime.
+
+## Nix Configuration Options (`engineering-agents.t3-code`)
+
+Imported via `engineering-agents.homeManagerModules.t3-code` (or `homeManagerModules.default`):
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `enable` | `false` | Install wrapped T3 Code CLI (`t3`) and optional desktop app |
+| `enableDesktop` | `pkgs.stdenv.isLinux` | Install `t3code-desktop` alongside `t3`; set `false` on headless hosts |
+| `telemetry.enable` | `false` | Allow telemetry; when `false`, defaults `T3CODE_TELEMETRY_ENABLED=false` and `T3CODE_OTEL_SDK_DISABLED=true` |
+| `package` / `desktopPackage` | Pinned `llm-agents.nix` | Override the base `t3code` or `t3code-desktop` packages |
+| `extraWrapperArgs` | `[ ]` | Extra `makeWrapper` arguments forwarded to `wrapProgram` on `t3` and `t3code-desktop` |
 
 ## What's Included
 
