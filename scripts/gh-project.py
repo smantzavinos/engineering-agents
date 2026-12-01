@@ -225,10 +225,17 @@ def load_config(env=None):
     if template.count('{n}') != 1:
         raise ValueError('PIPELINE_BRANCH_TEMPLATE must contain {n} exactly once')
     primary, repos = pipeline_runtime.repositories({**env, 'PIPELINE_REPO': repo})
+    repo_settings = repos.get(repo) or {}
+    if not (env.get('PIPELINE_BRANCH_TEMPLATE') or ''):
+        template = pipeline_runtime.default_branch_template(repo, repo_settings, template)
+    if template.count('{n}') != 1:
+        raise ValueError('PIPELINE_BRANCH_TEMPLATE must contain {n} exactly once')
     return {
         'repo': repo,
         'primary': primary,
         'repositories': repos,  # {owner/repo: settings}, the primary included
+        'workspace': repo_settings.get('workspace'),
+        'submodule_path': repo_settings.get('submodule_path'),
         'project_owner': str(pick('project_owner', 'GH_PROJECT_OWNER', repo.split('/')[0])),
         'project_number': int(str(number)),
         'project_id': pick('project_id', 'GH_PROJECT_ID'),
@@ -297,7 +304,8 @@ def board_value(field, value):
 
 def in_pr_stage(item):
     """The PR stage: In review, or Your turn with a linked open PR (a merged PR moves it to Done)."""
-    return item.get('status') == 'In review' or (item.get('status') == 'Your turn' and bool(item.get('prs')))
+    return item.get('status') == 'In review' or (
+        item.get('status') == 'Your turn' and bool(item.get('prs') or item.get('workspace_prs')))
 
 
 # ---------------------------------------------------------------- GitHub plumbing
@@ -454,7 +462,7 @@ def snapshot(config):
             raise RuntimeError('Truncated project item fields')
         if (content.get('closedByPullRequestsReferences') or {}).get('pageInfo', {}).get('hasNextPage'):
             raise RuntimeError('Truncated linked PR list; refusing partial scope')
-        issue, linked = normalize(item, config['repo'])
+        issue, linked = normalize(item, config['repo'], workspace=config.get('workspace'))
         if issue:
             issues.append(issue)
         prs.update(linked)
@@ -463,7 +471,8 @@ def snapshot(config):
 
 
 def link_branch_prs(config, issues):
-    """Link open same-repository PRs on an item branch (branch_template) to their board issue.
+    """Link open same-repository (and workspace, when configured) PRs on an item branch (branch_template) to their
+    board issue.
 
     A plan-stage PR says `Refs #N`, so GitHub reports no closing reference; the item branch is the link."""
     owner, name = config['repo'].split('/', 1)
@@ -481,6 +490,19 @@ def link_branch_prs(config, issues):
         issue['prs'] = sorted(set(issue['prs']) | {pr['number']})
         issue['pr_stage'] = in_pr_stage(issue)
         linked.add(pr['number'])
+    workspace = config.get('workspace')
+    if workspace and issues:
+        ws_owner, ws_name = workspace.split('/', 1)
+        ws_page = graphql(config, OPEN_PRS_QUERY, owner=ws_owner, name=ws_name)['repository']['pullRequests']
+        if ws_page['pageInfo']['hasNextPage']:
+            raise RuntimeError('Truncated open PR list; refusing partial scope')
+        for pr in ws_page['nodes']:
+            issue = by_branch.get(pr.get('headRefName'))
+            if (not issue or issue['status'] in NO_BOT_STATUSES or pr.get('isCrossRepository')
+                    or ((pr.get('headRepositoryOwner') or {}).get('login') or '').lower() != ws_owner.lower()):
+                continue
+            issue['workspace_prs'] = sorted(set(issue.get('workspace_prs') or ()) | {pr['number']})
+            issue['pr_stage'] = in_pr_stage(issue)
     return linked
 
 
@@ -500,7 +522,7 @@ def stored_value(raw, field):
     return ''
 
 
-def normalize(item, repo):
+def normalize(item, repo, workspace=None):
     content = item.get('content') or {}
     if (content.get('repository') or {}).get('nameWithOwner') != repo:
         return None, set()
@@ -514,23 +536,32 @@ def normalize(item, repo):
     if fields.get('status') == PARKED_STATUS:
         # Later cards are invisible to every bot, together with their PRs.
         return None, set()
+    allowed_repos = {repo} | ({workspace} if workspace else set())
     links = (content.get('closedByPullRequestsReferences') or {}).get('nodes', [])
-    links = [pr for pr in links if (pr.get('repository') or {}).get('nameWithOwner') == repo]
+    links = [pr for pr in links if (pr.get('repository') or {}).get('nameWithOwner') in allowed_repos]
+    same_repo_open = sorted(pr['number'] for pr in links
+                            if pr.get('state') == 'OPEN' and (pr.get('repository') or {}).get('nameWithOwner') == repo)
     result = {'number': content['number'], 'title': content['title'],
               'updatedAt': content.get('updatedAt'), 'state': content.get('state'),
               'item_id': item['id'], 'status': fields.get('status', 'Inbox'),
               'stage': fields.get('stage', ''), 'track': fields.get('track', ''),
               'priority': fields.get('priority', ''), 'autonomy': fields.get('autonomy', 'gated'),
               'waiting_for': fields.get('waiting for', ''),
-              'prs': sorted(pr['number'] for pr in links if pr.get('state') == 'OPEN')}
+              'prs': same_repo_open}
+    if workspace:
+        result['workspace_prs'] = sorted(
+            pr['number'] for pr in links
+            if pr.get('state') == 'OPEN' and (pr.get('repository') or {}).get('nameWithOwner') == workspace)
     if result['status'] in NO_BOT_STATUSES:
         result['prs'] = []
+        if workspace:
+            result['workspace_prs'] = []
         return result, set()
     result['pr_stage'] = in_pr_stage(result)
     # Closed without a merged closing PR is not the T17 completion.
     if result['state'] == 'CLOSED' and not any(pr.get('state') == 'MERGED' for pr in links):
         result['state'] = 'CLOSED_WITHOUT_MERGE'
-    return result, {pr['number'] for pr in links if pr.get('state') == 'OPEN'}
+    return result, set(same_repo_open)
 
 
 def current_item(config, number):
@@ -919,10 +950,14 @@ def board_repos(config):
 
 def repo_config(config, repo):
     """The board config for one of its repositories: its own state dir (the primary keeps the root, so a
-    one-repository install keeps its state when more join) and branch template."""
+    one-repository install keeps its state when more join), workspace settings, and branch template."""
     settings = (config.get('repositories') or {}).get(repo) or {}
     primary = config.get('primary') or config['repo']
-    return {**config, 'repo': repo, 'branch_template': settings.get('branch_template') or config.get('branch_template'),
+    return {**config, 'repo': repo,
+            'workspace': settings.get('workspace'),
+            'submodule_path': settings.get('submodule_path'),
+            'branch_template': pipeline_runtime.default_branch_template(
+                repo, settings, config.get('branch_template') or 'item/{n}'),
             'state_dir': str(pipeline_runtime.repo_state(config['state_dir'], repo, primary))}
 
 

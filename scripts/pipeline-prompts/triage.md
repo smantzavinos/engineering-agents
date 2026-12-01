@@ -5,7 +5,7 @@ Items to triage: {items}
 Who can answer (per item): {responders}. An answer is a comment from one of these accounts, after the latest triage marker, whose first line starts `{handle} answer:` (`{handle} answer: approve` accepts every recommendation). Plain comments are context, not answers.
 
 Open questions (per item, computed by the dispatcher; the question comment the card is waiting on, or `none`): {open_questions}.
-
+{workspace_note}
 **Plain language and comment shape (mandatory).** Everything a person reads (GitHub comments and the result `summary`) follows the `comment-style` reference loaded with the `triage-backlog` skill: read it first and copy the template for the comment you post. First line `🤖 **<who acts>: <what>**`, short bullet sections, collapsed reply menu, hidden marker; commits, branches, field changes and decisions stay in the hidden marker. Post and edit every comment with `python3 {scripts_dir}/post-comment.py --repo {repo} --number <N> --body-file <file>` (add `--edit <comment id>` to edit); when it refuses a comment, shorten it and post again. Never post with `gh issue comment` directly.
 
 Follow the `triage-backlog` skill for each item, using the `backlog` skill for every tracker operation and the repo's task-tracking doc (routed from `AGENTS.md` in `{checkout}`) for commands and field values. Post exactly one comment per item, ending with the triage marker the skill specifies; the marker identifies the latest decision request when someone replies. Read back the final status before reporting success.

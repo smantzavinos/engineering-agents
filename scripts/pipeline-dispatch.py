@@ -135,6 +135,9 @@ def _logins(handles):
 
 REPO = ENV.get("PIPELINE_REPO", "")
 CHECKOUT = pathlib.Path(ENV.get("PIPELINE_CHECKOUT", "."))
+WORK_CHECKOUT = pathlib.Path(ENV.get("PIPELINE_WORK_CHECKOUT") or str(CHECKOUT))
+WORK_REPO = ENV.get("PIPELINE_WORK_REPO", "")
+SUBMODULE_PATH = ENV.get("PIPELINE_SUBMODULE_PATH", "")
 LIST_CMD = ENV.get("PIPELINE_LIST_CMD", "")
 MOVE_CMD = ENV.get("PIPELINE_MOVE_CMD", "")
 OWNERS = tuple(o.lower() for o in _handles(ENV.get("PIPELINE_OWNERS", "")))
@@ -152,7 +155,8 @@ def bot_body(body):
     """Every comment the automation posts in the owner's name starts with the bot emoji."""
     return body if body.lstrip().startswith("🤖") else BOT_PREFIX + body
 BASE = ENV.get("PIPELINE_BASE", "main")
-WT_ROOT = pathlib.Path(ENV.get("PIPELINE_WORKTREE_ROOT", str(CHECKOUT) + "-worktrees"))
+WORK_BASE = ENV.get("PIPELINE_WORK_BASE") or BASE
+WT_ROOT = pathlib.Path(ENV.get("PIPELINE_WORKTREE_ROOT", str(WORK_CHECKOUT) + "-worktrees"))
 WIP = int(ENV.get("PIPELINE_WIP", "2"))
 # New Up next pickups stop at this many live new-item sessions; the rest of WIP stays free for resumes and fix rounds.
 WIP_CODING = min(WIP, int(ENV.get("PIPELINE_WIP_CODING") or WIP))
@@ -343,7 +347,8 @@ def in_pr_stage(item):
     """The PR stage: status In review, or Your turn with a linked open PR (same rule as gh-project.py)."""
     if "pr_stage" in item:
         return bool(item["pr_stage"])
-    return item.get("status") == "In review" or (item.get("status") == "Your turn" and bool(item.get("prs")))
+    return item.get("status") == "In review" or (
+        item.get("status") == "Your turn" and bool(item.get("prs") or item.get("workspace_prs")))
 
 
 def review_status(label_sets):
@@ -660,7 +665,7 @@ def worktree(n, reason):
     path = WT_ROOT / f"item-{n}"
     if DRY:
         return path
-    git = ["git", "-C", str(CHECKOUT)]
+    git = ["git", "-C", str(WORK_CHECKOUT)]
     branch = branch_for(n)
     if path.exists():  # bring it up to the pushed branch (a live discuss session may have pushed)
         run(git + ["fetch", "--quiet", "origin"])
@@ -672,10 +677,57 @@ def worktree(n, reason):
     if reason not in ("start", "unblock") and not remote:
         # An unblock may restart an item that never pushed anything (for example one that failed to start).
         raise RuntimeError(f"{branch} is not on origin; the gate should have pushed it")
-    start = f"origin/{branch}" if remote else f"origin/{BASE}"
+    start = f"origin/{branch}" if remote else f"origin/{WORK_BASE}"
     WT_ROOT.mkdir(parents=True, exist_ok=True)
     run(git + ["worktree", "add", "-B", branch, str(path), start])
     return path
+
+
+def remove_worktree(checkout, path):
+    """Remove a finished worktree cleanly, including worktrees with initialized submodules.
+
+    Refuses to remove any worktree with uncommitted or untracked changes in either the root or an initialized
+    submodule. When clean and submodules are initialized, passes `--force` only because git refuses non-forced
+    removal of any worktree containing submodules."""
+    wt = ["git", "-C", str(path)]
+    if run(wt + ["status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"]).strip():
+        raise RuntimeError("worktree has uncommitted or untracked changes")
+    submodules = [line for line in run(wt + ["submodule", "status"]).splitlines() if line.strip()]
+    initialized = [line for line in submodules if not line.startswith("-")]
+    for line in initialized:
+        sub_path = line[1:].split()[1]
+        if run(["git", "-C", str(path / sub_path), "status", "--porcelain", "--untracked-files=all"]).strip():
+            raise RuntimeError(f"submodule {sub_path} has uncommitted or untracked changes")
+    cmd = ["git", "-C", str(checkout), "worktree", "remove"]
+    if initialized:
+        cmd.append("--force")
+    cmd.append(str(path))
+    run(cmd)
+
+
+def workspace_prompt_note(kind, repo, number, work_repo, submodule_path, work_checkout):
+    """Extra prompt instructions when an issue in a submodule repository runs inside its superproject workspace."""
+    if not work_repo:
+        return ""
+    sub = submodule_path or repo.split("/", 1)[-1]
+    if kind == "work":
+        return (
+            f"\n**Superproject workspace (`{work_repo}` / submodule `{sub}`).** "
+            f"The tracked backlog item is `{repo}#{number}`, while this worktree is a checkout of the superproject "
+            f"`{work_repo}` (where the pattern catalog, profile, and plan directory live). "
+            f"Add submodule `{sub}` using the superproject's `AGENTS.md` instructions, create a branch inside it, "
+            f"and follow `architecture-model` → `references/repositories.md` (plan/model/ledger in `{work_repo}`, "
+            f"code/tests in `{sub}`, handover as one root commit). "
+            f"Open a PR set: open the submodule PR in `{repo}` referencing `{repo}#{number}` **without** a closing "
+            f"keyword, and open the root PR in `{work_repo}` whose body carries `Closes {repo}#{number}` so merging "
+            f"the root PR (after the submodule PR merges and its pointer is updated) closes the issue.\n"
+        )
+    return (
+        f"\n**Superproject workspace (`{work_repo}` / submodule `{sub}`).** "
+        f"The tracked issues live in `{repo}` (keep `gh issue list -R {repo}`, `gh issue edit -R {repo}`, and "
+        f"`post-comment.py --repo {repo}` targeted at `{repo}`), while `{work_checkout}` is the superproject "
+        f"`{work_repo}` checkout containing `AGENTS.md`, the pattern catalog, and the task-tracking doc.\n"
+    )
 
 
 def spawn(kind, n, title, extra):
@@ -688,9 +740,11 @@ def spawn(kind, n, title, extra):
         extra = {"responders": ", ".join(f"@{o}" for o in OWNERS) or "the owner", "open_questions": "none", **extra}
     if "reply_body" in extra:  # keep untrusted text inside its fence
         extra = {**extra, "reply_body": re.sub(r"(?m)^\s*~{3,}", "", extra["reply_body"])}
+    workspace_note = workspace_prompt_note(kind, REPO, n, WORK_REPO, SUBMODULE_PATH, str(WORK_CHECKOUT))
     prompt = (PROMPTS / f"{kind}.md").read_text().format(
         repo=REPO, number=n, title=title, handle=HANDLES[0], tag=tag,
-        result_file=str(RESULTS / f"{tag}.json"), checkout=str(CHECKOUT),
+        result_file=str(RESULTS / f"{tag}.json"), checkout=str(WORK_CHECKOUT),
+        workspace_note=workspace_note,
         scripts_dir=str(pathlib.Path(__file__).resolve().parent), **extra)
     pfile = LOGS / f"{tag}.prompt.md"
     pfile.write_text(prompt)
@@ -702,8 +756,8 @@ def spawn(kind, n, title, extra):
         ENV, hermes_argv=[HERMES, "chat", "-Q", "--oneshot", "--query-file", str(pfile), "--source", "tool",
                           "--continue", name, "--create-if-missing", "--reasoning", REASONING, "-s", skills,
                           *(["-m", model] if model else []), *(["--provider", PROVIDER] if PROVIDER else [])],
-        prompt_file=pfile, title=name, checkout=CHECKOUT, log_file=LOGS / f"{tag}.log",
-        cwd=str(extra.get("worktree") or CHECKOUT), model=model, provider=PROVIDER, child_env=env_clean())
+        prompt_file=pfile, title=name, checkout=WORK_CHECKOUT, log_file=LOGS / f"{tag}.log",
+        cwd=str(extra.get("worktree") or WORK_CHECKOUT), model=model, provider=PROVIDER, child_env=env_clean())
     return pid, tag
 
 
@@ -1076,12 +1130,16 @@ def job_work(items, recs, reported):
 
     # 4b. The PR stage follows the PR labels: a person's turn (decide, merge) or the review/fix bots'.
     for i in items:
-        if not in_pr_stage(i) or i.get("state") != "OPEN" or not i.get("prs"):
+        if not in_pr_stage(i) or i.get("state") != "OPEN" or not (i.get("prs") or i.get("workspace_prs")):
             continue
 
         def mirror(i=i):
             n = i["number"]
-            labels = {p: [lbl["name"] for lbl in gh("api", f"repos/{REPO}/issues/{p}/labels")] for p in i["prs"]}
+            labels = {(REPO, p): [lbl["name"] for lbl in gh("api", f"repos/{REPO}/issues/{p}/labels")]
+                      for p in i.get("prs") or ()}
+            if WORK_REPO and i.get("workspace_prs"):
+                for p in i["workspace_prs"]:
+                    labels[(WORK_REPO, p)] = [lbl["name"] for lbl in gh("api", f"repos/{WORK_REPO}/issues/{p}/labels")]
             target = review_status(labels.values())
             if target == "In review":
                 if i["status"] != "In review":
@@ -1089,8 +1147,8 @@ def job_work(items, recs, reported):
                 return
             if i["status"] == "Your turn":
                 return
-            waiting = [p for p, names in labels.items() if review_status([names]) == target]
-            prs = ", ".join(f"PR #{p}" for p in waiting)
+            waiting = [(r, p) for (r, p), names in labels.items() if review_status([names]) == target]
+            prs = ", ".join(f"PR #{p}" if r == REPO else f"PR {r}#{p}" for r, p in waiting)
             what = ("answer the question in the latest bot comment on the PR" if target == "decide"
                     else "merge it")
             if last.get(n) == "Your turn" and i["status"] == "In review":
@@ -1105,7 +1163,7 @@ def job_work(items, recs, reported):
             try_move(n, "Your turn", comment=body, expect=i["status"], waiting=target)
         guarded(i["number"], mirror)
 
-    # 5. Worktree cleanup for finished items (never forced: a dirty tree is reported, not deleted).
+    # 5. Worktree cleanup for finished items (never deletes a dirty tree or dirty submodule).
     for i in items:
         path = WT_ROOT / f"item-{i['number']}"
         if i["status"] in ("Done", "Canceled") and path.exists() and i["number"] not in running:
@@ -1113,7 +1171,7 @@ def job_work(items, recs, reported):
                 out.append(f"DRY: would remove worktree {path}")
                 continue
             try:
-                run(["git", "-C", str(CHECKOUT), "worktree", "remove", str(path)])
+                remove_worktree(WORK_CHECKOUT, path)
             except Exception as e:  # noqa: BLE001
                 report_once(reported, f"wt:{i['number']}", f"#{i['number']}: could not remove worktree {path}: {e}")
 
@@ -1172,7 +1230,7 @@ def deliver(reported):
             out.append(("Needs your answer: " if asks else "") + line)
 
 
-def repo_env(repo, settings, primary, board):
+def repo_env(repo, settings, primary, board, repos=None):
     """The environment of one repository's run (one board, several repositories)."""
     checkout = settings.get("checkout") or (ENV.get("PIPELINE_CHECKOUT") if repo == primary else "")
     if not checkout:
@@ -1188,13 +1246,32 @@ def repo_env(repo, settings, primary, board):
     # PIPELINE_WORKTREE_ROOT (its items in progress live there); the others default to <checkout>-worktrees.
     if repo != primary:
         env.pop("PIPELINE_WORKTREE_ROOT", None)
+    for key in ("PIPELINE_WORK_CHECKOUT", "PIPELINE_WORK_REPO", "PIPELINE_WORK_BASE", "PIPELINE_SUBMODULE_PATH"):
+        env.pop(key, None)
+    ws_repo = settings.get("workspace")
+    if ws_repo:
+        ws_settings = (repos or {}).get(ws_repo) or {}
+        ws_checkout = ws_settings.get("checkout") or (ENV.get("PIPELINE_CHECKOUT") if ws_repo == primary else "")
+        if not ws_checkout:
+            raise ValueError(f"repositories: {repo} workspace {ws_repo} needs a checkout")
+        submod_path = settings.get("submodule_path") or repo.split("/", 1)[1]
+        slug = pipeline_runtime.submodule_slug(repo, settings)
+        env["PIPELINE_WORK_CHECKOUT"] = ws_checkout
+        env["PIPELINE_WORK_REPO"] = ws_repo
+        env["PIPELINE_WORK_BASE"] = ws_settings.get("base") or ENV.get("PIPELINE_BASE") or "main"
+        env["PIPELINE_SUBMODULE_PATH"] = submod_path
+        if not settings.get("branch_template"):
+            env["PIPELINE_BRANCH_TEMPLATE"] = pipeline_runtime.default_branch_template(repo, settings)
+        if not settings.get("worktree_root"):
+            env["PIPELINE_WORKTREE_ROOT"] = str(pathlib.Path(ws_checkout + "-worktrees") / slug)
     if settings.get("worktree_root"):
         env["PIPELINE_WORKTREE_ROOT"] = settings["worktree_root"]
     return env
 
 
 def worktree_root(env):
-    root = env.get("PIPELINE_WORKTREE_ROOT") or env["PIPELINE_CHECKOUT"] + "-worktrees"
+    checkout = env.get("PIPELINE_WORK_CHECKOUT") or env["PIPELINE_CHECKOUT"]
+    root = env.get("PIPELINE_WORKTREE_ROOT") or checkout + "-worktrees"
     return os.path.normpath(os.path.expanduser(root))
 
 
@@ -1222,7 +1299,7 @@ def fan_out(job, primary, repos):
     """Run this job once per repository, in turn (so each run sees the sessions the previous ones started)."""
     try:
         board = pipeline_runtime.board_states(ENV, STATE)
-        envs = [(repo, repo_env(repo, settings, primary, board)) for repo, settings in repos.items()]
+        envs = [(repo, repo_env(repo, settings, primary, board, repos=repos)) for repo, settings in repos.items()]
         roots = [worktree_root(env) for _, env in envs]
         if len(set(roots)) != len(roots):
             raise ValueError("two repositories share a worktree root (set worktree_root for each)")
@@ -1308,7 +1385,7 @@ def main(argv):
         session_launcher.kind(ENV)
         deliver(reported)
         if not DRY and job != "hygiene":  # hygiene starts no session
-            session_launcher.check(ENV, CHECKOUT)
+            session_launcher.check(ENV, WORK_CHECKOUT)
         if not pipeline_runtime.quiet_now(ENV, job):  # quiet hours: results still arrive, no session starts
             ran = True
             items = list_items()

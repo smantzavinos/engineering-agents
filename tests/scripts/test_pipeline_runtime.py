@@ -141,9 +141,31 @@ class Repositories(unittest.TestCase):
                            ('{"o/a": {"checkout": 1}}', 'non-empty string'),
                            ('{"o/a": {"branch_template": "item"}}', 'exactly once'),
                            ('{"o/a": {"checkout": "/c"}, "o/b": {"checkout": "/c/"}}', 'share a checkout'),
-                           ('{"o/a": {"worktree_root": "/w"}, "o/b": {"worktree_root": "/w"}}', 'share a worktree_root')):
+                           ('{"o/a": {"worktree_root": "/w"}, "o/b": {"worktree_root": "/w"}}', 'share a worktree_root'),
+                           ('{"o/a": {"workspace": "bad"}}', 'not owner/repo'),
+                           ('{"o/a": {"workspace": "o/a"}}', 'refer to itself'),
+                           ('{"o/a": {}, "o/b": {"workspace": "o/missing"}}', 'not listed'),
+                           ('{"o/a": {}, "o/b": {"submodule_path": "sub"}}', 'requires workspace'),
+                           ('{"o/a": {}, "o/b": {"workspace": "o/a", "submodule_path": "/abs"}}', 'clean relative path'),
+                           ('{"o/a": {}, "o/b": {"workspace": "o/a", "submodule_path": "../escape"}}', 'clean relative path'),
+                           ('{"o/a": {}, "o/b": {"workspace": "o/a"}, "o/c": {"workspace": "o/b"}}', 'itself have a workspace')):
             with self.assertRaisesRegex(ValueError, error):
                 rt.repositories({'PIPELINE_REPO': 'o/a', 'PIPELINE_REPOSITORIES': raw})
+
+    def test_workspace_and_submodule_path_validation_and_defaults(self):
+        repos = {
+            'org/root': {'checkout': '/repos/root', 'base': 'main'},
+            'org/sub': {'checkout': '/repos/sub', 'workspace': 'org/root', 'submodule_path': 'packages/sub/'},
+        }
+        primary, found = rt.repositories({'PIPELINE_REPO': 'org/root', 'PIPELINE_REPOSITORIES': json.dumps(repos)})
+        self.assertEqual(primary, 'org/root')
+        self.assertEqual(found['org/sub']['workspace'], 'org/root')
+        self.assertEqual(found['org/sub']['submodule_path'], 'packages/sub')
+        self.assertEqual(rt.submodule_slug('org/sub', found['org/sub']), 'packages-sub')
+        self.assertEqual(rt.default_branch_template('org/sub', found['org/sub']), 'item/packages-sub/{n}')
+        self.assertEqual(rt.default_branch_template('org/root', found['org/root']), 'item/{n}')
+        self.assertEqual(rt.default_branch_template('org/sub', {**found['org/sub'], 'branch_template': 'custom/{n}'}),
+                         'custom/{n}')
 
 
 if __name__ == '__main__':

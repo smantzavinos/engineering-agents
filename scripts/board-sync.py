@@ -85,18 +85,25 @@ BOT_CREATED = re.compile(r'<!--\s*bot-created\b')
 
 # ---------------------------------------------------------------- pure helpers (unit tested)
 
-def references(repo, number, title, body, branch):
-    """(closing, title_mentions, body_mentions): issue numbers in `repo` this PR points at."""
-    def same(prefix):
-        return not prefix or prefix.lower() == repo.lower()
+def references(repo, number, title, body, branch, pr_repo=None):
+    """(closing, title_mentions, body_mentions): issue numbers in `repo` this PR points at.
+
+    When `pr_repo` differs from `repo` (a workspace/superproject PR referencing a submodule issue), only explicit
+    `owner/repo#N` references to `repo` match, bare `#N` and branch numbers are ignored, and `number` is not dropped."""
+    same_repo = not pr_repo or pr_repo.lower() == repo.lower()
+
+    def matches(prefix):
+        return (not prefix and same_repo) or (bool(prefix) and prefix.lower() == repo.lower())
+
     text = (title or '') + '\n' + (body or '')
-    closing = {int(n) for p, n in CLOSING.findall(text) if same(p)}
-    in_title = {int(n) for p, n in MENTION.findall(title or '') if same(p)}
-    in_body = {int(n) for p, n in MENTION.findall(body or '') if same(p)}
-    m = BRANCH.search(branch or '')
-    if m:
-        in_body.add(int(m.group(1)))
-    drop = {number}
+    closing = {int(n) for p, n in CLOSING.findall(text) if matches(p)}
+    in_title = {int(n) for p, n in MENTION.findall(title or '') if matches(p)}
+    in_body = {int(n) for p, n in MENTION.findall(body or '') if matches(p)}
+    if same_repo:
+        m = BRANCH.search(branch or '')
+        if m:
+            in_body.add(int(m.group(1)))
+    drop = {number} if same_repo else set()
     return closing - drop, (in_title - closing) - drop, ((in_body | in_title) - closing - in_title) - drop
 
 
@@ -307,8 +314,8 @@ PRS = '''query($o:String!,$n:String!,$after:String) {repository(owner:$o,name:$n
    closingIssuesReferences(first:20) {nodes {number repository {nameWithOwner}}}}}}}'''
 
 
-def pages(ctx, query, path, limit=3):
-    owner, name = ctx.repo.split('/')
+def pages(ctx, query, path, limit=3, repo=None):
+    owner, name = (repo or ctx.repo).split('/')
     after, out = None, []
     for _ in range(limit):
         variables = {'o': owner, 'n': name}
@@ -430,12 +437,13 @@ def ensure_propose_label(ctx):
         gp.ensure_labels(ctx.config, only=gp.PROPOSE_LABEL)
 
 
-def assign_pr(ctx, pr, issue_numbers):
+def assign_pr(ctx, pr, issue_numbers, pr_repo=None):
     """Assign an open, unassigned PR to the people responsible for the issues it closes: their assignees, or the
     first owner when they have none. Assigned people may command the bots on the PR (pr-sweep-dispatch.py
     pr_people). Returns the logins assigned (empty when nothing changed)."""
     if pr.get('state') != 'OPEN' or (pr.get('assignees') or {}).get('nodes') or not issue_numbers:
         return []
+    target_repo = pr_repo or ctx.repo
     people = []
     for n in sorted(issue_numbers):
         try:
@@ -446,9 +454,10 @@ def assign_pr(ctx, pr, issue_numbers):
     people = people or list(ctx.config['owners'][:1])
     if not people:
         return []
-    ctx.say(f'PR #{pr["number"]}: assigned to ' + ', '.join(f'@{p}' for p in people))
+    pr_label = f'PR #{pr["number"]}' if target_repo == ctx.repo else f'PR {target_repo}#{pr["number"]}'
+    ctx.say(f'{pr_label}: assigned to ' + ', '.join(f'@{p}' for p in people))
     if not ctx.dry:
-        ctx.gh('api', '-X', 'POST', f'repos/{ctx.repo}/issues/{pr["number"]}/assignees',
+        ctx.gh('api', '-X', 'POST', f'repos/{target_repo}/issues/{pr["number"]}/assignees',
                *[x for p in people for x in ('-f', f'assignees[]={p}')])
     return people
 
@@ -528,7 +537,8 @@ def closed_pr_labels(ctx):
 
 def link_prs(ctx, issues):
     """Link related PRs on open issues; propose closing an open issue a merged PR closes or names in its title.
-    Backlog cards are never touched."""
+    Backlog cards are never touched. When a workspace repository is configured, its PRs are also scanned for
+    explicit cross-repository references to `ctx.repo`."""
     repo = ctx.repo
     candidates = {i['number']: i for i in issues
                   if i['state'] == 'OPEN' and i['status'] not in ('Done', 'Canceled', 'Backlog')}
@@ -536,59 +546,65 @@ def link_prs(ctx, issues):
         return
     seen = ctx.state.setdefault('links', {})
     handle = ctx.config['handles'][0]
-    for pr in pages(ctx, PRS, ('pullRequests',)):
-        author = pr.get('author') or {}
-        if author.get('__typename') == 'Bot' or (author.get('login') or '').endswith('[bot]') or pr['state'] == 'CLOSED':
-            continue
-        closing, in_title, in_body = references(repo, pr['number'], pr['title'], pr['body'], pr['headRefName'])
-        closing |= {r['number'] for r in (pr.get('closingIssuesReferences') or {}).get('nodes', [])
-                    if r['repository']['nameWithOwner'] == repo}
-        try:
-            assign_pr(ctx, pr, closing & set(candidates))
-        except (RuntimeError, ValueError, subprocess.SubprocessError) as exc:
-            ctx.say(f'PR #{pr["number"]}: assigning FAILED: {exc}')
-        for n in sorted((closing | in_title | in_body) & set(candidates)):
-            if ctx.comments >= MAX_COMMENTS:
-                return
-            key = f'{repo}#{n}<-{pr["number"]}'
-            if key in seen:
+    workspace = ctx.config.get('workspace')
+    pr_repos = [repo, *(r for r in (workspace,) if r and r != repo)]
+    for pr_repo in pr_repos:
+        for pr in pages(ctx, PRS, ('pullRequests',), repo=pr_repo):
+            author = pr.get('author') or {}
+            if author.get('__typename') == 'Bot' or (author.get('login') or '').endswith('[bot]') or pr['state'] == 'CLOSED':
                 continue
-            existing = gp.comments_of(ctx.config, n)
-            if any(f'pr={pr["number"]}' in (c.get('body') or '')
-                   and re.search(r'<!--\s*(pr-link|close-proposal)', c.get('body') or '') for c in existing):
-                seen[key] = 'present'
-                continue
-            issue = candidates[n]
-            kind = 'closing' if n in closing else 'title' if n in in_title else 'mention'
-            merged = pr['state'] == 'MERGED'
-            state_word = 'merged' if merged else 'draft' if pr.get('isDraft') else 'open'
-            if merged and kind in ('closing', 'title') and issue['status'] not in ('In progress', 'Your turn'):
-                auto = kind == 'closing'  # a closing keyword is high confidence: closes after 48 h unanswered
-                deadline = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + AUTO_CLOSE_HOURS * 3600))
-                ask = (f'it closes by itself after {AUTO_CLOSE_HOURS} h ({deadline[:16].replace("T", " ")} UTC) '
-                       'unless you reply' if auto else 'the PR only names this issue: check that it covers it')
-                body = (f'🤖 **Possibly done: close this issue? [PR #{pr["number"]}]({pr["url"]}) merged**\n\n- {ask}\n\n'
-                        f'<details>\n<summary><b>Reply with</b> <code>{handle} close</code> or '
-                        f'<code>{handle} keep</code></summary>\n\n| Reply | Effect |\n|---|---|\n'
-                        f'| `{handle} close` | Close as completed and move to Done |\n'
-                        f'| `{handle} keep` | Keep it open; this PR is not proposed again |\n</details>\n\n'
-                        f'<!-- close-proposal reason=fixed dup=- pr={pr["number"]}'
-                        + (f' auto_close_after={deadline}' if auto else '') + ' -->')
-                ctx.say(f'#{n}: proposed closing it (merged PR #{pr["number"]}); '
-                        + (f'it closes by itself after {AUTO_CLOSE_HOURS} hours unless you reply' if auto
-                           else f'reply `{handle} close` on the issue to close it'), loud=True)
-                if not ctx.dry:
-                    ensure_propose_label(ctx)
+            closing, in_title, in_body = references(repo, pr['number'], pr['title'], pr['body'], pr['headRefName'],
+                                                    pr_repo=pr_repo)
+            closing |= {r['number'] for r in (pr.get('closingIssuesReferences') or {}).get('nodes', [])
+                        if r['repository']['nameWithOwner'] == repo}
+            pr_ref = str(pr['number']) if pr_repo == repo else f'{pr_repo}#{pr["number"]}'
+            pr_label = f'PR #{pr["number"]}' if pr_repo == repo else f'PR {pr_repo}#{pr["number"]}'
+            try:
+                assign_pr(ctx, pr, closing & set(candidates), pr_repo=pr_repo)
+            except (RuntimeError, ValueError, subprocess.SubprocessError) as exc:
+                ctx.say(f'{pr_label}: assigning FAILED: {exc}')
+            for n in sorted((closing | in_title | in_body) & set(candidates)):
+                if ctx.comments >= MAX_COMMENTS:
+                    return
+                key = f'{repo}#{n}<-{pr_ref}'
+                if key in seen:
+                    continue
+                existing = gp.comments_of(ctx.config, n)
+                if any(f'pr={pr_ref}' in (c.get('body') or '')
+                       and re.search(r'<!--\s*(pr-link|close-proposal)', c.get('body') or '') for c in existing):
+                    seen[key] = 'present'
+                    continue
+                issue = candidates[n]
+                kind = 'closing' if n in closing else 'title' if n in in_title else 'mention'
+                merged = pr['state'] == 'MERGED'
+                state_word = 'merged' if merged else 'draft' if pr.get('isDraft') else 'open'
+                if merged and kind in ('closing', 'title') and issue['status'] not in ('In progress', 'Your turn'):
+                    auto = kind == 'closing'  # a closing keyword is high confidence: closes after 48 h unanswered
+                    deadline = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + AUTO_CLOSE_HOURS * 3600))
+                    ask = (f'it closes by itself after {AUTO_CLOSE_HOURS} h ({deadline[:16].replace("T", " ")} UTC) '
+                           'unless you reply' if auto else 'the PR only names this issue: check that it covers it')
+                    body = (f'🤖 **Possibly done: close this issue? [{pr_label}]({pr["url"]}) merged**\n\n- {ask}\n\n'
+                            f'<details>\n<summary><b>Reply with</b> <code>{handle} close</code> or '
+                            f'<code>{handle} keep</code></summary>\n\n| Reply | Effect |\n|---|---|\n'
+                            f'| `{handle} close` | Close as completed and move to Done |\n'
+                            f'| `{handle} keep` | Keep it open; this PR is not proposed again |\n</details>\n\n'
+                            f'<!-- close-proposal reason=fixed dup=- pr={pr_ref}'
+                            + (f' auto_close_after={deadline}' if auto else '') + ' -->')
+                    ctx.say(f'#{n}: proposed closing it (merged {pr_label}); '
+                            + (f'it closes by itself after {AUTO_CLOSE_HOURS} hours unless you reply' if auto
+                               else f'reply `{handle} close` on the issue to close it'), loud=True)
+                    if not ctx.dry:
+                        ensure_propose_label(ctx)
+                        post_comment(ctx, n, body)
+                        set_label(ctx, n, gp.PROPOSE_LABEL, True)
+                else:
+                    body = (f'🤖 **No action needed: related {state_word} {pr_label}**\n\n'
+                            f'- {pr["title"]} ({kind} reference): {pr["url"]}\n\n<!-- pr-link pr={pr_ref} -->')
+                    ctx.say(f'#{n}: link {state_word} {pr_label} ({kind})')
                     post_comment(ctx, n, body)
-                    set_label(ctx, n, gp.PROPOSE_LABEL, True)
-            else:
-                body = (f'🤖 **No action needed: related {state_word} PR #{pr["number"]}**\n\n'
-                        f'- {pr["title"]} ({kind} reference): {pr["url"]}\n\n<!-- pr-link pr={pr["number"]} -->')
-                ctx.say(f'#{n}: link {state_word} PR #{pr["number"]} ({kind})')
-                post_comment(ctx, n, body)
-            ctx.comments += 1
-            if not ctx.dry:
-                seen[key] = 'posted'
+                ctx.comments += 1
+                if not ctx.dry:
+                    seen[key] = 'posted'
 
 
 def reconcile(ctx):
@@ -616,12 +632,17 @@ def waiting_for(ctx, moved=None):
     """Display only (bots never read it). Reads comments only for cards in Your turn."""
     moved = moved or {}
     config = ctx.config
+    workspace = config.get('workspace')
+    ws_config = gp.repo_config(config, workspace) if workspace else None
     issues, _, _ = gp.snapshot(config)
     for issue in issues:
         n, have = issue['number'], issue.get('waiting_for', '')
         if moved.get(n, issue['status']) == 'Your turn':
             try:
                 label_sets = [{lbl['name'] for lbl in gp.issue_of(config, pr).get('labels', [])} for pr in issue.get('prs') or []]
+                if ws_config and issue.get('workspace_prs'):
+                    label_sets += [{lbl['name'] for lbl in gp.issue_of(ws_config, pr).get('labels', [])}
+                                   for pr in issue['workspace_prs']]
                 kind, replied = gp.bot_turn(config, gp.comments_of(config, n), label_sets,
                                             lambda n=n: gp.issue_of(config, n))
             except (RuntimeError, ValueError, KeyError, OSError) as exc:

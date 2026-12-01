@@ -176,7 +176,34 @@ def live_authors(state_dirs, alive):
 # ---------------------------------------------------------------- one board, several repositories
 
 REPO_RE = re.compile(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+')
-REPO_KEYS = ('checkout', 'base', 'branch_template', 'worktree_root')
+REPO_KEYS = ('checkout', 'base', 'branch_template', 'worktree_root', 'workspace', 'submodule_path')
+
+
+def _clean_relative_path(value):
+    """Validate a clean relative path (no leading slash, no `.` or `..` segments); returns normalized path or None."""
+    stripped = value.strip()
+    if not stripped or stripped.startswith('/') or '\\' in stripped:
+        return None
+    parts = [p for p in stripped.split('/') if p]
+    if not parts or any(p in ('.', '..') for p in parts):
+        return None
+    return '/'.join(parts)
+
+
+def submodule_slug(repo, settings=None):
+    """Filesystem- and branch-safe slug for a submodule repository (derived from submodule_path or repo short name)."""
+    raw = (settings or {}).get('submodule_path') or repo.split('/', 1)[1]
+    return re.sub(r'[^A-Za-z0-9._-]+', '-', raw.strip('/'))
+
+
+def default_branch_template(repo, settings=None, fallback='item/{n}'):
+    """Item branch template for `repo`: explicit `branch_template`, else namespaced when `workspace` is set."""
+    settings = settings or {}
+    if settings.get('branch_template'):
+        return settings['branch_template']
+    if settings.get('workspace'):
+        return f'item/{submodule_slug(repo, settings)}/{{n}}'
+    return fallback
 
 
 def _config_file(env):
@@ -223,6 +250,23 @@ def repositories(env):
                 raise ValueError(f'repositories: {repo} {key} must be a non-empty string')
         if 'branch_template' in settings and settings['branch_template'].count('{n}') != 1:
             raise ValueError(f'repositories: {repo} branch_template must contain {{n}} exactly once')
+        if 'workspace' in settings:
+            ws = settings['workspace'].strip()
+            if not REPO_RE.fullmatch(ws):
+                raise ValueError(f'repositories: {repo} workspace {ws!r} is not owner/repo')
+            if ws == repo:
+                raise ValueError(f'repositories: {repo} workspace cannot refer to itself')
+            if ws not in mapping:
+                raise ValueError(f'repositories: {repo} workspace {ws} is not listed in repositories')
+        if 'submodule_path' in settings:
+            if 'workspace' not in settings:
+                raise ValueError(f'repositories: {repo} submodule_path requires workspace')
+            if _clean_relative_path(settings['submodule_path']) is None:
+                raise ValueError(f'repositories: {repo} submodule_path must be a clean relative path')
+    for repo, settings in mapping.items():
+        ws = settings.get('workspace')
+        if ws and mapping[ws].get('workspace'):
+            raise ValueError(f'repositories: {repo} workspace {ws} cannot itself have a workspace')
     # Worktrees are named item-<n>: two repositories sharing a checkout or worktree root would mix their items.
     for key in ('checkout', 'worktree_root'):
         paths = [os.path.normpath(os.path.expanduser(s[key])) for s in mapping.values() if key in s]
@@ -231,7 +275,9 @@ def repositories(env):
     primary = primary or next(iter(mapping))
     if primary not in mapping:
         raise ValueError(f'repositories: the primary repository {primary} (PIPELINE_REPO / "repo") is not listed')
-    return primary, {repo: {key: (os.path.expanduser(value) if key in ('checkout', 'worktree_root') else value)
+    return primary, {repo: {key: (os.path.expanduser(value) if key in ('checkout', 'worktree_root')
+                                  else _clean_relative_path(value) if key == 'submodule_path'
+                                  else value)
                             for key, value in settings.items()} for repo, settings in mapping.items()}
 
 

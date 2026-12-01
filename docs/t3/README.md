@@ -60,6 +60,16 @@ convention; every path is set in the environment file.
   the bot user's Pi guardrails config (`~/.pi/agent/extensions/guardrails.json`),
   set `pathAccess.mode` to `"block"` and include the board directory
   (`~/devbot/<board>`), `/tmp`, and `/nix/store` in `pathAccess.allowedPaths`.
+- **Submodule repositories with a superproject workspace.** When a board tracks
+  issues in a git submodule repository (`org/sub`) whose pattern catalog and
+  plan directory live in a superproject (`org/root`), add `"workspace":
+  "org/root"` (and optionally `"submodule_path": "<path>"`) to `org/sub`'s entry
+  in `board.json` → `repositories`. `triage` and `work` then run from the
+  superproject checkout on a namespaced branch (`item/<sub>/{n}` by default)
+  and open a PR set whose root PR closes `org/sub#<n>`, while `pr-sweep`
+  continues reviewing `org/sub` PRs in `org/sub`'s own clone. If `.gitmodules`
+  uses SSH URLs on an HTTPS-authenticated bot, add a git `url.<https>.insteadOf`
+  rule so submodule initialization uses `GH_TOKEN`.
 
 ## Identity
 
