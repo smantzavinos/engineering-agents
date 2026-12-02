@@ -68,7 +68,7 @@ pi
 
 When T3 Code launches Pi (`--mode rpc` with `T3_PI_MCP_EXTENSION_PATH`), the installed `pi` wrapper automatically selects `t3-profile.args`:
 
-- **Loaded in T3 Code:** `pi-guardrails`, `pi-lens`, `pi-checkpoint`, `pi-tasks`, web tools (`pi-web-access`, `pi-mcp-adapter` when `zai.enable = true`), role definitions (`agents/`), and all rendered Pi skills.
+- **Loaded in T3 Code:** Pi built-in MCP (`builtin:mcp`, `builtin:codemode`, `builtin:tool-search`), `pi-guardrails`, `pi-lens`, `pi-checkpoint`, `pi-tasks`, `pi-web-access`, role definitions (`agents/`), and all rendered Pi skills.
 - **Excluded in T3 Code (terminal-only):** footer extensions (`powerline`/`zentui`), `pi-preset`, `pi-subagents`, and terminal notification extensions. T3 handles delegation natively via `delegate_task` using the same installed role models and `.pi/settings.json` overrides ([ADR 0009](docs/adr/0009-delegation-through-t3.md)).
 
 Start workflows in T3 Code with `/skill:<name>`:
@@ -127,7 +127,7 @@ The sandbox uses `.pi-dev/home` as `HOME` and never modifies `~/.pi`. `--copy-au
 |--------|---------|-------------|
 | `enable` | `false` | Enable Pi with all engineering-agents skills, role agents, and T3/terminal profiles |
 | `modelSet` | `"direct"` | `"direct"` uses OpenAI Codex and optional GLM via z.ai; `"copilot"` uses GitHub Copilot only |
-| `zai.enable` | `true` | Install z.ai model definitions and `pi-mcp-adapter`; use Codex in GLM role slots when `false` |
+| `zai.enable` | `true` | Install z.ai model definitions and merge z.ai MCP servers into `~/.pi/agent/mcp.json`; use Codex in GLM role slots when `false` |
 | `defaultProvider` | Set-selected | `openai-codex` in `direct`, `github-copilot` in `copilot` |
 | `defaultModel` | Set-selected | `gpt-5.6-sol` in `direct`, `claude-sonnet-5.5` in `copilot` |
 | `defaultThinkingLevel` | `"medium"` | Default thinking level |

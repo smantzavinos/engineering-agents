@@ -213,13 +213,20 @@
         # Pi static agent tree produces the expected file set and settings body
         pi-agent-config-shape = pkgs.runCommand "pi-agent-config-shape-check" {} ''
           cfgd=${self.packages.${system}.pi-agent-config-default}
-          ${pkgs.jq}/bin/jq -e '.settings.allowInstall == false and .settings.scriptMode == true and .settings.toolPrefix == "server"' \
-            "$cfgd/agent/mcp-adapter.json" >/dev/null || { echo "FAIL: MCP adapter must disable installs, keep scripting enabled, and preserve server tool prefix"; exit 1; }
-          for f in settings.json models.json mcp-adapter.json keybindings.json guardrails.json \
+          ${pkgs.jq}/bin/jq -e '
+            (.mcpServers["web-search-prime"].headers.Authorization == "Bearer ''${ZAI_API_KEY}")
+            and (.mcpServers["web-reader"].url | startswith("https://api.z.ai/"))
+            and (.mcpServers["zai-vision"].enabled == false)
+            and (has("settings") | not)
+          ' "$cfgd/agent/mcp.json" >/dev/null || { echo "FAIL: built-in MCP z.ai config must use Pi native mcp.json format"; exit 1; }
+          test ! -e "$cfgd/agent/mcp-adapter.json" || { echo "FAIL: legacy mcp-adapter.json must not be emitted"; exit 1; }
+          for f in settings.json models.json mcp.json keybindings.json guardrails.json \
                    preset.jsonc CLAUDE.md CODEX.md themes/catppuccin-mocha.json \
                    extensions/startup-staleness-warning/index.ts; do
             test -e "$cfgd/agent/$f" || { echo "MISSING: agent/$f"; exit 1; }
           done
+          ${pkgs.jq}/bin/jq -e '((.extensions // []) | index("-builtin:mcp")) == null' \
+            "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: settings.json must not disable builtin:mcp"; exit 1; }
           for a in plan-author implementer reviewer helper researcher oracle worker vision; do
             test -f "$cfgd/agent/agents/$a.md" || { echo "MISSING: agents/$a.md"; exit 1; }
           done
@@ -304,7 +311,7 @@
         # patched, git metadata present, install-state is well-formed.
         pi-managed-packages-shape = pkgs.runCommand "pi-managed-packages-shape-check" {} ''
           tree=${self.packages.${system}.pi-managed-packages}
-          for id in pi-subagents pi-checkpoint pi-mcp-adapter \
+          for id in pi-subagents pi-checkpoint \
                     pi-web-access pi-powerline-footer pi-zentui \
                     pi-subdir-context pi-ding pi-notify pi-session-autoname pi-ext-leader-key \
                     pi-guardrails pi-preset pi-btw; do
@@ -312,8 +319,8 @@
           done
           test ! -e "$tree/agent/packages/pi-gitnexus" || { echo "FAIL: retired pi-gitnexus must be absent"; exit 1; }
           test ! -e "$tree/agent/packages/pi-auto-rename" || { echo "FAIL: replaced pi-auto-rename must be absent"; exit 1; }
-          # Removed with team mode / code-mode consolidation; must not come back.
-          for id in pi-messenger pi-prompt-template-model pi-ext-review pi-interactive-shell pi-hooks pi-agent-guidance; do
+          # Removed with team mode / code-mode consolidation or replaced by Pi built-ins; must not come back.
+          for id in pi-messenger pi-prompt-template-model pi-ext-review pi-interactive-shell pi-hooks pi-agent-guidance pi-mcp-adapter; do
             test ! -e "$tree/agent/packages/$id" || { echo "FAIL: $id must not be installed"; exit 1; }
           done
 
@@ -346,7 +353,7 @@
 
           # Install state covers every declared facade package and no GitNexus.
           count=$(${pkgs.jq}/bin/jq '.sources | map(.packageIds[]) | unique | length' "$tree/agent/managed-packages.install-state.json")
-          [ "$count" = "16" ] || { echo "FAIL: install-state covers $count packageIds, expected 16"; exit 1; }
+          [ "$count" = "15" ] || { echo "FAIL: install-state covers $count packageIds, expected 15"; exit 1; }
           touch $out
         '';
 
@@ -394,8 +401,8 @@
               echo "FAIL: activation script must target the configured targetDir/agent"
               exit 1
             }
-            echo "$scriptText" | grep -qF 'settings.json|guardrails.json) continue' || {
-              echo "FAIL: activation script must keep settings.json and guardrails.json as real files"
+            echo "$scriptText" | grep -qF 'settings.json|guardrails.json|mcp.json) continue' || {
+              echo "FAIL: activation script must keep settings.json, guardrails.json, and mcp.json as real files"
               exit 1
             }
             echo "$scriptText" | grep -qF 'cp "$static/guardrails.json" "$agent/extensions/guardrails.json"' || {
@@ -420,21 +427,41 @@
             activate() (
               eval "''${copilotScript//\/tmp\/test-pi/$TMPDIR/test-pi}"
             )
+            activateZai() (
+              eval "''${scriptText//\/tmp\/test-pi/$TMPDIR/test-pi-zai}"
+            )
             agent="$TMPDIR/test-pi/agent"
             mkdir -p "$agent/extensions"
             ln -s /nix/store/old-pi-agent-config/agent/extensions/direnv "$agent/extensions/direnv"
             touch "$agent/mcp-adapter.json"
+            printf '%s\n' '{"extensions":["-builtin:mcp","./custom.ts"]}' > "$agent/settings.json"
+            printf '%s\n' '{"mcpServers":{"user-kb":{"url":"http://127.0.0.1:9999/mcp"}}}' > "$agent/mcp.json"
             printf '%s\n' '{"workflow":"summary-review","provider":"brave"}' > "$agent/web-search.json"
             activate
-            jq -e '.defaultProvider == "github-copilot" and .defaultModel == "claude-sonnet-5.5"' "$agent/settings.json" >/dev/null
+            jq -e '.defaultProvider == "github-copilot" and .defaultModel == "claude-sonnet-5.5" and .extensions == ["./custom.ts"]' "$agent/settings.json" >/dev/null
             test ! -e "$agent/mcp-adapter.json"
+            test ! -L "$agent/mcp.json"
+            jq -e '.mcpServers | keys == ["user-kb"]' "$agent/mcp.json" >/dev/null
             test ! -L "$agent/extensions/direnv"
             grep -qE '/extensions/direnv/direnv\.ts$' "$agent/t3-profile.args"
+            for ext in builtin:mcp builtin:codemode builtin:tool-search; do
+              grep -Fxq "$ext" "$agent/t3-profile.args" || { echo "FAIL: T3 profile missing $ext"; exit 1; }
+            done
             if grep -qF '/pi-mcp-adapter' "$agent/t3-profile.args"; then
-              echo 'FAIL: z.ai-off T3 profile must not load pi-mcp-adapter'
+              echo 'FAIL: T3 profile must not load retired pi-mcp-adapter'
               exit 1
             fi
             jq -e '.workflow == "none" and .provider == "brave"' "$agent/web-search.json" >/dev/null
+
+            # zai.enable = true merges z.ai servers into writable mcp.json while preserving user servers.
+            zaiAgent="$TMPDIR/test-pi-zai/agent"
+            mkdir -p "$zaiAgent"
+            printf '%s\n' '{"extensions":["-builtin:mcp"]}' > "$zaiAgent/settings.json"
+            printf '%s\n' '{"mcpServers":{"user-kb":{"url":"http://127.0.0.1:9999/mcp"}}}' > "$zaiAgent/mcp.json"
+            activateZai
+            jq -e 'has("extensions") | not' "$zaiAgent/settings.json" >/dev/null
+            test -f "$zaiAgent/mcp.json" && test ! -L "$zaiAgent/mcp.json"
+            jq -e '(.mcpServers | has("user-kb")) and (.mcpServers | has("web-search-prime"))' "$zaiAgent/mcp.json" >/dev/null
 
             printf '%s\n' 'not JSON' > invalid.json
             cp invalid.json "$agent/web-search.json"

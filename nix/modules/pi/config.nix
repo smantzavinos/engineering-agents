@@ -74,16 +74,6 @@ let
       };
     };
 
-    pi-mcp-adapter = {
-      source = {
-        type = "npm";
-        packageName = "pi-mcp-adapter";
-        spec = "pi-mcp-adapter@5.2.0";
-        installSpec = "pi-mcp-adapter@5.2.0";
-        version = "5.2.0";
-      };
-    };
-
     pi-web-access = {
       hiddenSkills = [ "librarian" ];
       source = {
@@ -333,7 +323,6 @@ let
   # Default configuration values
   # ============================================================
   defaultEnabledModels = (getModelSet {}).enabledModels;
-  packagesFor = zaiEnabled: if zaiEnabled then managedPackages else removeAttrs managedPackages [ "pi-mcp-adapter" ];
 
   footerPackageIds = [ "pi-powerline-footer" "pi-zentui" ];
 
@@ -391,7 +380,7 @@ let
     # `nix build nixpkgs#prefetch-npm-deps` after lockfile edits).
     npmDeps = pkgs.fetchNpmDeps {
       src = ./managed-packages;
-      hash = "sha256-luMh8zpZcOpzuMEo/PXLb1c2Ecq0zvmXG5aPd1ijJF4=";
+      hash = "sha256-1IbFtiZGxMy8Vng2bh1Wt1oYcL6tyWoDUAiz7AoEnSo=";
     };
 
     nativeBuildInputs = [ nodejs pkgs.npmHooks.npmConfigHook ];
@@ -527,7 +516,7 @@ let
   # declarations/report/install-state) for a given package selection.
   makePiManagedPackages = { powerlineTheme ? defaultPowerlineTheme, zaiEnabled ? true }:
     let
-      enabledPackages = packagesFor zaiEnabled;
+      enabledPackages = managedPackages;
       enabledIds = lib.attrNames enabledPackages;
 
       themeFile = pkgs.writeText "pi-powerline-footer-theme.json"
@@ -574,7 +563,6 @@ let
       # 1. Materialize the npm vendor tree (writable copy).
       # --no-preserve: store sources are read-only; the vendor copy must be writable
       cp -r --no-preserve=mode,ownership ${piVendor}/node_modules "$out/vendor/node_modules"
-      ${lib.optionalString (!zaiEnabled) ''rm -rf "$out/vendor/node_modules/pi-mcp-adapter"''}
 
       # 2. Place git-pinned packages with their install metadata.
       ${lib.concatMapStrings (packageName: installGitPackage packageName)
@@ -612,7 +600,7 @@ let
   # Pi runtime package list (settings.json `packages`) for a footer choice.
   makePiRuntimePackageIds = { footer ? "powerline", zaiEnabled ? true }:
     let
-      enabledIds = lib.attrNames (packagesFor zaiEnabled);
+      enabledIds = lib.attrNames managedPackages;
       selectedFooterPackageId = if footer == "powerline" then "pi-powerline-footer" else "pi-zentui";
     in
     lib.filter (packageId:
@@ -620,12 +608,17 @@ let
       && (!lib.elem packageId footerPackageIds || packageId == selectedFooterPackageId)
     ) enabledIds;
 
-  makeT3Profile = { managedPackagesDir, extensionsDir, zaiEnabled, direnvExtension }:
+  makeT3Profile = { managedPackagesDir, extensionsDir, direnvExtension }:
     let
+      # `-ne` disables Pi's built-in extensions too, so re-enable built-in MCP
+      # plus its codemode/tool-search surfaces explicitly. Both tools stay
+      # inactive in repos with no connected MCP servers.
+      builtinExtensions = [ "builtin:mcp" "builtin:codemode" "builtin:tool-search" ];
       packages = [ "pi-guardrails" "pi-lens" "pi-checkpoint" "pi-subdir-context"
-        "pi-web-access" "pi-tasks" ] ++ lib.optional zaiEnabled "pi-mcp-adapter";
+        "pi-web-access" "pi-tasks" ];
       extensions = [ "pi-lens-policy" "startup-staleness-warning" ];
     in lib.concatLines ([ "-ne" ]
+      ++ lib.concatMap (id: [ "-e" id ]) builtinExtensions
       ++ lib.concatMap (id: [ "-e" "${managedPackagesDir}/${id}" ]) packages
       ++ lib.concatMap (id: [ "-e" "${extensionsDir}/${id}/index.ts" ]) extensions
       ++ lib.optionals (direnvExtension != null) [ "-e" direnvExtension ]
@@ -661,10 +654,6 @@ let
       };
 
       enableSkillCommands = true;
-
-      # Pi >=0.99 ships a built-in MCP extension that reads mcp.json; the
-      # managed pi-mcp-adapter (mcp-adapter.json) owns MCP here.
-      extensions = [ "-builtin:mcp" ];
 
       # Pi 1.0 made fullscreen the default; keep the terminal scrollback the
       # footer packages and existing workflows were built for.
@@ -817,46 +806,75 @@ let
     mcp = builtins.toJSON {
       mcpServers = {
         "web-search-prime" = {
-          type = "http";
           url = "https://api.z.ai/api/mcp/web_search_prime/mcp";
-          headers = { Authorization = "Bearer {env:ZAI_API_KEY}"; };
-          lifecycle = "lazy";
-          idleTimeout = 10;
+          headers = { Authorization = "Bearer \${ZAI_API_KEY}"; };
         };
         "web-reader" = {
-          type = "http";
           url = "https://api.z.ai/api/mcp/web_reader/mcp";
-          headers = { Authorization = "Bearer {env:ZAI_API_KEY}"; };
-          lifecycle = "lazy";
-          idleTimeout = 10;
+          headers = { Authorization = "Bearer \${ZAI_API_KEY}"; };
         };
         "zread" = {
-          type = "http";
           url = "https://api.z.ai/api/mcp/zread/mcp";
-          headers = { Authorization = "Bearer {env:ZAI_API_KEY}"; };
-          lifecycle = "lazy";
-          idleTimeout = 10;
+          headers = { Authorization = "Bearer \${ZAI_API_KEY}"; };
         };
         "zai-vision" = {
           command = "npx";
           args = [ "-y" "@z_ai/mcp-server" ];
           env = {
-            Z_AI_API_KEY = "{env:ZAI_API_KEY}";
+            Z_AI_API_KEY = "\${ZAI_API_KEY}";
             Z_AI_MODE = "ZAI";
           };
-          lifecycle = "lazy";
           enabled = false;
         };
       };
-      settings = {
-        toolPrefix = "server";
-        idleTimeout = 10;
-        # Keep MCP scripting, but prevent model-initiated server installation.
-        scriptMode = true;
-        allowInstall = false;
-      };
     };
   };
+
+  # Merge declarative Nix settings into a writable settings.json (Nix wins on
+  # conflicts) and strip legacy `-builtin:mcp` left behind by the former
+  # pi-mcp-adapter setup so Pi's built-in MCP extension loads cleanly.
+  mergePiSettings = pkgs.writeShellScript "pi-settings-merge" ''
+    set -euo pipefail
+    file="$1"
+    src="$2"
+    mkdir -p "$(dirname "$file")"
+    if [ -f "$file" ]; then
+      ${pkgs.jq}/bin/jq -s '
+        (.[0] * .[1])
+        | if (.extensions | type) == "array" then
+            .extensions |= map(select(. != "-builtin:mcp"))
+            | if (.extensions | length) == 0 then del(.extensions) else . end
+          else . end
+      ' "$file" "$src" > "$file.tmp" && mv "$file.tmp" "$file"
+    else
+      cp "$src" "$file"
+    fi
+    chmod 644 "$file"
+  '';
+
+  # Merge Nix-managed z.ai MCP servers into a writable ~/.pi/agent/mcp.json
+  # while retaining user-added servers and top-level MCP settings.
+  mergeMcpConfig = pkgs.writeShellScript "pi-mcp-config" ''
+    set -euo pipefail
+    file="$1"
+    src="$2"
+    mkdir -p "$(dirname "$file")"
+    tmp=$(mktemp "$file.XXXXXX")
+    trap 'rm -f "$tmp"' EXIT
+    if [ -f "$file" ]; then
+      if ! ${pkgs.jq}/bin/jq -es '
+        select(length == 2 and (.[0] | type == "object") and (.[1] | type == "object"))
+        | .[0] * { mcpServers: ((.[0].mcpServers // {}) * (.[1].mcpServers // {})) }
+      ' "$file" "$src" > "$tmp" 2>/dev/null; then
+        printf 'Warning: skipping invalid Pi MCP config: %s\n' "$file" >&2
+        exit 0
+      fi
+    else
+      cp "$src" "$tmp"
+    fi
+    mv "$tmp" "$file"
+    chmod 644 "$file"
+  '';
 
   # pi-web-access has no environment switch for the curator workflow. Keep
   # its config writable, retaining any user provider settings and API keys.
@@ -966,6 +984,8 @@ in
     makePiSettings
     getModelSet
     makeManualSkill
+    mergePiSettings
+    mergeMcpConfig
     mergeWebSearchConfig
     piStaticFiles
     defaultEnabledModels
@@ -1029,13 +1049,13 @@ in
     cp ${pkgs.writeText "pi-keybindings.json" piStaticFiles.keybindings} $out/agent/keybindings.json
     cp ${pkgs.writeText "pi-models.json" (builtins.toJSON modelCatalogForUser)} $out/agent/models.json
     ${lib.optionalString zaiEnabled ''
-      cp ${pkgs.writeText "pi-mcp.json" piStaticFiles.mcp} $out/agent/mcp-adapter.json
+      cp ${pkgs.writeText "pi-mcp.json" piStaticFiles.mcp} $out/agent/mcp.json
     ''}
     ${lib.optionalString (managedPackagesDir != null) ''
       # Keep absolute store paths so the profile works from any cwd, even
       # after relocating the agent directory in the pi-dev sandbox.
       substitute ${pkgs.writeText "t3-profile.args" (makeT3Profile {
-        inherit managedPackagesDir zaiEnabled direnvExtension;
+        inherit managedPackagesDir direnvExtension;
         extensionsDir = "@extensionsDir@";
       })} "$out/agent/t3-profile.args" --replace-fail '@extensionsDir@' "$out/agent/extensions"
     ''}

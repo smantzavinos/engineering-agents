@@ -130,10 +130,12 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module still configures retired ./packages/pi-gitnexus"
   fi
 
-  if [[ -f "$PI_FILES/.pi/agent/mcp-adapter.json" ]]; then
-    pass "Pi module produces mcp-adapter.json"
+  PI_MCP_STORE_JSON="$(store_file_from_activate "$PI_OUT/activate" 'pi-agent-config')/agent/mcp.json"
+  if [[ -f "$PI_MCP_STORE_JSON" && ! -e "$PI_FILES/.pi/agent/mcp-adapter.json" && ! -e "$PI_FILES/.pi/agent/mcp.json" ]] \
+    && grep -Fq 'pi-mcp-config' "$PI_OUT/activate"; then
+    pass "Pi module with z.ai on merges writable mcp.json (no read-only symlink or legacy mcp-adapter.json)"
   else
-    fail "Pi module missing mcp-adapter.json in activation package"
+    fail "Pi module with z.ai on must merge writable mcp.json and omit mcp-adapter.json"
   fi
 
   if [[ -f "$PI_FILES/.pi/agent/keybindings.json" ]]; then
@@ -142,19 +144,20 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module missing keybindings.json in activation package"
   fi
 
-  # T3 keeps the common tools but not terminal-only packages or the bridge.
+  # T3 keeps the common tools and Pi built-in MCP, but not terminal-only packages or the bridge.
   PI_T3_ARGS="$PI_FILES/.pi/agent/t3-profile.args"
   # Compare the entire -e list, including duplicates. For index.ts entrypoints
   # use the containing extension directory as the identifying basename.
-  expected_t3_extensions=$(printf '%s\n' direnv.ts pi-checkpoint pi-guardrails pi-lens \
-    pi-lens-policy pi-mcp-adapter pi-subdir-context pi-tasks pi-web-access startup-staleness-warning | LC_ALL=C sort)
+  expected_t3_extensions=$(printf '%s\n' builtin:codemode builtin:mcp builtin:tool-search \
+    direnv.ts pi-checkpoint pi-guardrails pi-lens \
+    pi-lens-policy pi-subdir-context pi-tasks pi-web-access startup-staleness-warning | LC_ALL=C sort)
   if [[ -f "$PI_T3_ARGS" ]] && grep -Fqx -- '-ne' "$PI_T3_ARGS" \
     && grep -Fqx -- '--exclude-tools' "$PI_T3_ARGS" \
     && grep -Fxq 'TaskExecute,TaskOutput,TaskStop' "$PI_T3_ARGS"; then
     pass "T3 profile opts out of discovery and excludes the terminal delegation tools"
     actual_t3_extensions=$(awk '$0 == "-e" { getline; n = split($0, parts, "/"); print (parts[n] == "index.ts" ? parts[n-1] : parts[n]) }' "$PI_T3_ARGS" | LC_ALL=C sort)
     if [[ "$actual_t3_extensions" == "$expected_t3_extensions" ]]; then
-      pass "T3 profile loads exactly the shared, repo, direnv and z.ai extensions"
+      pass "T3 profile loads exactly the built-in MCP, shared, repo, and direnv extensions"
     else
       fail "unexpected T3 extension list: $actual_t3_extensions"
     fi
@@ -535,11 +538,12 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
   else
     fail "visual-explainer must be installed with disable-model-invocation: true"
   fi
-  if jq -e '.packages | any(test("pi-mcp-adapter"))' "$PI_SETTINGS_STORE_JSON" >/dev/null 2>&1 \
-    && [[ -f "$PI_FILES/.pi/agent/mcp-adapter.json" ]]; then
-    pass "direct set with z.ai on keeps pi-mcp-adapter and its config"
+  if ! jq -e '.packages | any(test("pi-mcp-adapter"))' "$PI_SETTINGS_STORE_JSON" >/dev/null 2>&1 \
+    && jq -e '((.extensions // []) | index("-builtin:mcp")) == null' "$PI_SETTINGS_STORE_JSON" >/dev/null 2>&1 \
+    && [[ -f "$PI_MCP_STORE_JSON" ]]; then
+    pass "direct set with z.ai on uses built-in MCP and generates z.ai mcp.json"
   else
-    fail "direct set with z.ai on must keep pi-mcp-adapter and mcp-adapter.json"
+    fail "direct set with z.ai on must use built-in MCP (no pi-mcp-adapter) and generate mcp.json"
   fi
 
   if jq -e '.providers | has("fireworks")' "$PI_FILES/.pi/agent/models.json" >/dev/null 2>&1; then
@@ -583,11 +587,13 @@ if [[ -n "$COPILOT_OUT" && -d "$COPILOT_OUT" ]]; then
   else
     fail "preset.jsonc must take the Copilot set's plan-author model"
   fi
+  COPILOT_STATIC_DIR="$(store_file_from_activate "$COPILOT_OUT/activate" 'pi-agent-config')/agent"
   if ! jq -e '.packages | any(test("pi-mcp-adapter"))' "$COPILOT_SETTINGS" >/dev/null 2>&1 \
-    && [[ ! -e "$COPILOT_FILES/.pi/agent/mcp-adapter.json" ]]; then
-    pass "Copilot model set with z.ai off has no pi-mcp-adapter and no mcp-adapter.json"
+    && [[ ! -e "$COPILOT_FILES/.pi/agent/mcp-adapter.json" && ! -e "$COPILOT_STATIC_DIR/mcp.json" ]] \
+    && ! grep -Fq 'pi-mcp-config' "$COPILOT_OUT/activate"; then
+    pass "Copilot model set with z.ai off has no pi-mcp-adapter and leaves user mcp.json untouched"
   else
-    fail "Copilot model set with z.ai off still ships pi-mcp-adapter or mcp-adapter.json"
+    fail "Copilot model set with z.ai off still ships pi-mcp-adapter or manages user mcp.json"
   fi
 else
   fail "Copilot model-set Pi module (checks.pi-copilot-module) is missing or fails to build"
@@ -613,14 +619,16 @@ if [[ -n "$NOZAI_OUT" && -d "$NOZAI_OUT" ]]; then
   agent_model_expect "$NOZAI_FILES" helper openai-codex/gpt-5.6-luna low
   agent_model_expect "$NOZAI_FILES" researcher openai-codex/gpt-5.6-luna low
   NOZAI_PACKAGES="$(store_file_from_activate "$NOZAI_OUT/activate" 'pi-managed-packages')/agent/packages"
+  NOZAI_STATIC_DIR="$(store_file_from_activate "$NOZAI_OUT/activate" 'pi-agent-config')/agent"
   if jq -e '.packages | all(.[]; contains("pi-mcp-adapter") | not)' "$NOZAI_SETTINGS" >/dev/null \
     && jq -e '.providers | has("zai-coding-plan") | not' "$NOZAI_FILES/.pi/agent/models.json" >/dev/null \
-    && [[ -d "$NOZAI_PACKAGES" && ! -e "$NOZAI_PACKAGES/pi-mcp-adapter" && ! -e "$NOZAI_FILES/.pi/agent/mcp-adapter.json" ]] \
+    && [[ -d "$NOZAI_PACKAGES" && ! -e "$NOZAI_PACKAGES/pi-mcp-adapter" && ! -e "$NOZAI_FILES/.pi/agent/mcp-adapter.json" && ! -e "$NOZAI_STATIC_DIR/mcp.json" ]] \
     && [[ -f "$NOZAI_FILES/.pi/agent/t3-profile.args" ]] \
+    && grep -Fxq 'builtin:mcp' "$NOZAI_FILES/.pi/agent/t3-profile.args" \
     && ! grep -Fq '/packages/pi-mcp-adapter' "$NOZAI_FILES/.pi/agent/t3-profile.args"; then
-    pass "z.ai off drops GLM config and the adapter from both profiles and the managed facades"
+    pass "z.ai off drops GLM and z.ai MCP config while keeping built-in MCP enabled in T3"
   else
-    fail "z.ai off still ships GLM config or the adapter in at least one profile"
+    fail "z.ai off still ships GLM/z.ai MCP config or dropped built-in MCP from T3"
   fi
 else
   fail "direct model-set Pi module with z.ai off (checks.pi-direct-no-zai-module) is missing or fails to build"

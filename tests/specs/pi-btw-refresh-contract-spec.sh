@@ -83,9 +83,8 @@ console.log(JSON.stringify({
   spec: field(sourceBlock, "spec"),
   installSpec: field(sourceBlock, "installSpec"),
   version: field(declaration, "version"),
-  buildUsesPackageSelection: source.includes("enabledPackages = packagesFor zaiEnabled;"),
-  runtimeUsesPackageSelection: source.includes("enabledIds = lib.attrNames (packagesFor zaiEnabled);"),
-  onlyMcpAdapterIsOptional: source.includes('if zaiEnabled then managedPackages else removeAttrs managedPackages [ "pi-mcp-adapter" ]'),
+  buildUsesManagedPackages: source.includes("enabledPackages = managedPackages;"),
+  runtimeUsesManagedPackages: source.includes("enabledIds = lib.attrNames managedPackages;"),
   runtimeEligibleSourceFilter: source.includes("managedPackages.${packageId}.source.type != \"local\""),
   footerIds,
 }));
@@ -100,7 +99,7 @@ assert_value "$(jq -r '.installSpec // "<missing>"' <<<"$NIX_BTW_JSON")" "pi-btw
 assert_value "$(jq -r '.version // "<missing>"' <<<"$NIX_BTW_JSON")" "$EXPECTED_VERSION" "config.nix pi-btw declaration version"
 
 # pi-btw remains installed and available in terminal Pi regardless of z.ai.
-assert_value "$(jq -r '.buildUsesPackageSelection and .runtimeUsesPackageSelection and .onlyMcpAdapterIsOptional' <<<"$NIX_BTW_JSON")" "true" "build and terminal settings share a package selection with only the MCP adapter optional"
+assert_value "$(jq -r '.buildUsesManagedPackages and .runtimeUsesManagedPackages' <<<"$NIX_BTW_JSON")" "true" "build and terminal settings share the managedPackages selection"
 assert_value "$(jq -r '.runtimeEligibleSourceFilter' <<<"$NIX_BTW_JSON")" "true" "npm declarations remain eligible for Pi runtime settings"
 if jq -e --arg id pi-btw '.footerIds | index($id) == null' <<<"$NIX_BTW_JSON" >/dev/null; then
   pass "pi-btw is not excluded as a footer variant"

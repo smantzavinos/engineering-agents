@@ -37,6 +37,8 @@ let
     makePiConfig
     makePiManagedPackages
     makeManualSkill
+    mergePiSettings
+    mergeMcpConfig
     mergeWebSearchConfig
     defaultPowerlineTheme;
 
@@ -108,7 +110,7 @@ in
     zai.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Enable z.ai models and its managed MCP adapter.";
+      description = "Enable z.ai models and z.ai MCP servers.";
     };
 
     enableAgentKit = lib.mkOption {
@@ -162,7 +164,8 @@ in
         managed=${cfgManaged}/agent
 
         mkdir -p "$agent/packages" "$agent/sources" "$agent/extensions"
-        ${lib.optionalString (!cfg.zai.enable) ''rm -f "$agent/mcp-adapter.json"''}
+        # Remove legacy pi-mcp-adapter config left from earlier builds.
+        rm -f "$agent/mcp-adapter.json"
         # Remove only the previous static-tree direnv link, not a user install.
         if [ -L "$agent/extensions/direnv" ]; then
           case "$(readlink "$agent/extensions/direnv")" in
@@ -170,12 +173,12 @@ in
           esac
         fi
 
-        # Static tree: link every top-level entry except the two that must
+        # Static tree: link every top-level entry except the ones that must
         # stay real, user-owned files.
         for path in "$static"/*; do
           name="$(basename "$path")"
           case "$name" in
-            settings.json|guardrails.json) continue ;;
+            settings.json|guardrails.json|mcp.json) continue ;;
             extensions)
               for sub in "$static"/extensions/*; do
                 sub_name="$(basename "$sub")"
@@ -223,14 +226,15 @@ in
         # settings.json: real, user-owned, runtime-writable. Declarative
         # settings merge over the existing file (Nix wins on conflicts) so
         # pi's persisted runtime selections survive rebuilds.
-        if [ -f "$agent/settings.json" ]; then
-          ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "$agent/settings.json" "$static/settings.json" > "$agent/settings.json.tmp" \
-            && mv "$agent/settings.json.tmp" "$agent/settings.json"
-        else
-          cp "$static/settings.json" "$agent/settings.json"
-        fi
+        ${mergePiSettings} "$agent/settings.json" "$static/settings.json"
         chown ${cfg.user}:${cfg.group} "$agent/settings.json"
-        chmod 0644 "$agent/settings.json"
+
+        # mcp.json: real, user-owned, runtime-writable; merge z.ai MCP servers
+        # only when zai.enable is true.
+        ${lib.optionalString cfg.zai.enable ''
+          ${mergeMcpConfig} "$agent/mcp.json" "$static/mcp.json"
+          chown ${cfg.user}:${cfg.group} "$agent/mcp.json"
+        ''}
 
         # Web-access reads this location when the service sets PI_CODING_AGENT_DIR.
         ${mergeWebSearchConfig} "$agent/web-search.json"

@@ -26,6 +26,8 @@ let
     makePiManagedPackages
     getModelSet
     makeManualSkill
+    mergePiSettings
+    mergeMcpConfig
     mergeWebSearchConfig
     defaultPowerlineConfig
     defaultPowerlineShortcuts
@@ -77,7 +79,7 @@ in
     zai.enable = lib.mkOption {
       type = lib.types.bool;
       default = true;
-      description = "Enable z.ai models and its managed MCP adapter.";
+      description = "Enable z.ai models and z.ai MCP servers.";
     };
 
     defaultProvider = lib.mkOption {
@@ -222,8 +224,6 @@ in
       # Repo-owned bridge: pi-tasks TaskExecute -> managed pi-subagents RPC
       ".pi/agent/extensions/pi-tasks-subagents-bridge/index.ts".source =
         "${piConfigTree}/agent/extensions/pi-tasks-subagents-bridge/index.ts";
-    } // lib.optionalAttrs cfg.zai.enable {
-      ".pi/agent/mcp-adapter.json".source = "${piConfigTree}/agent/mcp-adapter.json";
     } // builtins.listToAttrs (map (name:
       lib.nameValuePair ".pi/agent/agents/${name}.md" {
         source = "${piConfigTree}/agent/agents/${name}.md";
@@ -242,24 +242,19 @@ in
     home.activation = {
       # settings.json is real and user-owned (pi persists runtime model/theme
       # selections); Nix settings are merged over it with Nix winning on
-      # conflicts.
+      # conflicts, and legacy `-builtin:mcp` is stripped.
       installPiSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         SETTINGS_FILE="$HOME/.pi/agent/settings.json"
-        NIX_SETTINGS="${piConfigTree}/agent/settings.json"
-        mkdir -p "$(dirname "$SETTINGS_FILE")"
-
-        if [ -f "$SETTINGS_FILE" ]; then
-          ${pkgs.jq}/bin/jq -s '.[0] * .[1]' "$SETTINGS_FILE" "$NIX_SETTINGS" > "$SETTINGS_FILE.tmp" \
-            && mv "$SETTINGS_FILE.tmp" "$SETTINGS_FILE"
-          echo "Merged Nix settings into $SETTINGS_FILE"
-        else
-          cp "$NIX_SETTINGS" "$SETTINGS_FILE"
-          chmod 644 "$SETTINGS_FILE"
-          echo "Created $SETTINGS_FILE from Nix defaults"
-        fi
-
+        ${mergePiSettings} "$SETTINGS_FILE" "${piConfigTree}/agent/settings.json"
         rm -f "$SETTINGS_FILE.backup" "$SETTINGS_FILE.bak"
       '';
+
+      # mcp.json stays real and user-owned so `pi mcp add` and project
+      # `.pi/mcp.json` work side by side; when zai.enable is true, Nix merges
+      # the z.ai MCP servers into it while preserving user-added entries.
+      installPiMcpConfig = lib.mkIf cfg.zai.enable (lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        ${mergeMcpConfig} "$HOME/.pi/agent/mcp.json" "${piConfigTree}/agent/mcp.json"
+      '');
 
       installPiWebSearchSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         ${mergeWebSearchConfig} "$HOME/.pi/web-search.json"
