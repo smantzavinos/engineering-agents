@@ -107,10 +107,11 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
 
   if [[ -x "$PI_OUT/home-path/bin/c4ish" ]] \
     && "$PI_OUT/home-path/bin/c4ish" --version >/dev/null 2>&1 \
-    && "$PI_OUT/home-path/bin/c4ish" guide | grep -Fq '## Sequences'; then
-    pass "Pi module bundles runnable c4ish binary with sequence diagram support"
+    && "$PI_OUT/home-path/bin/c4ish" guide | grep -Fq '## Sequences' \
+    && "$PI_OUT/home-path/bin/c4ish" guide | grep -Fq 'c4ish export'; then
+    pass "Pi module bundles runnable c4ish binary with sequence diagram and standalone HTML export support"
   else
-    fail "Pi module missing runnable c4ish binary with sequence diagram support in home-path/bin"
+    fail "Pi module missing runnable c4ish binary with sequence diagram and standalone HTML export support in home-path/bin"
   fi
 
   PI_MANAGED_PACKAGES_JSON="$(store_file_from_activate "$PI_OUT/activate" 'pi-managed-packages')/agent/managed-packages.declarations.json"
