@@ -8,6 +8,7 @@ Read this file before editing modules, generated-package helpers, or checked-in 
   - Terminal-only packages (`pi-subagents`, `pi-tasks-subagents-bridge`, `pi-preset`, footer packages, `pi-ding`, `pi-notify`, `pi-session-autoname`, `pi-ext-leader-key`, `pi-btw`) stay out of `t3-profile.args`.
 - Keep `nix/modules/t3-code/` focused on T3 Code (`t3` CLI and optional `t3code-desktop`) installation and wrapper configuration.
 - Keep `nix/modules/claude-code/` focused on Claude Code installation and configuration.
+- Keep `nix/modules/antigravity/` focused on the Antigravity CLI (`agy`) and linking `dist/skills/antigravity` into `~/.gemini/config/skills`; it never renders or edits skills (ADR 0013).
 - Do not move repo-process policy into Nix unless it materially affects generated configuration or installation behavior.
 
 ## Managed Package Sources (build-time materialization)

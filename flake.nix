@@ -61,12 +61,13 @@
       #   imports = [ engineering-agents.homeManagerModules.default ];
       # ============================================================
       homeManagerModules = {
-        # Unified module that imports Pi, T3 Code, and Claude Code
+        # Unified module that imports Pi, T3 Code, Claude Code, and Antigravity
         default = { ... }: {
           imports = [
             self.homeManagerModules.pi
             self.homeManagerModules.t3-code
             self.homeManagerModules.claude-code
+            self.homeManagerModules.antigravity
           ];
         };
 
@@ -78,6 +79,9 @@
 
         # Claude Code CLI module
         claude-code = import ./nix/modules/claude-code { inherit self llmAgents; };
+
+        # Antigravity CLI + rendered skill tree in ~/.gemini/config/skills (ADR 0013)
+        antigravity = import ./nix/modules/antigravity { inherit self llmAgents; };
       };
 
       # ============================================================
@@ -544,7 +548,21 @@
           ];
         };
 
-        # Combined Pi + T3 Code + Claude Code default module
+        # Antigravity module builds a valid activation package (skills + CLI)
+        antigravity-module = home-manager.lib.homeManagerConfiguration {
+          inherit pkgs;
+          modules = [
+            self.homeManagerModules.antigravity
+            {
+              home.username = testUser;
+              home.homeDirectory = testHome;
+              home.stateVersion = "25.05";
+              engineering-agents.antigravity.enable = true;
+            }
+          ];
+        };
+
+        # Combined Pi + T3 Code + Claude Code + Antigravity default module
         both-modules = home-manager.lib.homeManagerConfiguration {
           inherit pkgs;
           modules = [
@@ -558,6 +576,7 @@
               engineering-agents.pi.enableVisualExplainer = true;
               engineering-agents.t3-code.enable = true;
               engineering-agents.claude-code.enable = true;
+              engineering-agents.antigravity.enable = true;
             }
           ];
         };

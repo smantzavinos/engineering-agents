@@ -691,8 +691,37 @@ else
   fail "T3 Code module activation package failed to build"
 fi
 
-# 3. Build the default combined module (Pi + T3 Code + Claude Code; OpenCode retired by ADR 0011)
-printf '\nBuilding combined default module (Pi + T3 Code + Claude Code)...\n'
+# 2b. Build the Antigravity module (ADR 0013): the rendered skill tree linked
+# into the global store Antigravity reads inside T3 Code, plus the pinned CLI.
+printf '\nBuilding Antigravity module activation package...\n'
+AG_OUT=$(nix build "$REPO_ROOT#checks.x86_64-linux.antigravity-module.activationPackage" \
+  --no-link --print-out-paths 2>&1) || true
+AG_OUT=$(echo "$AG_OUT" | grep '^/nix/store' | head -1 || true)
+AG_FILES=$(readlink -f "$AG_OUT/home-files" 2>/dev/null || echo "")
+if [[ -n "$AG_OUT" && -d "$AG_OUT" ]]; then
+  pass "Antigravity module activation package builds"
+  if [[ -x "$AG_OUT/home-path/bin/agy" ]]; then
+    pass "Antigravity module installs the pinned antigravity-cli (agy)"
+  else
+    fail "Antigravity module missing agy in home-path/bin"
+  fi
+  # Verify every Antigravity-rendered skill in dist/skills/antigravity is linked
+  # into ~/.gemini/config/skills and resolves (no dangling store symlink).
+  for skill_dir in "$REPO_ROOT"/dist/skills/antigravity/*/; do
+    skill=$(basename "$skill_dir")
+    if [[ -f "$AG_FILES/.gemini/config/skills/$skill/SKILL.md" ]]; then
+      pass "Antigravity module links skill: $skill"
+    else
+      fail "Antigravity module missing skill: $skill"
+    fi
+  done
+else
+  fail "Antigravity module activation package failed to build"
+fi
+
+# 3. Build the default combined module (Pi + T3 Code + Claude Code + Antigravity;
+# OpenCode retired by ADR 0011)
+printf '\nBuilding combined default module (Pi + T3 Code + Claude Code + Antigravity)...\n'
 BOTH_OUT=$(nix build "$REPO_ROOT#checks.x86_64-linux.both-modules.activationPackage" \
   --no-link --print-out-paths 2>&1) || true
 BOTH_OUT=$(echo "$BOTH_OUT" | grep '^/nix/store' | head -1 || true)
@@ -701,15 +730,17 @@ BOTH_FILES=$(readlink -f "$BOTH_OUT/home-files" 2>/dev/null || echo "")
 if [[ -n "$BOTH_OUT" && -d "$BOTH_OUT" ]]; then
   pass "Combined default module builds successfully"
 
-  # Quick sanity: Pi files + c4ish, T3 Code binaries, and Claude Code binary wired
+  # Quick sanity: Pi files + c4ish, T3 Code binaries, Claude Code binary, and
+  # the Antigravity skill store wired
   if [[ -f "$BOTH_FILES/.pi/agent/models.json" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/c4ish" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/t3" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/t3code-desktop" ]] \
-    && [[ -x "$BOTH_OUT/home-path/bin/claude" ]]; then
-    pass "Combined build contains Pi config, c4ish, T3 Code, and Claude Code binaries"
+    && [[ -x "$BOTH_OUT/home-path/bin/claude" ]] \
+    && [[ -f "$BOTH_FILES/.gemini/config/skills/work-item/SKILL.md" ]]; then
+    pass "Combined build contains Pi config, c4ish, T3 Code, Claude Code, and Antigravity skills"
   else
-    fail "Combined build missing Pi config, c4ish, T3 Code, or Claude Code binary"
+    fail "Combined build missing Pi config, c4ish, T3 Code, Claude Code, or Antigravity skills"
   fi
 else
   fail "Combined default module failed to build"

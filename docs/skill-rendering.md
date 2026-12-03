@@ -1,12 +1,12 @@
 # Skill Rendering
 
-This repository keeps **one canonical, harness-neutral source** for each skill and **generates** the final skill files for every supported harness (Pi and Hermes; OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md)). This removes the drift that came from hand-maintaining a separate adapted copy of each skill per harness.
+This repository keeps **one canonical, harness-neutral source** for each skill and **generates** the final skill files for every supported harness (Pi, Hermes, and Antigravity; OpenCode was retired by [ADR 0011](adr/0011-retire-opencode.md)). This removes the drift that came from hand-maintaining a separate adapted copy of each skill per harness.
 
 ## Why
 
 Skills define reusable process. The *process* is identical across harnesses, but the *implementation details* differ:
 
-- Delegation syntax: Pi's frontier skills name roles and link to `delegate` for the T3 and terminal launchers. Hermes renders `pi -p` subprocess invocations.
+- Delegation syntax: Pi's frontier skills name roles and link to `delegate` for the T3 and terminal launchers. Hermes renders `pi -p` subprocess invocations. Antigravity runs inside T3 Code with T3's tools, so it uses the Pi launcher path unchanged.
 - Skill-file paths and a few harness-specific UI phrases.
 - Frontmatter `compatibility` and per-harness discoverability (`disable-model-invocation`).
 
@@ -22,7 +22,7 @@ Hand-maintaining a copy per harness let these drift apart in prose and even sema
 | `tools/render-skills.mjs` | Deterministic renderer: canonical skills × harness profiles + shared resources → `dist/` |
 | `dist/skills/<id>/<name>/` | Generated per-harness skill trees (committed, drift-tested, never hand-edited) |
 
-The Pi Nix modules link the generated tree from `dist/skills/pi/*`. Hermes agents are NOT nix-linked: they sync `dist/skills/hermes/*` into their own skill stores via the `skill-sync` skill (Hermes agents self-update their skills), so no Nix wiring is needed for Hermes.
+The Pi Nix modules link the generated tree from `dist/skills/pi/*`. The Antigravity Nix module links `dist/skills/antigravity/*` into `~/.gemini/config/skills/` ([ADR 0013](adr/0013-add-antigravity-harness.md)). Hermes agents are NOT nix-linked: they sync `dist/skills/hermes/*` into their own skill stores via the `skill-sync` skill (Hermes agents self-update their skills), so no Nix wiring is needed for Hermes.
 
 ## Canonical skill format
 
@@ -71,8 +71,8 @@ harnesses: [pi]
 ```
 
 Absent ⇒ the skill renders for every harness. All Frontier Pipeline skills,
-`work-item`, and shared board/PR skills render for both Pi and Hermes
-([ADR 0012](adr/0012-frontier-pipeline-everywhere.md)). Only harness-specific
+`work-item`, and shared board/PR skills render for Pi, Hermes, and Antigravity
+([ADR 0012](adr/0012-frontier-pipeline-everywhere.md), [ADR 0013](adr/0013-add-antigravity-harness.md)). Only harness-specific
 utilities declare `harnesses:` (`configure-pi` is `[pi]`; `software-development`
 and `skill-sync` are `[hermes]`).
 
@@ -80,7 +80,7 @@ and `skill-sync` are `[hermes]`).
 
 Each `harnesses/<id>.json` declares:
 
-- `compatibility` — value stamped into rendered frontmatter (`pi` or `hermes`).
+- `compatibility` — value stamped into rendered frontmatter (`pi`, `hermes`, or `antigravity`).
 - `skillPathPrefix` — where skills live on that harness.
 - `delegationStyle` — `pi-subagent` or `hermes-pi` (Hermes
   renders `pi -p --session-id <plan-slug>-<stage>[-review-<N>] --name "<role>"
@@ -106,6 +106,18 @@ Each `harnesses/<id>.json` declares:
 
 Frontier Pipeline skills name their roles in prose and route through `delegate` (`role.mjs` + T3 `delegate_task`, terminal `subagent`, or Hermes `pi -p`). The role maps stay in `harnesses/{pi,hermes}.json` for any macro-based skill.
 
+### Antigravity (T3 Code)
+
+Antigravity is Google's agent, run by T3 Code as the `agy` CLI over ACP. T3 does not own its skills: Antigravity discovers them itself from the global store `~/.gemini/config/skills/<name>/SKILL.md`, where `homeManagerModules.antigravity` links every directory rendered into `dist/skills/antigravity/`. Antigravity follows store symlinks there.
+
+- The profile sets `compatibility`, `skillPathPrefix`, and `hiddenSkills` only. It declares no `delegationStyle`, `roles`, or `notes`: no canonical skill uses the macros, and the renderer fails loudly on a `{{delegate:…}}` or `{{note:…}}` rendered for Antigravity, so adding one is a deliberate decision.
+- Visibility matches Pi. `hiddenSkills` hides `create-skills` with `disable-model-invocation: true`, which Antigravity honours (the skill stays in `/skills` but out of the model's list). `configure-pi` is not rendered (`harnesses: [pi]`). `tests/specs/skill-render-spec.sh` asserts the model-visible skill set equals Pi's.
+- Antigravity returns at most 800 lines or 46,080 bytes per file read and preloads `SKILL.md` bodies up to 24,000 bytes; keep a `SKILL.md` under both and put detail in `references/`. The spec asserts the per-read ceiling and the 1,024-character description limit.
+- Delegation is unchanged: an Antigravity thread in T3 has `delegate_task`, and `delegate` → `references/launching-a-role.md` already routes to T3. `role.mjs` resolves roles from the Pi agent directory, so keep the Pi module enabled on machines that run an Antigravity orchestrator.
+- Workspace skills: Antigravity scans `.agents/skills/` in the open workspace and ignores symlinks that resolve outside the workspace root. Downstream repositories must install project skills there as real files.
+- T3's `disabledSkills` setting does not apply to Antigravity. After a Nix switch, restart the agent session of an existing Antigravity thread; new threads pick the skills up.
+- `/plan` is Antigravity's built-in plan-mode command. The `plan` skill still activates from its description; invoke it by name when it must be forced.
+
 ## Pi skill visibility
 
 Visible skills are listed in the model's prompt. Manual-only skills are still
@@ -114,6 +126,7 @@ installed: use `/skill:name` or read their `SKILL.md` directly. Pi uses the
 
 - Process skills: keep the Pi renderer's `hiddenSkills` in `harnesses/pi.json`
   limited to `configure-pi` and `create-skills`.
+- Antigravity honours the same flag: `harnesses/antigravity.json` hides `create-skills` only.
 - Managed packages: a declaration's `hiddenSkills` names the facade's manual-only
   skills. The compiler writes a facade-local `SKILL.md`, preserves sibling
   resources, rebases relative Markdown links, and never rewrites the vendored source.
@@ -135,17 +148,17 @@ The renderer fails hard on an unknown role, an unknown note, or any unexpanded `
 
 ## Drift gate
 
-`tests/specs/skill-render-spec.sh` (part of `./tests/run-tests.sh fast`) runs `--check`, asserts each harness tree (`pi` and `hermes`) uses the expected delegation syntax and skill visibility, and verifies `role.mjs` precedence. If `dist/` is stale the suite fails with the fix command.
+`tests/specs/skill-render-spec.sh` (part of `./tests/run-tests.sh fast`) runs `--check`, asserts each harness tree (`pi`, `hermes`, and `antigravity`) uses the expected delegation syntax and skill visibility, checks that Antigravity exposes the same model-visible skills as Pi within its per-read limits, and verifies `role.mjs` precedence. If `dist/` is stale the suite fails with the fix command.
 
 ## How to add or change a skill
 
 1. Edit (or create) `skills/<name>/SKILL.md` as harness-neutral content. Use `{{delegate:…}}` / `{{note:…}}` for any harness-specific delegation or phrasing. Do not add `compatibility:`.
-2. If a delegation introduces a new role, add it to `harnesses/pi.json` and `harnesses/hermes.json`. If it needs a new note, add it to both profiles' `notes`.
+2. If a delegation introduces a new role, add it to `harnesses/pi.json` and `harnesses/hermes.json` (and give Antigravity a `delegationStyle` and the role before the macro may render there). If it needs a new note, add it to both profiles' `notes`.
 3. If the skill is harness-specific, add `harnesses: [..]` to its frontmatter.
 4. If it needs a shared framework-owned file, add a source→target mapping in
    `skill-resources.json`; do not hand-copy a second canonical source into the skill.
 5. Run `node tools/render-skills.mjs --write` and commit the updated `dist/`.
-6. Nothing to wire: the Pi Nix modules install every skill rendered into `dist/skills/pi` (and Hermes syncs from `dist/skills/hermes`). To keep a skill off a harness, restrict it with `harnesses: [..]` (it is then not rendered there at all); to keep it installed but out of the system prompt, add it to that harness's `hiddenSkills`.
+6. Nothing to wire: the Pi Nix modules install every skill rendered into `dist/skills/pi`, the Antigravity module links `dist/skills/antigravity`, and Hermes syncs from `dist/skills/hermes`. To keep a skill off a harness, restrict it with `harnesses: [..]` (it is then not rendered there at all); to keep it installed but out of the system prompt, add it to that harness's `hiddenSkills`.
 7. Run `./tests/run-tests.sh fast` (and `all` when a Nix host is available).
 
 Never hand-edit anything under `dist/` — it is generated.
