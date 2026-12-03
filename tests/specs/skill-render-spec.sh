@@ -240,18 +240,23 @@ done
 # ------------------------------------------------------------
 # Antigravity (ADR 0013) runs inside T3 Code from its global skill store. The
 # profile names that store and hides exactly the authoring skill Pi hides
-# (configure-pi is not rendered there at all), and the tree exposes the same
-# model-visible skills as Pi so an Antigravity orchestrator can run the
-# Frontier Pipeline.
+# (configure-pi is not rendered there at all). It carries no delegationStyle,
+# roles, or notes on purpose: a {{delegate}}/{{note}} macro rendered for
+# Antigravity must fail the renderer until the profile is extended. The tree
+# exposes the same model-visible skills as Pi so an Antigravity orchestrator
+# can run the Frontier Pipeline.
 if node -e '
 const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
 process.exit(p.compatibility === "antigravity"
   && p.skillPathPrefix === "~/.gemini/config/skills/"
-  && JSON.stringify(p.hiddenSkills) === JSON.stringify(["create-skills"]) ? 0 : 1);
+  && JSON.stringify(p.hiddenSkills) === JSON.stringify(["create-skills"])
+  && p.delegationStyle === undefined
+  && Object.keys(p.roles ?? {}).length === 0
+  && Object.keys(p.notes ?? {}).length === 0 ? 0 : 1);
 ' "$REPO_ROOT/harnesses/antigravity.json"; then
-  pass "harnesses/antigravity.json targets ~/.gemini/config/skills/ and hides create-skills"
+  pass "harnesses/antigravity.json targets ~/.gemini/config/skills/, hides create-skills, and carries no macro mappings"
 else
-  fail "harnesses/antigravity.json must set compatibility antigravity, skillPathPrefix ~/.gemini/config/skills/ and hiddenSkills [create-skills]"
+  fail "harnesses/antigravity.json must set compatibility antigravity, skillPathPrefix ~/.gemini/config/skills/, hiddenSkills [create-skills], and no delegationStyle, roles, or notes"
 fi
 model_visible() {
   node -e '
@@ -274,9 +279,11 @@ if [[ -d "$REPO_ROOT/dist/skills/antigravity" ]]; then
 else
   fail "dist/skills/antigravity is missing — run: node tools/render-skills.mjs --write"
 fi
-# Antigravity returns at most 800 lines / 46,080 bytes per file read and
-# truncates descriptions past 1,024 characters, so every rendered SKILL.md
-# must fit one read.
+# Antigravity returns at most 800 lines / 46,080 bytes per file read, so every
+# rendered SKILL.md must fit one read. The Agent Skills standard bounds (name
+# at most 64 characters, description at most 1,024) keep a skill inside
+# Antigravity's shared customization budget; the 24,000-byte preload cap is
+# advisory (docs/skill-rendering.md) and not asserted here.
 if [[ -d "$REPO_ROOT/dist/skills/antigravity" ]] && node -e '
 const fs = require("node:fs"), path = require("node:path");
 const root = process.argv[1];
