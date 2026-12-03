@@ -30,8 +30,9 @@ Verified on Antigravity CLI 1.5.20 inside T3 Code:
 - Workspace skills are scanned only from `.agents/skills/`, and symlinks that
   resolve outside the workspace root are ignored, so a workspace install would
   have to copy real files into every downstream repository.
-- Antigravity returns at most 800 lines or 46,080 bytes per file read and
-  preloads a `SKILL.md` body up to 24,000 bytes.
+- Antigravity returns at most 800 lines or 46,080 bytes per file read. A body it
+  inlines itself (preloaded skills) is truncated at 24,000 bytes, which does
+  not affect on-demand activation.
 
 The model-backed pipeline (`scope` → `plan` with a diagram model → `run-plan`)
 could not author this change: this repository names no pattern-catalog path
@@ -71,9 +72,12 @@ the design directly (thread 2026-12-03) and routed the catalog onboarding to
   Antigravity profile, the model-visible parity with Pi, and the per-read limits
   for every Antigravity `SKILL.md`. `tests/specs/flake-eval-spec.sh` builds the
   module and checks that each skill link resolves.
-- A `SKILL.md` that grows past 800 lines or 46,080 bytes fails the fast suite.
-  Reference files are read on demand and are not bounded by the test
-  (`docs/references/task-tracking.md` already exceeds 800 lines).
+- A `SKILL.md` that grows past 800 lines or 46,080 bytes fails the fast suite,
+  as do names over 64 characters and descriptions over 1,024. Reference files
+  are read on demand and are not bounded by the test
+  (`docs/references/task-tracking.md` already exceeds 800 lines). The
+  24,000-byte preload cap is documented, not asserted: `assess-repo` (32 KB)
+  exceeds it and still loads whole on demand.
 - T3's `disabledSkills` setting does not apply to Antigravity, and an existing
   Antigravity thread must restart its agent session after a Nix switch. `/plan`
   is Antigravity's built-in plan-mode command, so the `plan` skill is invoked by

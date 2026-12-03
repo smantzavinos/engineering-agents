@@ -41,6 +41,7 @@ in
     package = lib.mkOption {
       type = lib.types.package;
       default = llmAgents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli;
+      defaultText = lib.literalExpression "llmAgents.packages.\${pkgs.stdenv.hostPlatform.system}.antigravity-cli";
       description = "Antigravity CLI package to install.";
     };
 
