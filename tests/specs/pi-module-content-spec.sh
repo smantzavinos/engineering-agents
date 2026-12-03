@@ -32,7 +32,8 @@ else
 fi
 
 if jq -e '
-  .features.pathAccess == true
+  .version == "0.19.0"
+  and .features.pathAccess == true
   and .pathAccess.mode == "ask"
   and any(.pathAccess.allowedPaths[]; .kind == "file" and .path == "/dev/null")
   and any(.permissionGate.patterns[]; .regex == true and (.pattern | test("git push")))
@@ -40,9 +41,9 @@ if jq -e '
   and all(.permissionGate.patterns[]; .pattern != "git push")
   and all(.permissionGate.autoDenyPatterns[]; .pattern != "git push")
 ' "$REPO_ROOT/nix/modules/pi/guardrails.json" >/dev/null 2>&1; then
-  pass "guardrails enables ask-mode path access and auto-denies force pushes only"
+  pass "guardrails 0.19.0 enables ask-mode path access and auto-denies force pushes only"
 else
-  fail "guardrails policy must enable ask-mode path access and deny force pushes without blocking normal pushes"
+  fail "guardrails policy must target 0.19.0, enable ask-mode path access, and deny force pushes without blocking normal pushes"
 fi
 
 if GUARDRAILS_CONFIG="$REPO_ROOT/nix/modules/pi/guardrails.json" node <<'NODE'
@@ -96,6 +97,15 @@ if ! grep -Fq 'piTeamPkg' "$PI_MODULE" && [[ ! -e "$REPO_ROOT/tools/pi-team.mjs"
   pass "Pi module no longer installs the removed pi-team command"
 else
   fail "Pi module no longer installs the removed pi-team command"
+fi
+
+# guardrails.json is consumer-writable: HM module must seed it via activation,
+# never symlink it into the Nix store via home.file.
+if ! grep -Fq 'mkOutOfStoreSymlink' "$PI_MODULE" \
+  && grep -Fq 'installPiGuardrails' "$PI_MODULE"; then
+  pass "Pi HM module seeds writable guardrails.json via activation (no store symlink)"
+else
+  fail "Pi HM module must seed writable guardrails.json via activation without mkOutOfStoreSymlink"
 fi
 
 # Verify the module references skills that actually exist

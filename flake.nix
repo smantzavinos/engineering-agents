@@ -278,6 +278,25 @@
             touch $out
           '';
 
+        # Home Manager must not claim home.file.".pi/agent/extensions/guardrails.json":
+        # consumers can provide their own out-of-store symlink without lib.mkForce.
+        pi-guardrails-override =
+          let
+            consumer = self.checks.${system}.pi-module.extendModules {
+              modules = [({ config, ... }: {
+                home.file.".pi/agent/extensions/guardrails.json".source =
+                  config.lib.file.mkOutOfStoreSymlink "/tmp/custom-guardrails.json";
+              })];
+            };
+          in
+          pkgs.runCommand "pi-guardrails-override-check" {} ''
+            link="${consumer.activationPackage}/home-files/.pi/agent/extensions/guardrails.json"
+            test -L "$link" || { echo "FAIL: consumer home.file guardrails.json symlink missing"; exit 1; }
+            test "$(readlink -m "$link")" = "/tmp/custom-guardrails.json" \
+              || { echo "FAIL: consumer guardrails.json symlink target mismatch"; exit 1; }
+            touch $out
+          '';
+
         # makePiConfig agentOverrides patch shipped agent frontmatter at build
         # time and subagent settings pass through to settings.json.
         pi-agent-config-agent-overrides = pkgs.runCommand "pi-agent-config-agent-overrides-check" {} ''

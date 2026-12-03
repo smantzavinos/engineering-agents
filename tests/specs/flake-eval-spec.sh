@@ -138,6 +138,55 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module with z.ai on must merge writable mcp.json and omit mcp-adapter.json"
   fi
 
+  PI_GUARDRAILS_STORE_JSON="$(store_file_from_activate "$PI_OUT/activate" 'pi-agent-config')/agent/guardrails.json"
+  LINK_GEN_LINE="$(grep -n '_iNote "Activating %s" "linkGeneration"' "$PI_OUT/activate" | head -1 | cut -d: -f1 || true)"
+  GUARDRAILS_ACT_LINE="$(grep -n '_iNote "Activating %s" "installPiGuardrails"' "$PI_OUT/activate" | head -1 | cut -d: -f1 || true)"
+  if [[ -f "$PI_GUARDRAILS_STORE_JSON" \
+        && ! -e "$PI_FILES/.pi/agent/extensions/guardrails.json" \
+        && ! -L "$PI_FILES/.pi/agent/extensions/guardrails.json" \
+        && -n "$LINK_GEN_LINE" && -n "$GUARDRAILS_ACT_LINE" \
+        && "$GUARDRAILS_ACT_LINE" -gt "$LINK_GEN_LINE" ]]; then
+    pass "Pi module omits home.file guardrails.json symlink and seeds it after linkGeneration"
+  else
+    fail "Pi module must not link guardrails.json via home.file and must run installPiGuardrails after linkGeneration"
+  fi
+
+  # Exercise the emitted installPiGuardrails activation snippet in a throwaway HOME:
+  # 1) absent -> seeds a writable copy matching the store template
+  # 2) existing file -> preserves user edits
+  # 3) existing symlink (even dangling) -> leaves consumer symlink untouched
+  GUARDRAILS_SNIPPET="$(awk '
+    /_iNote "Activating %s" "installPiGuardrails"/ { capture = 1; next }
+    /_iNote "Activating %s"/ { capture = 0 }
+    capture { print }
+  ' "$PI_OUT/activate")"
+  GUARDRAILS_TMP="$(mktemp -d)"
+  if [[ -n "$GUARDRAILS_SNIPPET" ]] && (
+    set -euo pipefail
+    # Case 1: absent
+    HOME="$GUARDRAILS_TMP/fresh" bash -euo pipefail -c "$GUARDRAILS_SNIPPET"
+    target="$GUARDRAILS_TMP/fresh/.pi/agent/extensions/guardrails.json"
+    [[ -f "$target" && ! -L "$target" && -w "$target" ]]
+    cmp -s "$PI_GUARDRAILS_STORE_JSON" "$target"
+
+    # Case 2: existing writable file is preserved
+    printf '{"custom":true}\n' > "$target"
+    HOME="$GUARDRAILS_TMP/fresh" bash -euo pipefail -c "$GUARDRAILS_SNIPPET"
+    [[ "$(cat "$target")" == '{"custom":true}' ]]
+
+    # Case 3: existing symlink (including dangling) is preserved
+    mkdir -p "$GUARDRAILS_TMP/symlinked/.pi/agent/extensions"
+    ln -s "/nonexistent/consumer/guardrails.json" "$GUARDRAILS_TMP/symlinked/.pi/agent/extensions/guardrails.json"
+    HOME="$GUARDRAILS_TMP/symlinked" bash -euo pipefail -c "$GUARDRAILS_SNIPPET"
+    [[ -L "$GUARDRAILS_TMP/symlinked/.pi/agent/extensions/guardrails.json" ]]
+    [[ "$(readlink "$GUARDRAILS_TMP/symlinked/.pi/agent/extensions/guardrails.json")" == "/nonexistent/consumer/guardrails.json" ]]
+  ); then
+    pass "installPiGuardrails seeds a writable copy when absent and preserves existing files and symlinks"
+  else
+    fail "installPiGuardrails activation behavior failed (seed/preserve-file/preserve-symlink)"
+  fi
+  rm -rf "$GUARDRAILS_TMP"
+
   if [[ -f "$PI_FILES/.pi/agent/keybindings.json" ]]; then
     pass "Pi module produces keybindings.json"
   else

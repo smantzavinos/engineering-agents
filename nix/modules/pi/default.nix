@@ -5,8 +5,9 @@
 # makePiManagedPackages store tree (built at build time — no npm at
 # activation). settings.json stays a real, user-owned file merged by the
 # activation script (pi persists runtime selections into it); guardrails.json
-# stays an out-of-store symlink so the extension can persist confirmations
-# into the repo file.
+# stays a real, user-owned file seeded once by activation when absent (so
+# pi-guardrails can persist confirmations and consumers can still provide
+# their own home.file symlink without lib.mkForce).
 #
 # Usage in your home-manager config:
 #   imports = [ engineering-agents.homeManagerModules.pi ];
@@ -36,9 +37,6 @@ let
     piSkillNames;
 
   modelDefaults = getModelSet { inherit (cfg) modelSet; zaiEnabled = cfg.zai.enable; };
-
-  # Repository root path for referencing skills and agents
-  repoRoot = "${self}";
 
   piPkg = llmAgents.packages.${pkgs.system}.pi;
   checkUpdatesPkg = self.packages.${pkgs.system}.check-updates;
@@ -209,10 +207,6 @@ in
       ".pi/agent/CODEX.md".source = "${piConfigTree}/agent/CODEX.md";
       ".pi/agent/preset.jsonc".source = "${piConfigTree}/agent/preset.jsonc";
 
-      # Guardrails config (out-of-store symlink for runtime writes)
-      ".pi/agent/extensions/guardrails.json".source =
-        config.lib.file.mkOutOfStoreSymlink "${repoRoot}/nix/modules/pi/guardrails.json";
-
       # Repo-owned startup notifier extension
       ".pi/agent/extensions/startup-staleness-warning/index.ts".source =
         "${piConfigTree}/agent/extensions/startup-staleness-warning/index.ts";
@@ -247,6 +241,20 @@ in
         SETTINGS_FILE="$HOME/.pi/agent/settings.json"
         ${mergePiSettings} "$SETTINGS_FILE" "${piConfigTree}/agent/settings.json"
         rm -f "$SETTINGS_FILE.backup" "$SETTINGS_FILE.bak"
+      '';
+
+      # guardrails.json is real and user-owned (pi-guardrails persists
+      # confirmed decisions and migrations into it). Seed it once after
+      # linkGeneration when neither a file nor a symlink exists, so existing
+      # edits and consumer-provided home.file symlinks stay intact without
+      # lib.mkForce, and upgrading from the former home.file store symlink
+      # removes the old link before seeding the writable copy.
+      installPiGuardrails = lib.hm.dag.entryAfter [ "writeBoundary" "linkGeneration" ] ''
+        GUARDRAILS_FILE="$HOME/.pi/agent/extensions/guardrails.json"
+        if [ ! -e "$GUARDRAILS_FILE" ] && [ ! -L "$GUARDRAILS_FILE" ]; then
+          mkdir -p "$(dirname "$GUARDRAILS_FILE")"
+          install -m 0644 "${piConfigTree}/agent/guardrails.json" "$GUARDRAILS_FILE"
+        fi
       '';
 
       # mcp.json stays real and user-owned so `pi mcp add` and project

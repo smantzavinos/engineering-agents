@@ -244,7 +244,7 @@ in
         # the extension persists confirmed decisions into it and those must
         # survive rebuilds. Guardrails reads its global config from
         # <agentDir>/extensions/guardrails.json (same path Home Manager
-        # links); earlier shim versions wrote <agentDir>/guardrails.json,
+        # seeds); earlier shim versions wrote <agentDir>/guardrails.json,
         # which Guardrails never read, so drop that stale copy.
         if [ ! -f "$agent/extensions/guardrails.json" ]; then
           cp "$static/guardrails.json" "$agent/extensions/guardrails.json"
