@@ -22,8 +22,9 @@ fail() { FAIL=$((FAIL + 1)); printf '  FAIL: %s\n' "$1" >&2; }
 printf 'Skill render pipeline verification\n'
 printf '==================================\n\n'
 
-# Harness profiles exist and are valid JSON (OpenCode retired by ADR 0011)
-for harness in pi hermes; do
+# Harness profiles exist and are valid JSON (OpenCode retired by ADR 0011;
+# Antigravity added by ADR 0013)
+for harness in pi hermes antigravity; do
   profile="$REPO_ROOT/harnesses/${harness}.json"
   if node -e "JSON.parse(require('fs').readFileSync('$profile','utf8'))" 2>/dev/null; then
     pass "Harness profile '${harness}.json' is valid JSON"
@@ -53,7 +54,7 @@ else
 fi
 
 # Skills that declare packaged references in skill-resources.json must render them
-for harness in pi hermes; do
+for harness in pi hermes antigravity; do
   for packaged in work-item/docs/references/delivery-pipeline.md \
                   work-item/docs/references/owner-policy.md \
                   architecture-model/tools/model-check.mjs \
@@ -70,7 +71,8 @@ done
 
 # Retired parallel-machinery and OpenCode skills must not be rendered anywhere
 for retired in dynamic-create-plan dynamic-execute-plan dynamic-review-plan dynamic-review-code direct-plan create-team-plan review-team-plan create-team-worklog execution-orchestrator-team configure-opencode; do
-  if [[ -e "$REPO_ROOT/dist/skills/pi/${retired}" || -e "$REPO_ROOT/dist/skills/hermes/${retired}" ]]; then
+  if [[ -e "$REPO_ROOT/dist/skills/pi/${retired}" || -e "$REPO_ROOT/dist/skills/hermes/${retired}" \
+     || -e "$REPO_ROOT/dist/skills/antigravity/${retired}" ]]; then
     fail "${retired} is retired but still rendered"
   else
     pass "${retired} is not rendered (retired)"
@@ -113,9 +115,10 @@ else
   pass "Pi tree uses only Pi-style delegation"
 fi
 
-# Both Pi and Hermes run the Frontier Pipeline (ADR 0007 + ADR 0012):
-# all entry points, role skills, shared rules, and work-item render for both.
-for harness in pi hermes; do
+# Pi, Hermes and Antigravity run the Frontier Pipeline (ADR 0007, ADR 0012,
+# ADR 0013): all entry points, role skills, shared rules, and work-item render
+# for every harness.
+for harness in pi hermes antigravity; do
   for frontier in prototype scope run-plan run-epic map-patterns plan implement review \
                   architecture-model delegate test-quality work-item; do
     if [[ -f "$REPO_ROOT/dist/skills/${harness}/${frontier}/SKILL.md" ]]; then
@@ -156,7 +159,8 @@ for sequential in discovery design discover-and-design discover-and-design-simpl
                   research review-approach review-epic create-plan review-plan \
                   create-worklog execute-task execution-orchestrator review-code \
                   prototype-first; do
-  if [[ -e "$REPO_ROOT/dist/skills/pi/${sequential}" || -e "$REPO_ROOT/dist/skills/hermes/${sequential}" ]]; then
+  if [[ -e "$REPO_ROOT/dist/skills/pi/${sequential}" || -e "$REPO_ROOT/dist/skills/hermes/${sequential}" \
+     || -e "$REPO_ROOT/dist/skills/antigravity/${sequential}" ]]; then
     fail "${sequential} is retired (ADR 0012) but still rendered"
   else
     pass "${sequential} is not rendered anywhere (retired by ADR 0012)"
@@ -174,9 +178,19 @@ for hermes_only in skill-sync software-development; do
     fail "${hermes_only} is missing from the Hermes tree"
   fi
 done
+# Harness-restricted skills stay in their own trees: the Pi-only and
+# Hermes-only skills never render for Antigravity (ADR 0013).
+for restricted in configure-pi skill-sync software-development; do
+  if [[ -e "$REPO_ROOT/dist/skills/antigravity/${restricted}" ]]; then
+    fail "${restricted} is restricted to another harness but rendered for Antigravity"
+  else
+    pass "${restricted} is excluded from the Antigravity tree"
+  fi
+done
 
 # Per-harness discoverability: hiddenSkills in harnesses/pi.json must render
-# disable-model-invocation in frontmatter for Pi only, never leak into Hermes.
+# disable-model-invocation in frontmatter for Pi only, never leak into Hermes
+# (Antigravity hides only create-skills, ADR 0013).
 for hidden in configure-pi create-skills; do
   if grep -Eq '^disable-model-invocation: true$' "$REPO_ROOT/dist/skills/pi/${hidden}/SKILL.md"; then
     pass "${hidden} is hidden from the Pi system prompt"
@@ -190,6 +204,11 @@ for hidden in configure-pi create-skills; do
     pass "${hidden} discoverability does not leak into the Hermes tree"
   fi
 done
+if grep -Eq '^disable-model-invocation: true$' "$REPO_ROOT/dist/skills/antigravity/create-skills/SKILL.md"; then
+  pass "create-skills is hidden from the Antigravity system prompt"
+else
+  fail "create-skills should be hidden from the Antigravity system prompt"
+fi
 for shown in assess-repo; do
   if grep -Fq 'disable-model-invocation' "$REPO_ROOT/dist/skills/pi/${shown}/SKILL.md"; then
     fail "${shown} must remain discoverable in Pi"
@@ -199,14 +218,14 @@ for shown in assess-repo; do
 done
 
 # Retired parallel resources must not be referenced by any rendered skill.
-if grep -rqE 'dynamic-(create|execute|review)|execution-orchestrator-team|create-team-plan' "$REPO_ROOT/dist/skills/pi" "$REPO_ROOT/dist/skills/hermes" 2>/dev/null; then
+if grep -rqE 'dynamic-(create|execute|review)|execution-orchestrator-team|create-team-plan' "$REPO_ROOT/dist/skills/pi" "$REPO_ROOT/dist/skills/hermes" "$REPO_ROOT/dist/skills/antigravity" 2>/dev/null; then
   fail "rendered skills must not reference retired parallel machinery"
 else
   pass "rendered skills reference no retired parallel machinery"
 fi
 
 # Every rendered SKILL.md must carry the harness-correct compatibility value
-for harness in pi hermes; do
+for harness in pi hermes antigravity; do
   bad=0
   while IFS= read -r f; do
     if ! grep -q "^compatibility: ${harness}$" "$f"; then bad=$((bad + 1)); fi
@@ -217,6 +236,68 @@ for harness in pi hermes; do
     fail "${bad} ${harness} skill(s) have wrong compatibility frontmatter"
   fi
 done
+
+# ------------------------------------------------------------
+# Antigravity (ADR 0013) runs inside T3 Code from its global skill store. The
+# profile names that store and hides exactly the authoring skill Pi hides
+# (configure-pi is not rendered there at all), and the tree exposes the same
+# model-visible skills as Pi so an Antigravity orchestrator can run the
+# Frontier Pipeline.
+if node -e '
+const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+process.exit(p.compatibility === "antigravity"
+  && p.skillPathPrefix === "~/.gemini/config/skills/"
+  && JSON.stringify(p.hiddenSkills) === JSON.stringify(["create-skills"]) ? 0 : 1);
+' "$REPO_ROOT/harnesses/antigravity.json"; then
+  pass "harnesses/antigravity.json targets ~/.gemini/config/skills/ and hides create-skills"
+else
+  fail "harnesses/antigravity.json must set compatibility antigravity, skillPathPrefix ~/.gemini/config/skills/ and hiddenSkills [create-skills]"
+fi
+model_visible() {
+  node -e '
+const fs = require("node:fs"), path = require("node:path");
+const root = process.argv[1];
+process.stdout.write(fs.readdirSync(root).filter((d) => {
+  const f = path.join(root, d, "SKILL.md");
+  return fs.existsSync(f) && !/^disable-model-invocation: true$/m.test(fs.readFileSync(f, "utf8"));
+}).sort().join(" "));
+' "$REPO_ROOT/dist/skills/$1"
+}
+if [[ -d "$REPO_ROOT/dist/skills/antigravity" ]]; then
+  AG_VISIBLE="$(model_visible antigravity)"
+  PI_VISIBLE="$(model_visible pi)"
+  if [[ "$AG_VISIBLE" == "$PI_VISIBLE" ]]; then
+    pass "Antigravity exposes the same model-visible skills as Pi ($(wc -w <<<"$AG_VISIBLE") skills)"
+  else
+    fail "Antigravity model-visible skills differ from Pi: antigravity=[$AG_VISIBLE] pi=[$PI_VISIBLE]"
+  fi
+else
+  fail "dist/skills/antigravity is missing — run: node tools/render-skills.mjs --write"
+fi
+# Antigravity returns at most 800 lines / 46,080 bytes per file read and
+# truncates descriptions past 1,024 characters, so every rendered SKILL.md
+# must fit one read.
+if [[ -d "$REPO_ROOT/dist/skills/antigravity" ]] && node -e '
+const fs = require("node:fs"), path = require("node:path");
+const root = process.argv[1];
+const bad = [];
+for (const d of fs.readdirSync(root)) {
+  const f = path.join(root, d, "SKILL.md");
+  if (!fs.existsSync(f)) continue;
+  const text = fs.readFileSync(f, "utf8");
+  const lines = text.replace(/\n$/, "").split("\n").length;
+  const bytes = Buffer.byteLength(text);
+  const description = (text.match(/^description:[ \t]*(.*)$/m) || [])[1] || "";
+  if (lines > 800 || bytes > 46080 || description.length > 1024 || d.length > 64) {
+    bad.push(`${d}: ${lines} lines, ${bytes} bytes, ${description.length}-char description`);
+  }
+}
+if (bad.length) { console.error(bad.join("\n")); process.exit(1); }
+' "$REPO_ROOT/dist/skills/antigravity"; then
+  pass "Every Antigravity SKILL.md fits one read (800 lines, 46,080 bytes) and its description fits 1,024 characters"
+else
+  fail "An Antigravity SKILL.md exceeds the single-read or description limit"
+fi
 
 # ============================================================
 # Every rendered Pi delegation block must be syntactically valid JavaScript.

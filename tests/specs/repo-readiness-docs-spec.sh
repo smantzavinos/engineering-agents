@@ -154,6 +154,14 @@ assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" "Pi and Hermes" "Fro
 assert_file_contains "$REPO_ROOT/docs/process.md" "Historical reference — sequential pipeline retired by" "process.md is marked historical (retired by ADR 0012)"
 assert_file_contains "$REPO_ROOT/docs/t3/README.md" "pipeline-dispatch.py work" "T3 board doc enables the work tick"
 
+# ADR 0013: Antigravity is a third rendered harness (run through T3 Code) with its own Nix module
+# Requirement: FR-001
+assert_file_exists "$REPO_ROOT/docs/adr/0013-add-antigravity-harness.md" "ADR 0013 exists"
+assert_file_contains "$REPO_ROOT/docs/adr/0013-add-antigravity-harness.md" "Status: Accepted" "ADR 0013 is accepted"
+assert_file_contains "$REPO_ROOT/docs/adr/README.md" "0013-add-antigravity-harness.md" "ADR index lists 0013"
+assert_file_contains "$REPO_ROOT/docs/skill-rendering.md" "Antigravity" "Skill rendering doc covers the Antigravity harness"
+assert_file_contains "$REPO_ROOT/README.md" "Antigravity" "README documents the Antigravity harness"
+
 # T2: one sequential-first pipeline; parallel machinery retired to history
 assert_file_not_contains "$REPO_ROOT/docs/process.md" "plan.md + tasks.json" "process.md no longer routes to the tasks.json pipeline"
 assert_file_not_contains "$REPO_ROOT/docs/process.md" "for each fence group" "process.md has no fence-group pipeline wording"

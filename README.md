@@ -2,7 +2,7 @@
 
 A structured process for using AI coding agents to design and implement software features, bug fixes, and large initiatives with minimal human interaction. Includes process documentation, rendered skills, agent role definitions, board automation scripts, and a Nix Flake for installing and configuring [Pi](https://github.com/badlogic/pi-mono) — designed primarily for **T3 Code + Pi** (with terminal Pi supported too).
 
-> **Harness status:** Both **Pi** (in T3 Code or terminal) and **Hermes** run the [Frontier Pipeline](docs/frontier-pipeline.md) ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)). **OpenCode** and the older sequential pipeline are retired ([ADR 0011](docs/adr/0011-retire-opencode.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)).
+> **Harness status:** **Pi** (in T3 Code or terminal), **Hermes**, and **Antigravity** (in T3 Code) run the [Frontier Pipeline](docs/frontier-pipeline.md) ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md), [ADR 0013](docs/adr/0013-add-antigravity-harness.md)). **OpenCode** and the older sequential pipeline are retired ([ADR 0011](docs/adr/0011-retire-opencode.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)).
 
 ## How It Works
 
@@ -41,6 +41,7 @@ imports = [
   # engineering-agents.homeManagerModules.pi
   # engineering-agents.homeManagerModules.t3-code
   # engineering-agents.homeManagerModules.claude-code
+  # engineering-agents.homeManagerModules.antigravity
 ];
 
 engineering-agents.pi = {
@@ -51,6 +52,13 @@ engineering-agents.pi = {
 engineering-agents.t3-code = {
   enable = true;
   # enableDesktop = false; # set false on headless servers / CLI-only hosts
+};
+
+# Antigravity (run through T3 Code): links dist/skills/antigravity into
+# ~/.gemini/config/skills and installs the pinned `agy` CLI.
+engineering-agents.antigravity = {
+  enable = true;
+  # installPackage = false; # when another module already provides `agy`
 };
 ```
 
@@ -219,9 +227,9 @@ Imported via `engineering-agents.homeManagerModules.t3-code` (or `homeManagerMod
 
 ### Skills (`skills/`)
 
-Rendered per harness via `harnesses/pi.json` and `harnesses/hermes.json` ([Skill Rendering](docs/skill-rendering.md)).
+Rendered per harness via `harnesses/pi.json`, `harnesses/hermes.json`, and `harnesses/antigravity.json` ([Skill Rendering](docs/skill-rendering.md)).
 
-**Frontier Pipeline & Shared Workflow (`[all]` — Pi and Hermes)**
+**Frontier Pipeline & Shared Workflow (`[all]` — Pi, Hermes, and Antigravity)**
 
 | Skill | Used by | Purpose |
 |-------|---------|---------|
@@ -232,12 +240,12 @@ Rendered per harness via `harnesses/pi.json` and `harnesses/hermes.json` ([Skill
 | `map-patterns` | Human | Reverse-engineer and write the project's pattern catalog from existing code |
 | `plan`, `implement`, `review` | `plan-author`, `implementer`, `reviewer` | Role instructions for planning, full-plan implementation, and fresh review |
 | `architecture-model` | Every role | Shared rules for models, pattern tags, checks, deviations, approvals; ships `tools/model-check.mjs` |
-| `delegate`, `test-quality` | Every role | T3, terminal Pi, and Hermes (`pi -p`) role launcher (`role.mjs`) and offloading read-heavy work; test selection and review |
+| `delegate`, `test-quality` | Every role | T3 (Pi or Antigravity orchestrator), terminal Pi, and Hermes (`pi -p`) role launcher (`role.mjs`) and offloading read-heavy work; test selection and review |
 | `work-item` | Board dispatcher | Run one backlog item unattended through the Frontier Pipeline to its gate, block, or PR |
 | `assess-repo` | Human | Assess and set up a repo for the workflow (docs, catalog, `.pi/settings.json`) |
 | `pull-request`, `babysit-pr` | Author / Reviewer / Sweep | Prepare or review a PR per the PR review process; watch threads, fix CI/review issues, maintain claims |
 | `backlog`, `triage-backlog` | Human / Dispatcher | Tracker operations; triaging Inbox items |
-| `create-skills` | Manual on Pi | Author valid `SKILL.md` skills |
+| `create-skills` | Manual on Pi and Antigravity | Author valid `SKILL.md` skills |
 
 **Harness-Specific Utilities**
 
@@ -270,12 +278,17 @@ Terminal Pi also installs `agents/preset.jsonc` defining three presets: **scope*
 
 Hermes agents install the rendered Hermes tree (`dist/skills/hermes/*`) into their own skill directory once, then keep it synced via the `skill-sync` skill and `tools/sync-skills.mjs`. Entry point for any fresh Hermes session: `software-development` (see [docs/hermes/README.md](docs/hermes/README.md)).
 
+## Usage with Antigravity (T3 Code)
+
+T3 Code runs Antigravity as the `agy` CLI, and Antigravity discovers skills itself from `~/.gemini/config/skills/`. `engineering-agents.antigravity` (also imported by `homeManagerModules.default`) links every skill in `dist/skills/antigravity/*` there and installs the pinned CLI, so an Antigravity thread in T3 sees the same model-visible skills as Pi. Delegation goes through T3's `delegate_task` with the Pi module providing the role roster. Restart an existing Antigravity thread's agent session after a Nix switch; see [Skill Rendering](docs/skill-rendering.md#antigravity-t3-code) for visibility, size limits, and workspace skill rules.
+
 ## Usage without Nix
 
 Canonical skills live in `skills/`; rendered per-harness trees live in `dist/skills/<harness>/` (`node tools/render-skills.mjs --write`). `agents/` and `docs/` are plain Markdown/JSON.
 
 - **Pi (T3 Code or terminal):** copy `dist/skills/pi/*` to `~/.pi/agent/skills/` and `agents/*.md` to `~/.pi/agent/agents/`.
 - **Hermes:** copy `dist/skills/hermes/*` into the agent's skill directory, then sync with `skill-sync`.
+- **Antigravity (T3 Code):** copy or link `dist/skills/antigravity/*` to `~/.gemini/config/skills/`.
 - **Claude Code:** reference rendered skill files from `.claude/` configuration.
 
 ## Core Principles
