@@ -78,9 +78,9 @@ _No items yet._
 
 ### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
 - Status: Inbox
-- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end.
-- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01).
-- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`.
+- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end. Includes the `assess-repo` prerequisites: a committed pattern-catalog path file and `c4ish` profile named by the root `AGENTS.md`.
+- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01); `docs/adr/0013-add-antigravity-harness.md` (owner routed that work around the blocked pipeline, 2026-12-03).
+- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`. Observed 2026-12-03: `scope` and `run-plan` stop at their start checks in this repo because the root `AGENTS.md` names no pattern-catalog path file and no `c4ish` profile or catalog is committed (`docs/repo-setup.md`), so `model-check` cannot run and model-backed plans cannot be approved here; model-less plans are the working precedent (`plans/2026_11_30_t3_pi_consolidation/plan.md`, `plans/2026_11_24_backlog_on_t3_stage1/review.md`).
 
 ### TASK-0012 — Replace deprecated `pkgs.stdenv.isLinux` and `pkgs.system` in Nix modules
 - Status: Inbox
