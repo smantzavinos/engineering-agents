@@ -34,7 +34,7 @@ This skill changes **only**:
 .pi/session-autoname.json
 ```
 
-Pi loads `~/.pi/agent/settings.json` as the user-wide base and merges `.pi/settings.json` as the current project's override. Guardrails separately loads `~/.pi/agent/extensions/guardrails.json` and merges `.pi/extensions/guardrails.json` as the project override. Nested objects merge, so add only the keys that differ for this repository. Guardrails combines `pathAccess.allowedPaths` and merges named `policies.rules` by ID; other Guardrails arrays, such as permission-gate patterns, replace the inherited array at the higher-priority scope. Do not copy the user's entire global configuration into either project file.
+Pi loads `~/.pi/agent/settings.json` as the user-wide base and merges `.pi/settings.json` as the current project's override. Guardrails separately loads `~/.pi/agent/extensions/guardrails.json` and merges `.pi/extensions/guardrails.json` as the project override. Nested objects merge, so add only the keys that differ for this repository. Guardrails combines `pathAccess.allowedPaths`, merges named `policies.rules` by ID, and unions `permissionGate.patterns`, `permissionGate.allowedPatterns`, and `permissionGate.autoDenyPatterns` across scopes by `pattern` (only `permissionGate.customPatterns` replaces `patterns` wholesale). Do not copy the user's entire global configuration into either project file.
 
 Project-local Pi settings and resources require Pi to trust the project. **Exception:** the globally installed session-autoname extension reads `.pi/session-autoname.json` directly from the workspace; its current published version does not check Pi's project-trust state before applying the override. Inspect this file before running in an unfamiliar repository. In non-interactive runs, use an existing trust decision or the appropriate explicit trust flag for Pi-managed project settings rather than assuming all `.pi/` content was loaded.
 
@@ -111,7 +111,7 @@ For a force-push-only command policy, leave ordinary pushes out of the pattern l
 }
 ```
 
-When overriding `permissionGate.patterns`, `permissionGate.allowedPatterns`, or `permissionGate.autoDenyPatterns`, include the complete intended list because those arrays replace the inherited list. After editing repository-local Guardrails, validate it with `jq -e . .pi/extensions/guardrails.json` and restart Pi. Guardrails may add a `$schema` field when the settings UI saves the file.
+`permissionGate.patterns`, `permissionGate.allowedPatterns`, and `permissionGate.autoDenyPatterns` union across global and project scopes by `pattern`, so a project file only needs the entries it adds or updates (use `permissionGate.customPatterns` only when replacing `patterns` wholesale). After editing repository-local Guardrails, validate it with `jq -e . .pi/extensions/guardrails.json` and restart Pi. Guardrails may add a `$schema` field when the settings UI saves the file.
 
 ## What I need before editing
 - The project behavior that should differ from the user's normal Pi defaults.
