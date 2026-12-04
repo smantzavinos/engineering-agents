@@ -180,7 +180,7 @@ This affects only that Pi process and does not modify project files or global co
 2. Inspect `.pi/settings.json`, `.pi/extensions/guardrails.json`, `.pi/session-autoname.json` when present, and any relevant project-local resources.
 3. Verify project trust if local settings or resources are not loading.
 4. Preserve unrelated configuration and make the smallest valid JSON change.
-5. Validate each changed JSON file with `jq -e .` (and verify role resolution with `node tools/role.mjs <role>` from the engineering-agents checkout when changing `subagents.agentOverrides`).
+5. Validate each changed JSON file with `jq -e .` (and verify role resolution with `node ~/.pi/agent/skills/configure-pi/tools/role.mjs <role>` when changing `subagents.agentOverrides`; the resolver ships with this skill).
 6. Restart Pi / start a fresh T3 thread after startup-loaded setting changes. `/reload` is appropriate for reloadable resources, but a restart is the reliable default for settings changes.
 7. Report the modified file and changed keys, and state any required restart or Home Manager activation.
 

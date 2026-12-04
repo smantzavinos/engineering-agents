@@ -3,6 +3,10 @@
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "work-item": [
@@ -25,36 +29,60 @@
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "run-plan": [
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "run-epic": [
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "plan": [
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "implement": [
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "review": [
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "map-patterns": [
@@ -65,6 +93,10 @@
     {
       "source": "docs/references/launching-a-role.md",
       "target": "references/launching-a-role.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "pull-request": [
@@ -141,6 +173,10 @@
     {
       "source": "docs/references/owner-policy.md",
       "target": "references/owner-policy.md"
+    },
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ],
   "architecture-model": [
@@ -165,6 +201,12 @@
     {
       "source": "docs/references/owner-policy.md",
       "target": "docs/references/owner-policy.md"
+    }
+  ],
+  "configure-pi": [
+    {
+      "source": "tools/role.mjs",
+      "target": "tools/role.mjs"
     }
   ]
 }

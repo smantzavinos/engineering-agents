@@ -108,7 +108,7 @@ Each `harnesses/<id>.json` declares:
 | `researcher` | `researcher` |
 | `oracle` | `oracle` |
 
-Frontier Pipeline skills name their roles in prose and route through the shared recipe `docs/references/launching-a-role.md` (`tools/role.mjs` resolves the model and skills; T3 `delegate_task` or terminal `subagent` launches). The role map stays in `harnesses/pi.json` for any macro-based skill.
+Frontier Pipeline skills name their roles in prose and route through the shared recipe `docs/references/launching-a-role.md` (`tools/role.mjs` resolves the model and skills; T3 `delegate_task` or terminal `subagent` launches). Both ship into every launching skill via `skill-resources.json` (`references/launching-a-role.md` and `tools/role.mjs`, the same way `architecture-model` ships `model-check.mjs`), so an installed skill is self-contained: nothing requires cloning this repository. The role map stays in `harnesses/pi.json` for any macro-based skill.
 
 ### Antigravity (T3 Code)
 

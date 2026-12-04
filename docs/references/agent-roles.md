@@ -13,8 +13,9 @@ below).
 
 Pi runs the [Frontier Pipeline](../frontier-pipeline.md) with these roles, under
 T3 Code (`delegate_task` + `tools/role.mjs`) or in a terminal (`pi-subagents`);
-[ADR 0009](../adr/0009-delegation-through-t3.md). The launch recipe is
-`docs/references/launching-a-role.md` in the engineering-agents repo.
+[ADR 0009](../adr/0009-delegation-through-t3.md). The launch recipe,
+`launching-a-role.md`, and the resolver, `tools/role.mjs`, are installed with
+every skill that launches roles.
 
 | Role | Responsibility | Session |
 |---|---|---|

@@ -4,9 +4,12 @@
 // `subagent` need: model, thinking level, skills and their paths. Reads the
 // installed `agents/<role>.md` frontmatter, then the user's `settings.json`,
 // then the project's `.pi/settings.json` (`subagents.agentOverrides.<role>`),
-// field by field. The launch recipe is `skills/references/launching-a-role.md`.
+// field by field. The launch recipe is `docs/references/launching-a-role.md`.
 //
-//   node tools/role.mjs <role>        (from the project root)
+// Canonical home: tools/role.mjs (tested by tests/specs/skill-render-spec.sh).
+// It is shipped into every skill that launches roles as <skill>/tools/role.mjs
+// via skill-resources.json, so agents run the copy installed with the skill:
+//   node ~/.pi/agent/skills/<skill>/tools/role.mjs <role>   (from the project root)
 
 import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
