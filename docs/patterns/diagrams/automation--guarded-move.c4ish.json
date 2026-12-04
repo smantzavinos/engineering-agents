@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "pattern-automation-guarded-move",
+  "title": "automation/guarded-move: golden example, the guard, the board",
+  "views": [
+    {
+      "id": "engineering",
+      "kind": "engineering",
+      "title": "Guarded tracker write",
+      "focus": ["Every field write goes through mutate_field: guarded, audited first, read back."]
+    }
+  ],
+  "elements": [
+    {
+      "id": "sync",
+      "kind": "component",
+      "title": "Board sync",
+      "subtitle": "board-sync.py: move and WAITING_FIELD",
+      "pattern": "automation/guarded-move",
+      "change": "reused",
+      "code": ["scripts/board-sync.py"]
+    },
+    { "id": "adapter", "kind": "component", "title": "mutate_field", "subtitle": "gh-project.py", "change": "reused" },
+    { "id": "audit", "kind": "data", "title": "Audit comment", "change": "reused" },
+    { "id": "board", "kind": "external", "title": "GitHub Project", "change": "reused" }
+  ],
+  "relationships": [
+    { "id": "syncCallsGuard", "from": "sync", "to": "adapter", "kind": "calls", "label": "status + body", "change": "reused" },
+    { "id": "guardWritesAudit", "from": "adapter", "to": "audit", "kind": "writes", "enforcement": "our-code", "label": "posted and read back first", "change": "reused" },
+    { "id": "guardWritesBoard", "from": "adapter", "to": "board", "kind": "writes", "enforcement": "our-code", "label": "compare-and-set, read back", "change": "reused" }
+  ],
+  "tours": [
+    {
+      "id": "review",
+      "title": "Review",
+      "steps": [
+        {
+          "id": "golden",
+          "title": "The golden example",
+          "view": "engineering",
+          "focus": ["sync"],
+          "select": "sync",
+          "body": "board-sync.py changes a status in two places and both call mutate_field. It never runs gh to write a field itself, so every move is validated, audited before it lands and read back."
+        }
+      ]
+    }
+  ]
+}

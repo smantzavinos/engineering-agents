@@ -7,3 +7,4 @@ Rules:
 - Maintain cross-link discipline: update the source doc, root route, and touched test/docs references together when a canonical path changes.
 - Prefer executable wording tied to the documented commands, files, and artifacts used in this repo.
 - Do not invent a second canonical source for backlog, requirements, or verification policy.
+docs/patterns/**: follow docs/references/pattern-catalog.md; an entry states the rule, and what is found about existing code stays outside docs/patterns/.
