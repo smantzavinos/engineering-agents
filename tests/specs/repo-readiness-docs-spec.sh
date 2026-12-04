@@ -7,6 +7,8 @@
 # Requirement: FR-005
 # Requirement: FR-007
 # Requirement: FR-008
+# Requirement: FR-009
+# Requirement: FR-010
 # Requirement: NFR-002
 # Requirement: NFR-003
 # Requirement: OPR-001
@@ -161,6 +163,33 @@ assert_file_contains "$REPO_ROOT/docs/adr/0013-add-antigravity-harness.md" "Stat
 assert_file_contains "$REPO_ROOT/docs/adr/README.md" "0013-add-antigravity-harness.md" "ADR index lists 0013"
 assert_file_contains "$REPO_ROOT/docs/skill-rendering.md" "Antigravity" "Skill rendering doc covers the Antigravity harness"
 assert_file_contains "$REPO_ROOT/README.md" "Antigravity" "README documents the Antigravity harness"
+
+# ADR 0014: sequence-doc requirements layout offered by posture; plans cite requirement refs
+# Requirement: FR-009
+assert_file_exists "$REPO_ROOT/docs/adr/0014-requirements-sequence-doc-pattern.md" "ADR 0014 exists"
+assert_file_contains "$REPO_ROOT/docs/adr/0014-requirements-sequence-doc-pattern.md" "Status: Accepted" "ADR 0014 is accepted"
+assert_file_contains "$REPO_ROOT/docs/adr/README.md" "0014-requirements-sequence-doc-pattern.md" "ADR index lists 0014"
+assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "## Sequence-Doc Reference Implementation" "requirements reference documents the sequence-doc layout"
+assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "### Evidence tiers per use case" "requirements reference documents the evidence tiers"
+assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "### Demos and hosting" "requirements reference documents demo hosting as a choice with caveats"
+assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "### Traceability index versus coverage claim" "requirements reference says a traceability index is not a coverage claim"
+assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "findings-and-reference.md" "requirements reference names the companion findings document"
+assert_file_not_contains "$REPO_ROOT/docs/references/requirements.md" "live in brief/approach/plan artifacts" "requirements reference no longer routes drafts through retired sequential artifacts"
+assert_file_exists "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/README.md" "sequence-doc scaffold README ships with assess-repo"
+assert_file_exists "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/requirements.md" "sequence-doc scaffold requirements file ships with assess-repo"
+assert_file_exists "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/sequences/UC-XX_template.md" "sequence-doc scaffold template ships with assess-repo"
+assert_file_exists "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/traceability.md" "sequence-doc scaffold traceability index ships with assess-repo"
+assert_file_contains "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/sequences/UC-XX_template.md" "## Invariants asserted" "scaffold sequence template carries the Invariants asserted section"
+assert_file_contains "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/traceability.md" "not a claim of complete coverage" "scaffold traceability index disclaims coverage"
+assert_file_contains "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/README.md" "## Not verified" "scaffold README carries the Not verified list"
+
+# Requirement: FR-010
+assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" "requirement refs (when the repo maintains requirements)" "Frontier pipeline doc lists requirement refs as a plan.md artifact"
+assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" "findings-and-reference.md" "Frontier pipeline doc lists the companion findings document"
+assert_file_contains "$REPO_ROOT/docs/plan-directory-structure.md" "findings-and-reference.md" "plan directory doc lists the companion findings document in the Frontier layout"
+assert_file_contains "$REPO_ROOT/docs/plan-directory-structure.md" "### Historical: sequential pipeline artifacts" "plan directory doc marks the sequential traceability table historical"
+assert_file_contains "$REPO_ROOT/docs/requirements.md" "### FR-009" "Requirements doc defines the requirement-to-evidence reference pattern"
+assert_file_contains "$REPO_ROOT/docs/requirements.md" "### FR-010" "Requirements doc defines requirement references in plan artifacts"
 
 # T2: one sequential-first pipeline; parallel machinery retired to history
 assert_file_not_contains "$REPO_ROOT/docs/process.md" "plan.md + tasks.json" "process.md no longer routes to the tasks.json pipeline"

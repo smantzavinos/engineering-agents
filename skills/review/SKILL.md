@@ -39,6 +39,7 @@ A plan's design is a model built from the project's pattern catalog. `architectu
   - states its estimate. Size alone is never a finding;
   - answers the plan questions where they are drawn, with a pointer in `plan.md` (`plan` → plan.md). A missing answer on access and visibility, failure and concurrency, or deliverables, where the plan has that concern, is a major; on the others, a minor;
   - lists under Changes outside the model every change with no place in the picture;
+  - names the requirements it satisfies or changes. On a repo that maintains requirements, a plan that touches a use case without **Requirement refs**, or that edits a requirement document not listed under Changes outside the model, is a major (`scope`); elsewhere a missing line is a minor;
   - stays inside the child's entry. Work beyond it that isn't on the plan's Follow-ups line is a major finding;
   - where a dependency isn't built yet, judge references to its work against its approved plan, not the code;
   - names the contracts to prove, at sensible layers (`test-quality`). The list is the test budget, so check that it is complete and lean. Judge each contract, not its mechanics: what it proves, at which layer, and whether another test already owns it. Each planned test says the regression it catches and what it asserts on. One that names no regression, asserts on markup, styling hooks or implementation, repeats a contract another test or a gate owns, or pins a known defect the plan could fix, is a major (`tests`): reject it here, before code exists. The exact locator, assertion construction, fixture detail and whether a planned test can fail are for code review; here they are minors for the implementer;
@@ -72,7 +73,7 @@ A plan's design is a model built from the project's pattern catalog. `architectu
   Check that the diff:
   - does what the plan and the model say, and is correct and tested;
   - is consistent with the codebase;
-  - updates the affected docs;
+  - updates the affected docs; where the repo maintains requirements, each new or changed invariant is asserted by its use case's workflow spec and the traceability index points at it;
   - delivers every Deliverable in the plan's Done when. One missing from the implementer's map, marked done but not delivered, or not done without an accepted deviation is a major;
   - resolves each refresh major you were given, in `plan.md` and in the code. A fix that is wrong against the integrated code is a major against the plan; the orchestrator sends the plan change to a fresh plan-author.
 

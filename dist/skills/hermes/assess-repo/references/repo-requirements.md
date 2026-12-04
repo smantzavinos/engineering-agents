@@ -78,7 +78,7 @@ These hooks must be concrete enough for an agent to act. A vague note like "trac
 
 ### Requirements Handling
 The repo must make its requirements posture explicit:
-- Maintains requirements
+- Maintains requirements (a single file, the sequence-doc layout, or a CLI/tracker)
 - Does not maintain a separate requirements system
 - Unclear / needs human decision
 - Likely needed but missing, based on product, workflow, compliance, or durable contract docs
@@ -92,7 +92,7 @@ If the repo maintains requirements, it must define every required requirements h
 - Non-functional requirement location
 - Operational requirement location
 - Stable requirement ID format or assigned ID source
-- How briefs/plans/tests/reviews/commits cite requirement IDs
+- How plans/tests/reviews/commits cite requirement IDs, including the plan's **Requirement refs** line
 - Test requirement citation format
 - Traceability rules, including which links are manually maintained and in which direction
 - How approved requirement changes are applied during execution
@@ -100,6 +100,7 @@ If the repo maintains requirements, it must define every required requirements h
 - Validation/query commands, if available
 - Human approval boundary for canonical requirement edits
 - Tool/auth prerequisites and fallback procedures for CLI/tracker-backed systems
+- If the repo has user-facing workflows and an E2E suite (sequence-doc layout): one sequence document per use case with numbered invariants citing FRs, one E2E workflow spec per use case, a traceability index labeled as a discovery aid rather than a coverage claim, and a **Not verified** list; demo evidence is optional and hosted outside the repo
 
 These hooks must make mutating versus read-only operations clear. Agents should not have to infer how to edit canonical requirements or when approval is required.
 
@@ -184,9 +185,9 @@ Details: `docs/requirements.md`
 
 Rules:
 - Current durable requirements live in `docs/requirements.md`.
-- IDs use `ACT-001`, `UC-001`, `WF-001`, `FR-001`, `NFR-001`, and `OPR-001`.
-- Tests cite requirements they verify using `Requirement: FR-001`.
-- Draft requirement changes live in brief/approach/plan artifacts until approved.
+- IDs use the scheme the requirements file documents (`ACT-001`, `UC-001`, `FR-001` flat, or `UC-4`, `FR-4.1` scoped per use case); cite the spelling the file uses.
+- Tests cite requirements they verify using `Requirement: FR-001` or the invariant they assert.
+- Draft requirement changes live in `plan.md` under Changes outside the model until approved.
 - Canonical requirement edits require human approval unless explicitly delegated.
 
 Required operations are documented in `docs/requirements.md`: list actors, use cases, workflows, functional requirements, non-functional requirements, and operational requirements; assign/discover IDs; cite requirements; apply approved changes; retire/replace requirements; and validate/query references.

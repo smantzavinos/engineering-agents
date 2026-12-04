@@ -19,6 +19,10 @@ Skills reference these levels by their standard names. Repo documentation maps t
 | **Build** | Compilation, bundling, artifact generation succeeds | repo-wide | Before plan completion | "build" |
 | **Full verification** | All of the above pass together | repo-wide | Before declaring plan complete | "final gate" |
 
+### One E2E workflow spec per use case
+
+When the repo maintains requirements, the E2E level is organized by use case: one workflow spec per use case walks its happy path and failure paths and asserts each of its invariants (see Sequence-Doc Reference Implementation in `docs/references/requirements.md`). A plan that changes a use case extends its existing spec rather than adding a parallel one. Demo recording modes (a `DEMO_VIDEO` flag, a capture lane) run on demand or on a schedule and stay out of pull-request CI: the suite that gates a pull request never depends on video output.
+
 ---
 
 ## How Skills Use These Levels

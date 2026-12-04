@@ -30,7 +30,7 @@ Read these references to understand what a well-configured repo looks like:
 - [references/repo-requirements.md](references/repo-requirements.md) — documentation structure requirements
 - [references/standard-test-levels.md](references/standard-test-levels.md) — test level definitions repos must map to
 - `engineering-agents` repo doc `docs/references/task-tracking.md` — required backlog hooks
-- `engineering-agents` repo doc `docs/references/requirements.md` — optional requirements hooks
+- `engineering-agents` repo doc `docs/references/requirements.md` — optional requirements hooks, the layouts to offer by posture, and the evidence tiers per use case
 - [references/agent-configuration.md](references/agent-configuration.md) — model/agent setup per repo
 - `engineering-agents` repo doc `docs/references/pattern-catalog.md` — the pattern catalog contract for repos whose plans carry an architecture model
 
@@ -61,6 +61,7 @@ Check for presence AND quality of:
 - [ ] Agent-discovered follow-up capture policy documented, including whether agents must ask before creating items or have pre-authorization for non-critical follow-ups
 - [ ] Requirements posture documented: maintains requirements, does not maintain separate requirements, unclear, or likely needed but missing
 - [ ] Requirements mechanism documents all required hooks if repo maintains requirements: store, actors/personas, use cases, workflows/scenarios, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved changes, retire/change requirements, validation/query commands if any, and approval policy
+- [ ] If the repo has user-facing workflows and an E2E suite (sequence-doc layout): each use case has a sequence document with numbered invariants citing FRs, one E2E workflow spec, and a traceability index whose header says it is not a coverage claim
 - [ ] Tool-backed task/requirement hooks document exact commands, auth/access expectations, read-only vs mutating behavior, approval requirements, and fallback when a command/tool is unavailable
 - [ ] Design rules (if UI exists)
 - [ ] If the repo uses a worktree pool or parallel E2E: test-service port ranges are outside the OS ephemeral range (or reserved from it), and the harness refuses a base that isn't
@@ -72,6 +73,7 @@ Check for presence AND quality of:
 - [ ] Architecture Decision Records (ADRs)
 - [ ] Issues and learnings log
 - [ ] Plans directory README with repo-specific guidance
+- [ ] Demo evidence linked from the sequence documents, recorded from the workflow spec and hosted outside the repo; a generated coverage report when the suite is large
 
 **Agent configuration:**
 - [ ] `.pi/settings.json` exists with `subagents.agentOverrides` (if repo needs non-default models)
@@ -103,7 +105,7 @@ For documents that exist, evaluate:
 - **Task tracking:** Does the repo define every required task-tracking hook from the engineering-agents `docs/references/task-tracking.md`: backlog store, create item, stable ID, reference format, source backlink format, list inbox/untriaged, list `Up next`, mark ready/done/canceled/deferred, move to `Your turn`, and critical/blocking policy? Is `Up next` human-controlled or explicitly delegated? Are agents allowed to create items directly or must they ask?
 - **Delivery pipeline (if adopted):** Does the task-tracking doc also map the pipeline hooks from the engineering-agents `docs/references/task-tracking.md` (`Your turn` with `Waiting for`, Stage/Autonomy, claim, gate comment, item–PR link, PR label families), and does the repo record which scheduled jobs run? If the repo shares a board with other repositories, does the task-tracking doc name the board and say that the repo's entry in the board's `repositories` map has been handed over?
 - **Requirements posture:** Is the repo's requirements posture explicit? Report one of: maintains requirements, explicitly no separate requirements system, unclear, or likely needed but missing.
-- **Requirements:** If the repo maintains requirements, does it define every required requirements hook from the engineering-agents `docs/references/requirements.md`: requirements store, actor/persona definitions, use case definitions, workflow/scenario definitions, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved requirement changes, retire/change requirements, validation/query commands if any, and approval policy? Are mutating operations and human approval boundaries clear?
+- **Requirements:** If the repo maintains requirements, does it define every required requirements hook from the engineering-agents `docs/references/requirements.md`: requirements store, actor/persona definitions, use case definitions, workflow/scenario definitions, functional requirements, non-functional requirements, operational requirements, stable IDs, reference format, test citation format, traceability rules, apply approved requirement changes, retire/change requirements, validation/query commands if any, and approval policy? Are mutating operations and human approval boundaries clear? Under the sequence-doc layout, does each use case's sequence document state the invariants its tests assert, and is there one workflow spec per use case?
 - **PR review process:** Does the repo have a `pr-review-hooks.md` manifest at its root answering the required hooks from the engineering-agents `docs/references/pr-review.md`: review inputs, local review rules, verification commands, evidence captures, PR tracking, and merge gate? Are the verification rows runnable commands and is the merge gate explicit?
 - **Agent role → model assignment:** Does the repo define which model fills each active role from the engineering-agents `docs/references/agent-roles.md` (`plan-author`, `implementer`, `reviewer`, `helper`, `researcher`, `oracle`)? Check: every role has a named model or an explicit "default" record; a manual fallback order is stated for critical roles (not `fallbackModels`, which is unsupported); the mapping lives in the repo's agent-configuration surface and is auditable. A repo that cannot state its role→model mapping fails assessment.
 - **Tool availability:** For GitHub Projects, CLIs, or other external systems, are required tools installed/authenticated and are fallback procedures documented when access is unavailable?
@@ -122,9 +124,10 @@ For documents that exist, evaluate:
   2. GitHub Issues + Project workflow (on a board that already serves another repository, prepare this repo's `repositories` entry for the human; see Option B)
   3. Existing tracker/tool integration
 - Requirements skeleton if requested and requirements are relevant. Ensure the skeleton maps every required requirements hook with an operations table, ID/citation policy, test citation format, approval boundary, and sample actor/use case/workflow/requirement entries. Offer the user:
-  1. Simple Markdown requirements (`docs/requirements.md`)
-  2. Existing requirements CLI/tool integration
-  3. No requirements system yet; document that requirements are not maintained separately
+  1. Simple Markdown requirements (`docs/requirements.md`) for tooling, infrastructure, and process repos
+  2. Sequence-doc layout (`docs/requirements/`, from `templates/requirements-sequence-docs/`) for repos with user-facing workflows and an E2E suite
+  3. Existing requirements CLI/tool integration
+  4. No requirements system yet; document that requirements are not maintained separately
 - `pr-review-hooks.md` manifest at the repo root, drafted from the engineering-agents `docs/references/pr-review.md` hooks. Point at the rule files that already exist rather than restating them; every verification row must be a runnable command; name the evidence method and the merge gate explicitly.
 - AGENTS.md skeleton with proper references
 - For the architecture model: the path file, named in the agent guide. A missing or thin catalog is not created here: say so, and point to the `map-patterns` skill, which writes it with the human
@@ -259,11 +262,11 @@ If the repo already uses Beads, Linear, Jira, or another tracker, document the e
 
 ## Requirements Setup Guide
 
-When setting up requirements handling for a repo, do not force a requirements system if the repo does not maintain requirements. If requirements are relevant, prefer the simplest mechanism that gives agents stable IDs and clear approval boundaries.
+When setting up requirements handling for a repo, do not force a requirements system if the repo does not maintain requirements. If requirements are relevant, prefer the simplest mechanism that gives agents stable IDs and clear approval boundaries. Choose by posture: user-facing workflows with an end-to-end suite → sequence-doc layout (Option A2); tooling, infrastructure, or process repo → single file (Option A); a requirements CLI or tracker already in place → Option B; no durable product expectations → Option C.
 
 ### Option A: Simple Markdown requirements
 
-Use for small repos or early-stage projects.
+Use for small repos, tooling and infrastructure repos, and early-stage projects without user-facing workflows.
 
 Create `docs/requirements.md` with current accepted requirements and an operations table:
 
@@ -286,11 +289,11 @@ This file is the canonical source for current accepted requirements.
 | List non-functional requirements | Read `## Non-Functional Requirements` |
 | List operational requirements | Read `## Operational Requirements` |
 | Assign ID | Find highest existing prefix and use next number |
-| Cite requirement | Use IDs such as `FR-001`, `NFR-002`, `OPR-003` in briefs, plans, worklogs, reviews, commits, and summaries |
+| Cite requirement | Use IDs such as `FR-001`, `NFR-002`, `OPR-003` in plans, reviews, commits, and summaries |
 | Cite requirement in tests | Add a test comment or metadata line: `Requirement: FR-001` |
-| Apply approved requirement change | Edit this file as part of the approved plan task |
-| Retire or replace requirement | Remove/replace the current requirement; record rationale in the approving plan/worklog |
-| Validate/query requirements | Use `rg "(ACT|UC|WF|FR|NFR|OPR)-[0-9]{3}" docs/requirements.md` |
+| Apply approved requirement change | Edit this file in the change the approved `plan.md` lists for it, under Changes outside the model |
+| Retire or replace requirement | Remove/replace the current requirement; record the rationale in the approving plan |
+| Validate/query requirements | Use `rg -o "(ACT|UC|WF|FR|NFR|OPR)-[0-9]+(\.[0-9]+)?" docs/requirements.md` |
 | Approval policy | Ask before editing canonical requirements unless explicitly delegated |
 
 ## Actors / Personas
@@ -359,11 +362,22 @@ Details: `docs/requirements.md`
 
 Rules:
 - Durable current requirements live in `docs/requirements.md`.
-- IDs use `ACT-001`, `UC-001`, `WF-001`, `FR-001`, `NFR-001`, and `OPR-001`.
-- Tests cite requirements they verify using `Requirement: FR-001`.
-- Draft requirement changes live in brief/approach/plan artifacts until approved.
+- IDs use the scheme in this file (`ACT-001`, `UC-001`, `WF-001`, `FR-001`, `NFR-001`, `OPR-001`, or use-case-scoped `UC-4`, `FR-4.1`); cite the spelling the file uses.
+- Tests cite requirements they verify using `Requirement: FR-001` or the invariant they assert.
+- Draft requirement changes live in `plan.md` under Changes outside the model until approved.
 - Canonical requirement edits require human approval unless explicitly delegated.
 ```
+
+### Option A2: Sequence-doc layout
+
+Use when the repo has user-facing workflows and an end-to-end suite. Copy `templates/requirements-sequence-docs/` into `docs/requirements/` and fill in the README's operations table; the templates hold placeholders, not invented use cases.
+
+- `requirements.md` — actors, use cases, and requirements as in Option A, with use-case-scoped IDs (`UC-4`, `FR-4.1`) when every FR belongs to one use case
+- `sequences/UC-XX_<slug>.md` — one per use case: participants, happy path, failure paths, and numbered **Invariants asserted**, each citing its FRs
+- `traceability.md` — one row per use case naming its sequence document, workflow spec, and contract tests; its header says it is a discovery aid, not a coverage claim
+- `README.md` — the citation chain (`FR-4.1` → `UC-04` › Invariants asserted › 2 → test file and assertion), the approval-status header, retire rules, the ID spelling, and the **Not verified** list
+
+Evidence per use case, in order: contract tests for pure-logic invariants; one E2E workflow spec per use case that asserts each invariant; optionally a demo recorded from that same spec and hosted outside the repo; optionally a generated coverage report. Recording modes stay out of PR CI. The layout, the sequence-document template, and the hosting options table are in the engineering-agents `docs/references/requirements.md` § Sequence-Doc Reference Implementation.
 
 ### Option B: Existing requirements tool or CLI
 
@@ -494,7 +508,7 @@ Use severities consistently:
 
 ## Requirements Handling Status
 
-**Requirements posture:** maintains requirements | explicitly no separate requirements system | unclear | likely needed but missing
+**Requirements posture:** maintains requirements (single file / sequence-doc layout / CLI or tracker) | explicitly no separate requirements system | unclear | likely needed but missing
 
 | Hook | Repo implementation | Documented? | Mutating? | Approval clear? | Agent-ready? |
 |------|---------------------|-------------|-----------|-----------------|--------------|
@@ -506,11 +520,14 @@ Use severities consistently:
 | Non-functional requirements | <file/command> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
 | Operational requirements | <file/command> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
 | Assign/discover IDs | <rule/command> | ✅/❌/N/A | Maybe | ✅/❌/N/A | ✅/❌/N/A |
-| Cite requirements | <brief/plan/review format> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
+| Cite requirements and plan Requirement refs | <plan/review format> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
 | Test citation format | <comment/annotation/metadata format> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
 | Apply approved changes | <edit procedure/command> | ✅/❌/N/A | Yes | ✅/❌/N/A | ✅/❌/N/A |
 | Retire/replace requirements | <procedure/command> | ✅/❌/N/A | Yes | ✅/❌/N/A | ✅/❌/N/A |
 | Validate/query | <read-only command/report> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
+| Sequence documents with numbered invariants (sequence-doc layout) | <docs/requirements/sequences/> | ✅/❌/N/A | Yes | ✅/❌/N/A | ✅/❌/N/A |
+| E2E workflow spec per use case | <e2e/workflows/> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
+| Demo evidence and coverage report | <links; hosted outside the repo> | ✅/❌/N/A | No | N/A | ✅/❌/N/A |
 | Tool/auth requirements | <CLI/access/fallback> | ✅/❌/N/A | Maybe | ✅/❌/N/A | ✅/❌/N/A |
 
 ## Quick Wins (can fix in < 5 minutes)

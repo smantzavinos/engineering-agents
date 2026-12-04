@@ -2,6 +2,8 @@
 # Verify skill content quality: templates exist, skills have required sections
 # Requirement: FR-007
 # Requirement: FR-008
+# Requirement: FR-009
+# Requirement: FR-010
 # Requirement: NFR-003
 # Requirement: OPR-003
 set -euo pipefail
@@ -107,6 +109,55 @@ if grep -Fq '## Hermes (`pi -p`)' "$REPO_ROOT/skills/delegate/references/launchi
   pass "delegate launching-a-role reference covers Hermes (pi -p) alongside T3 and terminal Pi"
 else
   fail "delegate launching-a-role reference is missing the Hermes (pi -p) section"
+fi
+
+# Requirement trace in the Frontier skills (ADR 0014): a plan on a requirements-maintaining
+# repo names the requirements it satisfies or changes and the documents it edits.
+# Requirement: FR-010
+if grep -Fq 'Requirement refs' "$REPO_ROOT/skills/plan/SKILL.md" \
+  && grep -Fq 'findings-and-reference.md' "$REPO_ROOT/skills/plan/SKILL.md" \
+  && grep -Fq 'existing workflow spec' "$REPO_ROOT/skills/plan/SKILL.md"; then
+  pass "plan requires Requirement refs, accepts the companion findings document, and extends the use case's workflow spec"
+else
+  fail "plan must carry the requirement refs, companion findings, and workflow-spec hooks"
+fi
+
+if grep -Fq 'Requirement refs' "$REPO_ROOT/skills/review/SKILL.md" \
+  && grep -Fq 'major (`scope`)' "$REPO_ROOT/skills/review/SKILL.md" \
+  && grep -Fq 'traceability index' "$REPO_ROOT/skills/review/SKILL.md"; then
+  pass "review raises missing requirement refs as a major (scope) and checks invariants and the traceability index in code mode"
+else
+  fail "review must check requirement refs in plan mode and the invariant/traceability updates in code mode"
+fi
+
+if grep -Fq "requirement's invariant" "$REPO_ROOT/skills/test-quality/SKILL.md"; then
+  pass "test-quality lets a requirement invariant be the contract a test names"
+else
+  fail "test-quality must let a requirement invariant be the contract a test names"
+fi
+
+if grep -Fq 'use case or sequence document' "$REPO_ROOT/skills/scope/SKILL.md"; then
+  pass "scope accepts a use case or sequence document as documented scope"
+else
+  fail "scope must accept a use case or sequence document as documented scope"
+fi
+
+# assess-repo offers the sequence-doc layout by posture (ADR 0014)
+# Requirement: FR-009
+if grep -Fq 'Option A2: Sequence-doc layout' "$REPO_ROOT/skills/assess-repo/SKILL.md" \
+  && grep -Fq 'templates/requirements-sequence-docs/' "$REPO_ROOT/skills/assess-repo/SKILL.md" \
+  && [[ -s "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/README.md" ]] \
+  && ! grep -Fq 'Draft requirement changes live in brief/approach/plan artifacts' "$REPO_ROOT/skills/assess-repo/SKILL.md"; then
+  pass "assess-repo offers Option A2 from its scaffold and no longer routes drafts through retired sequential artifacts"
+else
+  fail "assess-repo must offer the sequence-doc layout (Option A2) with its scaffold"
+fi
+
+if cmp -s "$REPO_ROOT/docs/references/standard-test-levels.md" "$REPO_ROOT/skills/assess-repo/references/standard-test-levels.md" \
+  && grep -Fq 'One E2E workflow spec per use case' "$REPO_ROOT/docs/references/standard-test-levels.md"; then
+  pass "standard-test-levels copies are identical and carry the one-workflow-spec-per-use-case rule"
+else
+  fail "standard-test-levels copies must be identical and carry the one-workflow-spec-per-use-case rule"
 fi
 
 if [[ -f "$REPO_ROOT/tools/model-check.mjs" ]]; then
