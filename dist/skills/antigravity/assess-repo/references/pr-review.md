@@ -89,7 +89,7 @@ New repos: `assess-repo` drafts the manifest as part of repo setup.
 PR bodies use these sections, in this order. Leave out a section that has no
 content; never write `None.`. `Intent and scope` and `What changed / What did
 not change` are always present. Bot-written bodies start with `🤖 ` and follow
-the [comment style](comment-style.md) for wording.
+the comment style (comment-style.md) for wording.
 
 ```markdown
 ## Intent and scope

@@ -79,7 +79,7 @@ Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settin
 | `worker` | General ad-hoc implementation / `pi-tasks` fallback | Execution | Ad-hoc terminal or general edits |
 | `vision` | Screenshot, mockup, and visual analysis | Visual | Different multimodal model needed |
 
-Both T3 Code (`tools/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`) run this same Frontier role set ([ADR 0012](../../../docs/adr/0012-frontier-pipeline-everywhere.md)). See `docs/references/agent-roles.md`.
+Both T3 Code (`tools/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`) run this same Frontier role set (ADR 0012, `docs/adr/0012-frontier-pipeline-everywhere.md`). See `references/agent-roles.md` beside this file.
 
 ## Common Configurations
 

@@ -13,8 +13,8 @@ webhook, or another agent unless requested. A background terminal process is
 session-scoped and dies when its owning session ends. It cannot itself edit
 code; its `notify=true` completion wakes the conversation so the agent can
 act. Do not claim automation persists after session exit. (For persistent,
-cross-session PR monitoring, see the owner-level sweep in
-[PR automation](../../docs/hermes/pr-automation.md) — different mechanism,
+cross-session PR monitoring, see the owner-level sweep in the engineering-agents
+repo doc `docs/hermes/pr-automation.md` — different mechanism,
 different lifetime. Both can run on the same PR; its *Babysit coexistence*
 section defines who owns what.)
 

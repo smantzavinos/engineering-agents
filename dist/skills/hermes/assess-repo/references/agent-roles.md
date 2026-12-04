@@ -1,8 +1,8 @@
 # Agent Roles
 
 The harness-neutral inventory of agent roles in this repo's **Frontier Pipeline**
-([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md),
-[ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)): who does what across
+(ADR 0007 (adr/0007-frontier-pipeline-on-pi.md),
+ADR 0012 (adr/0012-frontier-pipeline-everywhere.md)): who does what across
 planning, implementation, and review, and the independence rules between them.
 Per-repo model assignments are a repo hook (see "Per-repo model assignment"
 below).
@@ -11,9 +11,9 @@ below).
 
 ### Frontier pipeline roles (Pi + T3 Code — canonical)
 
-Pi runs the [Frontier Pipeline](../frontier-pipeline.md) with these roles, under
+Pi runs the Frontier Pipeline (frontier-pipeline.md) with these roles, under
 T3 Code (`delegate_task` + `tools/role.mjs`) or in a terminal (`pi-subagents`);
-[ADR 0009](../adr/0009-delegation-through-t3.md). The launch recipe is
+ADR 0009 (adr/0009-delegation-through-t3.md). The launch recipe is
 `docs/references/launching-a-role.md` in the engineering-agents repo.
 
 | Role | Responsibility | Session |

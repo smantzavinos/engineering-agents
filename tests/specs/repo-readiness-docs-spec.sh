@@ -383,7 +383,7 @@ assert_file_contains "$REPO_ROOT/docs/references/agent-roles.md" "Implementer, l
 assert_file_contains "$REPO_ROOT/docs/references/agent-roles.md" "fails assessment" "Agent roles doc states the assessment consequence"
 assert_file_contains "$REPO_ROOT/skills/assess-repo/SKILL.md" "Agent role → model assignment" "Assess-repo checks role→model assignment"
 assert_file_contains "$REPO_ROOT/docs/orchestration.md" "references/agent-roles.md" "Orchestration doc routes to the canonical roles inventory"
-assert_file_contains "$REPO_ROOT/skills/assess-repo/references/agent-configuration.md" "docs/references/agent-roles.md" "Assess-repo agent config points at the roles doc"
+assert_file_contains "$REPO_ROOT/skills/assess-repo/references/agent-configuration.md" "references/agent-roles.md" "Assess-repo agent config points at the roles doc beside it in the bundle"
 
 # Hermes operations docs and skill reference map
 assert_file_contains "$REPO_ROOT/docs/hermes/README.md" "## Skill reference map" "Hermes README maps jobs to canonical skill paths"

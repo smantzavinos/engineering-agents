@@ -42,6 +42,17 @@ Keep target-repository inputs out of this manifest. For example, the dynamic wor
 its execution reference and runtime modules, while each target repository still owns its testing
 strategy and verification commands.
 
+**Links in materialized resources.** A file copied out of `docs/references/` was written for its
+repo location, so its relative links (`../adr/…`, `comment-style.md`) would resolve nowhere inside
+an installed bundle. The renderer rewrites every `[text](href.md[…])` in a materialized Markdown
+resource: when the target is another resource materialized into the **same** skill, the link is
+repointed at that copy (anchor kept); otherwise the model cannot reach it from the bundle at all,
+so the link becomes `text (repo/path.md)` — a citation, not a dead link. Skill-local files
+(`skills/<name>/references/*`) are copied verbatim and are **not** rewritten: write their links
+so they resolve inside the bundle, and name repo docs by path instead of linking out.
+`tests/specs/skill-render-spec.sh` fails on any relative `.md` link under `dist/skills/` that does
+not resolve inside its bundle.
+
 ### Macros
 
 **Delegation block** — expands to a harness-specific delegation call:

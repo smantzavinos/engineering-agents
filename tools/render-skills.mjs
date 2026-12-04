@@ -281,16 +281,45 @@ function buildRenderTree() {
         tree.set(path.join(harness.id, skill, rel), fs.readFileSync(path.join(skillDir, rel)));
       }
       // Materialize shared framework-owned resources into self-contained skill trees.
-      for (const resource of skillResources.get(skill) ?? []) {
+      const resources = skillResources.get(skill) ?? [];
+      for (const resource of resources) {
         const outputPath = path.join(harness.id, skill, resource.target);
         if (tree.has(outputPath)) {
           fail(`skill "${skill}" resource target collides with a local file: ${resource.target}`);
         }
-        tree.set(outputPath, fs.readFileSync(resource.sourcePath));
+        let contents = fs.readFileSync(resource.sourcePath);
+        if (resource.sourcePath.endsWith('.md')) {
+          contents = rewriteResourceLinks(contents.toString('utf8'), resource, resources);
+        }
+        tree.set(outputPath, contents);
       }
     }
   }
   return tree;
+}
+
+// A resource copied out of docs/ keeps links written for its repo location
+// (`../adr/…`, `comment-style.md`). Inside an installed skill bundle those
+// resolve nowhere. Rewrite each relative .md link: when its target is another
+// resource materialized into the same skill, point at that copy (keeping the
+// anchor); otherwise the model cannot reach it from the bundle at all, so the
+// link becomes its text followed by the plain repo path — still a citation,
+// no longer a dead link. Absolute URLs, mailto and bare-#anchor links are left
+// alone. Only well-formed `[text](href.md)` / `[text](href.md#anchor)` forms
+// are touched.
+const RESOURCE_LINK_RE = /\[([^\]]*)\]\(([^)\s]+\.md)(#[^)\s]*)?\)/g;
+
+function rewriteResourceLinks(markdown, resource, resources) {
+  const sourceDir = path.dirname(resource.sourcePath);
+  const byAbsolutePath = new Map(resources.map((r) => [path.resolve(r.sourcePath), r]));
+  return markdown.replace(RESOURCE_LINK_RE, (match, label, href, anchor = '') => {
+    if (/^[a-z]+:/i.test(href)) return match;
+    const absolute = path.resolve(sourceDir, href);
+    const sibling = byAbsolutePath.get(absolute);
+    if (!sibling) return `${label} (${href.replace(/^\.\.\//, '')})`;
+    const relative = path.relative(path.dirname(resource.target), sibling.target).split(path.sep).join('/');
+    return `[${label}](${relative || path.basename(sibling.target)}${anchor})`;
+  });
 }
 
 function walkFiles(root, prefix = '') {
