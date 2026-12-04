@@ -1,7 +1,6 @@
 """Owner command parser (scripts/commands.py) and its callers in both dispatchers.
 
 One tolerant parser for `<handle> <verb>` first lines.
-Requirement: FR-001
 """
 import os
 import pathlib

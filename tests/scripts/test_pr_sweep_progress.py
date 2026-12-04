@@ -2,8 +2,6 @@
 
 Label pattern: `review-bot:*` / `fix-bot:*` = a bot acts next; `needs-human:*` = a person acts next.
 Invariant: a PR never keeps a bot state label that no bot will act on.
-
-Requirement: FR-001
 """
 import importlib.util
 import json

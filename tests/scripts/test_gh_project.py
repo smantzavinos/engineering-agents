@@ -1,6 +1,4 @@
 """Unit tests for scripts/gh-project.py (GitHub Project v2 adapter); no network. commands.py: test_commands.py.
-
-Requirement: FR-001
 """
 import contextlib
 import importlib.util

@@ -3,7 +3,6 @@
 # Proves the dispatch contract in docs/references/delivery-pipeline.md §7: triage selection,
 # reply grammar and owner allowlist, consumed replies, discuss parking, reject, WIP limit,
 # pickup order, dead-session retry bound.
-# Requirement: FR-001
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 ROOT="$(repo_root)"

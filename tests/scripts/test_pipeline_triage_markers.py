@@ -1,6 +1,4 @@
 """Triage markers with attributes (fields=, decided=) are what the triage prompt writes; the dispatcher must read them.
-
-Requirement: FR-001
 """
 import importlib.util, os, pathlib, unittest
 from unittest import mock

@@ -1,5 +1,4 @@
 # Shared non-dry launcher contracts for the pipeline and PR sweep specs.
-# Requirement: FR-001
 # Callers provide t3_tick (invoke the dispatcher), t3_seed_session (in-flight
 # ledger), t3_seed_result (one deliverable result), and t3_expected_title.
 

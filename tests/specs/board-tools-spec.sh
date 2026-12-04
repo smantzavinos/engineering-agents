@@ -7,7 +7,6 @@
 # labels, migrate-your-turn, intake (bot-created -> Inbox, others -> Backlog), closed -> Done/Canceled,
 # close-proposal close/keep/auto-close, PR links, PR cards and labels, PR assignment, Waiting for reconciliation,
 # the owner digest, unheard replies (scripts/unheard.py), and every bot comment starting 🤖.
-# Requirement: FR-001
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT

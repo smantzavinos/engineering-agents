@@ -1,6 +1,4 @@
 """Only explicit machine-classified pending reviews may resume.
-
-Requirement: FR-001
 """
 import importlib.util
 import json

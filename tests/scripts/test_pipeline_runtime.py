@@ -1,6 +1,4 @@
 """Unit tests for scripts/pipeline_runtime.py (repeat filter, stopped alerts, quiet hours, shared WIP).
-
-Requirement: FR-001
 """
 import datetime
 import importlib.util

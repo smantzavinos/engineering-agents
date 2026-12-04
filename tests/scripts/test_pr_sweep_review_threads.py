@@ -1,6 +1,4 @@
 """Unanswered review threads (e.g. Copilot) must be answered before a PR counts as ready to merge.
-
-Requirement: FR-001
 """
 import os
 import runpy

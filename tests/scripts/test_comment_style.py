@@ -1,7 +1,6 @@
 """House-style checker for bot comments (scripts/comment_style.py, scripts/post-comment.py). Pure tests; no network.
 
 Rules: docs/references/comment-style.md.
-Requirement: FR-001
 """
 import datetime
 import importlib.util
