@@ -50,8 +50,8 @@ Every repo using this process should document the following hooks in `AGENTS.md`
 | Critical/blocking policy | What should an agent do when the item may affect current-plan correctness or safety? |
 | Tool/auth/fallback | What tool access is required, which operations mutate state, and what should agents do if the tool is unavailable? |
 
-Repos that run the [Delivery Pipeline](delivery-pipeline.md) also document
-that doc's [required repo hooks](delivery-pipeline.md#required-repo-hooks).
+Repos that run the Delivery Pipeline (delivery-pipeline.md) also document
+that doc's required repo hooks (delivery-pipeline.md).
 Agents perform every tracker operation through the `backlog` skill, which
 reads the repo's mapping and holds the rules.
 
@@ -106,14 +106,14 @@ Repos do not have to store these as literal fields, but they should map their tr
 | `Up next` | Human-approved queue; eligible for agent execution |
 | `In progress` | Actively being worked |
 | `In review` | Implementation is ready for human or final review |
-| `Your turn` | A person has to act: answer questions, approve a gate (design, plan, findings; see [Delivery Pipeline](delivery-pipeline.md#3-gate-protocol)), unblock a bot, decide on a PR or merge it. The display-only `Waiting for` field says which (`💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`; `⏳ Bot's turn` once a valid reply waits for the dispatcher); bots never read it |
+| `Your turn` | A person has to act: answer questions, approve a gate (design, plan, findings; see Delivery Pipeline (delivery-pipeline.md)), unblock a bot, decide on a PR or merge it. The display-only `Waiting for` field says which (`💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`; `⏳ Bot's turn` once a valid reply waits for the dispatcher); bots never read it |
 | `Done` | Completed |
 | `Canceled` | Explicitly closed without implementation |
 | `Icebox` | Intentionally captured but not active for agent processing |
 
 `Up next` should usually be human-controlled. Agents may recommend readiness, but should not start arbitrary backlog work without approval.
 
-How items move between these states, and which transitions a human, an agent, or a scheduled job makes, is defined in [Delivery Pipeline](delivery-pipeline.md).
+How items move between these states, and which transitions a human, an agent, or a scheduled job makes, is defined in Delivery Pipeline (delivery-pipeline.md).
 
 ### Kind / type
 
@@ -544,7 +544,7 @@ This repo uses GitHub Issues as canonical backlog items and the `<Project Name>`
 |-------|---------|
 | `Status` | Workflow state: Backlog, Inbox, Ready, Up next, In progress, Your turn, In review, Done, Canceled, Icebox (board name `Later`) |
 | `Waiting for` | Display only, on cards in `Your turn`: `💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`, or `⏳ Bot's turn` once a valid reply waits for the dispatcher. Set best-effort when a card enters `Your turn`, cleared when it leaves, corrected by board sync. Never an input to any decision |
-| `Stage` | Pipeline repos: `Design`, `Plan`, `Execute`, `Research`, `PR` (see [Delivery Pipeline](delivery-pipeline.md#item-fields)) |
+| `Stage` | Pipeline repos: `Design`, `Plan`, `Execute`, `Research`, `PR` (see Delivery Pipeline (delivery-pipeline.md)) |
 | `Autonomy` | Optional; `gated` (default; one Design gate, Plan gate only when the plan departs from the design) or `auto` (never a Plan gate) |
 | `Track` | Process depth: `fast-path`, `standard-implementation`, `analysis-spike`, `docs-process` (use these exact values; routers match on them) |
 | `Priority` | P0–P3 |
@@ -554,7 +554,7 @@ This repo uses GitHub Issues as canonical backlog items and the `<Project Name>`
 GitHub Project with their board names and descriptions, and
 `scripts/gh-project.py labels` creates the workflow labels; both accept
 `--dry`. Use the adapter's `move` and `set` for every change so its guards
-apply (see [Delivery Pipeline](delivery-pipeline.md#5-scheduled-jobs)).
+apply (see Delivery Pipeline (delivery-pipeline.md)).
 
 ### Recommended labels
 

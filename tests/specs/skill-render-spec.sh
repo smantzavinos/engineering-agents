@@ -232,6 +232,40 @@ else
   pass "rendered skills reference no retired parallel machinery"
 fi
 
+# ------------------------------------------------------------
+# Rendered bundles must be self-contained: every relative .md link in any
+# rendered file (SKILL.md, references/, materialized docs/references/*) must
+# resolve inside the bundle. The renderer rewrites links in materialized
+# resources (siblings stay links, out-of-bundle targets become plain paths);
+# skill-local files are copied verbatim, so a broken link here is a canonical
+# source defect. Absolute URLs and bare-#anchor links are not checked.
+broken_links=0
+while IFS= read -r f; do
+  d="$(dirname "$f")"
+  while IFS= read -r link; do
+    [[ -z "$link" ]] && continue
+    if [[ ! -f "$d/$link" ]]; then
+      printf '    broken link: %s -> %s\n' "${f#"$REPO_ROOT"/}" "$link" >&2
+      broken_links=$((broken_links + 1))
+    fi
+  done < <(grep -oE '\]\([^)#:]+\.md' "$f" 2>/dev/null | sed 's/^](//')
+done < <(find "$REPO_ROOT/dist/skills" -name '*.md' | sort)
+if [[ "$broken_links" -eq 0 ]]; then
+  pass "every relative .md link in dist/skills resolves inside its bundle"
+else
+  fail "$broken_links relative .md link(s) in dist/skills do not resolve (see above); fix the canonical source or the resource link rewrite"
+fi
+# The rewrite itself: a materialized resource links a sibling that is also
+# materialized (work-item ships both delivery-pipeline.md and task-tracking.md)
+# and names an out-of-bundle target as plain text, not a link.
+if grep -Fq '[Task Tracking](task-tracking.md)' "$REPO_ROOT/dist/skills/pi/work-item/docs/references/delivery-pipeline.md" \
+  && grep -Fq 'ADR 0011 (adr/0011-retire-opencode.md)' "$REPO_ROOT/dist/skills/pi/work-item/docs/references/delivery-pipeline.md" \
+  && ! grep -Eq '\]\(\.\./adr/' "$REPO_ROOT/dist/skills/pi/work-item/docs/references/delivery-pipeline.md"; then
+  pass "renderer rewrites resource links: sibling stays a bundle link, out-of-bundle target becomes plain text"
+else
+  fail "renderer must rewrite links in materialized resources (sibling -> bundle link; ../adr -> plain text)"
+fi
+
 # Every rendered SKILL.md must carry the harness-correct compatibility value
 for harness in pi hermes antigravity; do
   bad=0

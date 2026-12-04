@@ -94,11 +94,6 @@ _No items yet._
 - Source: Downstream NixOS service alignment after landing `homeManagerModules.t3-code` in `6469eb5b` (`plans/2026_11_30_t3_pi_consolidation/plan.md`, 2026-12-01).
 - Notes: Mirrors the `nix/modules/pi/config.nix` pure-helper pattern consumed by both Home Manager (`default.nix`) and NixOS (`nixos-user.nix`). Keep `homeManagerModules.t3-code` option surface unchanged and add flake-eval coverage.
 
-### TASK-0014 — Normalize relative Markdown links in canonical and rendered skills
-- Status: Inbox
-- Summary: Audit and normalize relative Markdown links across `skills/architecture-model/SKILL.md`, `skills/work-item/SKILL.md`, `skills/babysit-pr/SKILL.md`, and `skills/software-development/SKILL.md` so rendered `dist/skills/` files do not carry broken repo-relative (`../../docs/...`) or ambiguous paths.
-- Source: Link check during `plans/2026_11_30_t3_pi_consolidation/plan.md` Phase 3 verification (2026-12-01).
-- Notes: Distinguish links that resolve inside an installed skill bundle (e.g., `references/pattern-catalog.md`) from repo-doc references (e.g., `docs/references/delivery-pipeline.md`), and consider adding a rendered-skill link assertion to `tests/specs/skill-render-spec.sh`. Re-run `node tools/render-skills.mjs --write` and `--check` when updating canonical skills.
 
 ## In progress
 
@@ -106,7 +101,11 @@ _No items yet._
 
 ## In review
 
-_No items yet._
+### TASK-0014 — Normalize relative Markdown links in canonical and rendered skills
+- Status: In review
+- Summary: Rendered skill bundles are self-contained: the renderer rewrites relative `.md` links in materialized resources (a sibling also materialized into the skill stays a bundle link; anything else becomes plain text with its repo path), `babysit-pr` and `assess-repo/references/agent-configuration.md` name repo docs by path instead of linking out of the bundle, and `tests/specs/skill-render-spec.sh` fails on any relative `.md` link under `dist/skills/` that does not resolve inside its bundle. The four skills named in the original summary were all fixed this way (`software-development` was removed with the Hermes delegation cleanup).
+- Source: Link check during `plans/2026_11_30_t3_pi_consolidation/plan.md` Phase 3 verification (2026-12-01).
+- Notes: Distinguishes links that resolve inside an installed skill bundle (e.g., `references/pattern-catalog.md`) from repo-doc references, and adds the rendered-skill link assertion the item asked for. Rule documented in `docs/skill-rendering.md` ("Links in materialized resources").
 
 ## Your turn
 

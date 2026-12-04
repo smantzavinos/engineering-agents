@@ -4,7 +4,7 @@ How one backlog item moves from `Inbox` to a PR that is ready for the human to
 merge, and which transitions are made by the human, by an agent in session, or
 by a scheduled job. This doc is the state machine that ties together
 [Task Tracking](task-tracking.md) (the item), the Frontier Pipeline
-(`docs/frontier-pipeline.md`, [ADR 0012](../adr/0012-frontier-pipeline-everywhere.md))
+(`docs/frontier-pipeline.md`, ADR 0012 (adr/0012-frontier-pipeline-everywhere.md))
 (the work), and the PR Review Process (`docs/references/pr-review.md`) (the PR).
 Those docs stay canonical for their own rules; this one defines only the states,
 the transitions, and who fires them.
@@ -27,11 +27,11 @@ below can be done by a human or an in-session agent.
 **Runtime.** Two runtimes start the scheduled jobs and their sessions: systemd
 timers with a T3 Code server (`docs/t3/README.md`, primary) and Hermes
 (`docs/hermes/README.md`). Both run the Frontier Pipeline
-([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md),
-[ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)) and install the same
+(ADR 0007 (adr/0007-frontier-pipeline-on-pi.md),
+ADR 0012 (adr/0012-frontier-pipeline-everywhere.md)) and install the same
 `work-item`, `plan`, `implement`, `review`, `run-plan`, `architecture-model`,
 `backlog`, `triage-backlog`, `pull-request`, and `babysit-pr`
-skills (OpenCode was retired by [ADR 0011](../adr/0011-retire-opencode.md)).
+skills (OpenCode was retired by ADR 0011 (adr/0011-retire-opencode.md)).
 
 Scheduled jobs follow the PR automation pattern (`docs/hermes/pr-automation.md`):
 the tick is a deterministic script with no LLM call, reads tracker state,
