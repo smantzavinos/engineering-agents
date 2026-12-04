@@ -379,7 +379,7 @@ source "$ROOT/tests/lib/t3-dispatch-cases.sh"
 t3_flow_cases
 
 # Unit tests for the decisions behind this flow (including the shared launcher).
-for t in test_pipeline_triage_markers test_pipeline_runtime test_session_launcher; do
+for t in test_pipeline_triage_markers test_pipeline_runtime test_session_launcher test_pipeline_workspace; do
   if UOUT="$(cd "$ROOT/tests/scripts" && "$PY" -m unittest -q "$t" 2>&1)"; then
     PASS=$((PASS+1)); echo "  PASS: unit tests: $t ($(grep -Eo 'Ran [0-9]+ tests' <<<"$UOUT"))"
   else

@@ -61,6 +61,8 @@ run_specs() {
               "$SCRIPT_DIR/specs/pi-btw-refresh-contract-spec.sh" \
               "$SCRIPT_DIR/specs/managed-package-install-state-spec.sh" \
               "$SCRIPT_DIR/specs/managed-package-status-spec.sh" \
+              "$SCRIPT_DIR/specs/pi-vendor-spec.sh" \
+              "$SCRIPT_DIR/specs/pi-module-content-spec.sh" \
               "$SCRIPT_DIR/specs/pi-startup-wrapper-spec.sh" \
               "$SCRIPT_DIR/specs/pi-dev-spec.sh" \
               "$SCRIPT_DIR/specs/hermes-docs-spec.sh" \
