@@ -143,7 +143,7 @@ Small repos can use a single `docs/backlog.md`. Larger repos can use GitHub Issu
 
 ### Requirements Handling
 
-If the repo maintains requirements, document how the repo maps the process-level requirements hooks from [Requirements Handling](./references/requirements.md) to repo-specific files, commands, and approval policy.
+If the repo maintains requirements, document how the repo maps the process-level requirements hooks from [Requirements Handling](./references/requirements.md) to repo-specific files, commands, and approval policy. Choose the layout by posture: a tooling, infrastructure, or process repo keeps the single `docs/requirements.md`; a repo with user-facing workflows and an E2E suite uses the sequence-doc layout, where each use case has a sequence document with numbered invariants and one workflow spec (Sequence-Doc Reference Implementation in that reference).
 
 At minimum, document:
 
@@ -157,7 +157,7 @@ At minimum, document:
 | Functional requirements | Where required behaviors/capabilities are defined |
 | Non-functional requirements | Where quality constraints are defined |
 | Operational requirements | Where deploy/operate/support constraints are defined |
-| Stable ID format | How briefs/plans/tests/reviews cite requirements durably |
+| Stable ID format | How plans, tests and reviews cite requirements durably |
 | Test citation format | How tests cite the requirements they verify |
 | Traceability rules | Which links are manually maintained and in which direction |
 | Apply approved changes | How execution updates canonical requirements after approval |
@@ -171,10 +171,10 @@ The root `AGENTS.md` should usually contain only a routing blurb:
 ```markdown
 ## Requirements
 - Posture: maintains requirements
-- System: Markdown requirements in `docs/requirements.md`
-- Stable IDs: `ACT-001`, `UC-001`, `WF-001`, `FR-001`, `NFR-001`, `OPR-001`
-- Tests cite requirements they verify using `Requirement: FR-001`
-- Draft requirement changes live in plan artifacts until approved
+- System: Markdown requirements in `docs/requirements.md` (single file) or `docs/requirements/` (sequence-doc layout)
+- Stable IDs: the scheme the requirements file documents (`ACT-001`, `UC-001`, `FR-001`, or use-case-scoped `UC-4`, `FR-4.1`)
+- Tests cite requirements they verify using `Requirement: FR-001` or the invariant they assert
+- Draft requirement changes live in `plan.md` under Changes outside the model until approved
 - Canonical requirement edits require human approval unless explicitly delegated
 ```
 
@@ -387,9 +387,9 @@ repo/
 ## Requirements
 - Posture: maintains requirements
 - Requirements: `docs/requirements.md`
-- Stable IDs: `ACT-001`, `UC-001`, `WF-001`, `FR-001`, `NFR-001`, `OPR-001`
-- Tests cite requirements they verify using `Requirement: FR-001`
-- Draft requirement changes live in plan artifacts until approved
+- Stable IDs: the scheme that file documents (here `ACT-001`, `UC-001`, `WF-001`, `FR-001`, `NFR-001`, `OPR-001`)
+- Tests cite requirements they verify using `Requirement: FR-001` or the invariant they assert
+- Draft requirement changes live in `plan.md` under Changes outside the model until approved
 - Canonical requirement edits require human approval unless explicitly delegated
 
 ## Coding Rules

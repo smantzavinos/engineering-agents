@@ -8,7 +8,7 @@ description: Decide which tests to write, keep or remove, and judge tests in rev
 A test earns its place by catching a credible regression that nothing else catches. More tests are not more proof.
 
 ## Before adding or changing a test
-1. What observable behavior, invariant or independent contract does it protect?
+1. What observable behavior, invariant or independent contract does it protect? On a repo that maintains requirements, the contract may be a requirement's invariant: name it in the test (`UC-04` invariant 2).
 2. What credible regression would make it fail?
 3. Why doesn't existing proof catch it?
    - Each contract has one primary owner, at the strongest boundary that can see it.

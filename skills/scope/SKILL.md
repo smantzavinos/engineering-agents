@@ -8,7 +8,7 @@ description: Turn a prototype or a documented scope (issue, spec, or conversatio
 You are the orchestrator, working with the human.
 - **Input (parallel entry paths):**
   - a **prototype branch and its `PROTOTYPE.md`** (when the quickest way to specify the behavior was building to learn), **or**
-  - a **documented scope** (a backlog work item / issue, spec, design note, or direct conversation) when the desired behavior is already clear without a prototype.
+  - a **documented scope** (a backlog work item / issue, spec, design note, use case or sequence document, or direct conversation) when the desired behavior is already clear without a prototype.
 - **Output:** an approved `plan.md` with its model, which `run-plan` builds without further questions. Rarely, an approved `epic.md`, which `run-epic` runs.
 
 When starting from a prototype, the prototype defines the behavior — every accepted demo behavior becomes an acceptance scenario, and your job is to find what the prototype skipped (error paths, permissions, lifecycle, data changes, docs). When starting from a documented scope, agree the exact acceptance scenarios and boundaries directly with the human before planning. From the plan loop onward, both inputs run the exact same pipeline.

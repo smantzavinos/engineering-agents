@@ -36,6 +36,7 @@ Pi runs the [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-front
 ```text
 plans/2026_05_01_add_user_notifications/
 ├── PROTOTYPE.md            # Optional: throwaway prototype handoff
+├── findings-and-reference.md  # Optional: evidence behind plan.md's Goal and Context
 ├── plan.md                 # Short (~120 lines): why, scenarios, contracts, gates, approval lines
 ├── model.c4ish.json        # Diagram model built from the project's pattern catalog
 ├── review.md               # Review ledger, implementer evidence, recorded deviations
@@ -43,6 +44,10 @@ plans/2026_05_01_add_user_notifications/
 ```
 
 For rare multi-plan initiatives (`run-epic`), an `epic.md` sits at the epic root with one child plan directory per distinct workstream (each with its own `plan.md`, `model.c4ish.json`, and `review.md`). Diagrams and HTML tour pages are generated from `model.c4ish.json` and never committed.
+
+`findings-and-reference.md` is evidence, not design: what was read or measured while planning, with links to the source documents. It supports the plan's Goal and Context, carries no approval line, and replaces the retired `findings/` directory described under Sequential Pipeline Plan Directories.
+
+When the repo maintains requirements, `plan.md` also carries the requirement trace; see Requirement Traceability in Plan Artifacts below.
 
 ---
 
@@ -346,7 +351,23 @@ Post-implementation review (see the review-code skill for full template). Contai
 
 ## Requirement Traceability in Plan Artifacts
 
-When a repo maintains requirements, plan artifacts should cite stable requirement IDs where useful:
+When a repo maintains requirements, plan artifacts cite stable requirement IDs. The Frontier Pipeline carries the trace in three places:
+
+| Artifact | Requirement role |
+|----------|------------------|
+| `plan.md` → Goal | **Requirement refs**: the IDs the plan satisfies or changes. Required when the plan touches a use case; the reviewer treats a missing line as a major there, and as a minor elsewhere |
+| `plan.md` → Changes outside the model | One list item per requirement document the plan edits (a use case's sequence document, the traceability index), so the human approves the edits with the plan |
+| `plan.md` → Tests | A use case's new or changed invariants are asserted in its existing workflow spec, not in a parallel one |
+| `review.md` | Plan mode checks the refs and the listed documents; code mode checks that the documents changed as approved, that each invariant is asserted, and that the workflow spec ran |
+| The implementing change | Applies the approved edits and records the changed IDs in its commits and pull request |
+
+A companion `findings-and-reference.md` may hold the evidence behind the refs: the documents read, the gaps found, and links to the source. It carries no approval line.
+
+Canonical requirements docs should normally contain current accepted requirements. Draft or unclear requirement changes stay in planning artifacts until approved and applied. On the sequence-doc layout (`docs/references/requirements.md`), a use case's sequence document may itself be the documented scope a plan starts from: its failure paths and unverified invariants are the plan's raw material.
+
+### Historical: sequential pipeline artifacts
+
+The sequential pipeline (retired by [ADR 0012](adr/0012-frontier-pipeline-everywhere.md)) spread the same trace over four artifacts:
 
 | Artifact | Requirement role |
 |----------|------------------|
@@ -355,8 +376,6 @@ When a repo maintains requirements, plan artifacts should cite stable requiremen
 | `plan.md` | Maps approved requirement edits to implementation tasks and cites requirement refs per task |
 | `worklog.md` | Records requirement changes applied during execution |
 | `code_review.md` | Checks implementation against cited requirements and flags undocumented requirement changes |
-
-Canonical requirements docs should normally contain current accepted requirements. Draft or unclear requirement changes stay in planning artifacts until approved and applied.
 
 ---
 
