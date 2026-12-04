@@ -1,6 +1,4 @@
 """Contract tests for scripts/session_launcher.py (launcher-contract.md).
-
-Requirement: FR-001
 """
 import contextlib
 import importlib.util

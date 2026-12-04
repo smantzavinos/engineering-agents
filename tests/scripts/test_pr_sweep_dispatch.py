@@ -1,7 +1,6 @@
 """Unit tests for the pure decisions in scripts/pr-sweep-dispatch.py.
 
 Replaces the claimState checks that lived with the retired monitor script.
-Requirement: FR-001
 """
 import contextlib
 import importlib.util

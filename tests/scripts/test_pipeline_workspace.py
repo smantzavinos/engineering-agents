@@ -3,8 +3,6 @@
 Covers pipeline-dispatch.py (repo_env, prompts, submodule-safe worktree cleanup),
 gh-project.py (workspace PR normalization and repo_config), and board-sync.py
 (cross-repo PR reference matching).
-
-Requirement: FR-001
 """
 import importlib.util
 import os

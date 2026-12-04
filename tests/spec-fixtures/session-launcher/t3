@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fake CLI for dispatcher specs. Requirement: FR-001
+# Fake CLI for dispatcher specs.
 set -euo pipefail
 if [[ -n "${T3_TEST_TRACE:-}" ]]; then
   { printf '%s\t' "$@"; printf '\n'; } >> "$T3_TEST_TRACE"

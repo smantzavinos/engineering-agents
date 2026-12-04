@@ -4,7 +4,6 @@
 # review-bot:queued dispatches a review; a push after a passed review re-queues it; legacy pr:* labels
 # are renamed; Copilot-review rounds, CI gate, owner commands, resolve-only re-review, prompt rendering.
 # Finer decisions are unit-tested in tests/scripts/.
-# Requirement: FR-001
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../lib/common.sh"
 ROOT="$(repo_root)"
