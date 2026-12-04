@@ -100,8 +100,6 @@ _No items yet._
 
 ## In review
 
-_No items yet._
-
 ### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
 - Status: In review
 - Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end. Includes the `assess-repo` prerequisites: a committed pattern-catalog path file and `c4ish` profile named by the root `AGENTS.md`.
