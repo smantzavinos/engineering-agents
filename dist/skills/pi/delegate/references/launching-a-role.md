@@ -30,7 +30,7 @@ and report the model and set.
      "mode": "async",
      "target": {
        "providerInstanceId": "pi",
-       "model": "openai-codex/gpt-5.6-sol",
+       "model": "openai-codex/gpt-6.2-sol",
        "options": { "thinking": "medium" }
      },
      "task": "Read your installed agents/implementer.md from the Pi agent directory and follow the implement, architecture-model, delegate and test-quality skills. You may delegate bounded helper errands. Build the approved plan at <path> from <base>."

@@ -4,7 +4,7 @@
 { modelSet ? "direct", zaiEnabled ? true }:
 let
   role = model: thinking: { inherit model thinking; };
-  codex = role "openai-codex/gpt-5.6-sol";
+  codex = role "openai-codex/gpt-6.2-sol";
   copilot = model: role "github-copilot/${model}";
   flash = role (if zaiEnabled then "zai-coding-plan/glm-5.3-flash" else "openai-codex/gpt-5.6-luna");
 
@@ -42,7 +42,7 @@ in
   enabledModels = if modelSet == "copilot" then [ "github-copilot/*" ] else [
     "openai-codex/gpt-5.6-luna"
     "openai-codex/gpt-5.6-terra"
-    "openai-codex/gpt-5.6-sol"
+    "openai-codex/gpt-6.2-sol"
   ] ++ lib.optionals zaiEnabled [
     "zai-coding-plan/glm-5.2"
     "zai-coding-plan/glm-5.3"

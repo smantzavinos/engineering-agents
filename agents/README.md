@@ -78,8 +78,8 @@ Repos should override role models or thinking levels in `.pi/settings.json` usin
 
 | role | `direct` (z.ai enabled) | `copilot` |
 |---|---|---|
-| `plan-author` | `openai-codex/gpt-5.6-sol`, high | `github-copilot/claude-opus-5.5`, high |
-| `implementer` | `openai-codex/gpt-5.6-sol`, medium | `github-copilot/gpt-6.2-sol`, medium |
+| `plan-author` | `openai-codex/gpt-6.2-sol`, high | `github-copilot/claude-opus-5.5`, high |
+| `implementer` | `openai-codex/gpt-6.2-sol`, medium | `github-copilot/gpt-6.2-sol`, medium |
 | `reviewer` | `zai-coding-plan/glm-5.3`, high | `github-copilot/claude-opus-5.5`, high |
 | `helper` | `zai-coding-plan/glm-5.3-flash`, low | `github-copilot/claude-haiku-5.5`, low |
 

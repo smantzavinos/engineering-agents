@@ -1,7 +1,7 @@
 ---
 name: vision
 description: Multimodal visual analysis agent. Analyzes screenshots, UI mockups, design comps, and visual diffs. Delegated to when visual reasoning is needed.
-model: openai-codex/gpt-5.6-sol
+model: openai-codex/gpt-6.2-sol
 thinking: medium
 tools: read, bash
 ---
