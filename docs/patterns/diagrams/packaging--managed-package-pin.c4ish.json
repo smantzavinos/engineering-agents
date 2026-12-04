@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "id": "pattern-packaging-managed-package-pin",
+  "title": "packaging/managed-package-pin: golden example, spec",
+  "views": [
+    {
+      "id": "engineering",
+      "kind": "engineering",
+      "title": "Managed-package pin",
+      "focus": ["One 40-hex commit, declared once in the package spec and once as rev and tarball."]
+    }
+  ],
+  "elements": [
+    {
+      "id": "config",
+      "kind": "component",
+      "title": "Package declarations",
+      "subtitle": "config.nix: managedPackages + gitSources",
+      "pattern": "packaging/managed-package-pin",
+      "change": "reused",
+      "code": ["nix/modules/pi/config.nix"]
+    },
+    { "id": "archive", "kind": "external", "title": "github.com archive", "change": "reused" },
+    { "id": "spec", "kind": "component", "title": "Pin spec", "subtitle": "pi-vendor-spec.sh", "change": "reused" },
+    { "id": "proofSet", "kind": "data", "title": "proof-set.json", "change": "reused" }
+  ],
+  "relationships": [
+    { "id": "configReferencesArchive", "from": "config", "to": "archive", "kind": "references", "enforcement": "platform", "label": "rev + sha256 tarball", "change": "reused" },
+    { "id": "specReadsConfig", "from": "spec", "to": "config", "kind": "reads", "enforcement": "our-code", "label": "pair stays in step", "change": "reused" },
+    { "id": "proofSetReferencesConfig", "from": "proofSet", "to": "config", "kind": "references", "enforcement": "our-code", "label": "sourceSpec commit", "change": "reused" }
+  ],
+  "tours": [
+    {
+      "id": "review",
+      "title": "Review",
+      "steps": [
+        {
+          "id": "golden",
+          "title": "The golden example",
+          "view": "engineering",
+          "focus": ["config"],
+          "select": "config",
+          "body": "pi-guardrails pins commit 678bcb6 twice in config.nix: as the package spec and as the gitSources rev and tarball. pi-vendor-spec.sh fails when the pair drifts; Nix refuses a tarball whose hash changed."
+        }
+      ]
+    }
+  ]
+}

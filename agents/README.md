@@ -71,3 +71,22 @@ Used by `scope`, `run-plan`, and `run-epic` in T3 Code and terminal Pi.
 ## Per-Repo Model Overrides
 
 Repos should override role models or thinking levels in `.pi/settings.json` using `subagents.agentOverrides` rather than copying agent files into `.pi/agents/`. Both T3 Code (`skills/delegate/role.mjs`) and terminal Pi (`pi-subagents`) read this key — even though `pi-subagents` itself is not loaded in T3. That keeps the canonical checked-in agent prompts centralized while allowing repo-local tuning. See `skills/assess-repo/references/agent-configuration.md` for details.
+
+### This repository's role → model assignment
+
+`engineering-agents` ships the canonical `agents/*.md` and adds no `.pi/settings.json` of its own: `.pi/*` is ignored on purpose, because a project override would shadow the installed model set at `role.mjs` resolution time. The assignment is the `model:` line of each agent file, which `nix/modules/pi/model-sets.nix` keeps aligned with the installed model set. `tests/specs/flake-eval-spec.sh` asserts that every installed agent runs its model.
+
+| role | `direct` (z.ai enabled) | `copilot` |
+|---|---|---|
+| `plan-author` | `openai-codex/gpt-5.6-sol`, high | `github-copilot/claude-opus-5.5`, high |
+| `implementer` | `openai-codex/gpt-5.6-sol`, medium | `github-copilot/gpt-6.2-sol`, medium |
+| `reviewer` | `zai-coding-plan/glm-5.3`, high | `github-copilot/claude-opus-5.5`, high |
+| `helper` | `zai-coding-plan/glm-5.3-flash`, low | `github-copilot/claude-haiku-5.5`, low |
+
+With z.ai disabled, `reviewer` and `helper` fall back to Codex models inside the `direct` set.
+
+Manual fallback when a provider is unavailable on a machine, in this order:
+
+1. Switch the model set (`pi.modelSet`), so every role moves together.
+2. Override one role through `.pi/settings.json` `subagents.agentOverrides`, which T3 Code and Pi both resolve.
+3. Never edit `agents/*.md` for one machine, and never run `reviewer` on the implementer's model: a review must come from a fresh context and another provider.
