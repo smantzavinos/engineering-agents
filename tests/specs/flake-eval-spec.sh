@@ -541,6 +541,28 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi enabledModels is missing GLM 5.4"
   fi
 
+  # Thinking levels: pi offers only the levels a model's thinkingLevelMap leaves
+  # non-null, and its api.z.ai auto-detect sets supportsReasoningEffort=false, so
+  # without compat the effort is never sent. Mirror pi's bundled zai catalog and
+  # docs.z.ai: GLM 5.4/5.3/5.3-Flash = low|high|max (thinking always on),
+  # GLM 5.2 = none|high|max, older GLM 5.x/4.7 only toggle thinking.type.
+  if jq -e '
+      .providers["zai-coding-plan"].models as $m
+      | ( $m | map(select(.id == "glm-5.4" or .id == "glm-5.3" or .id == "glm-5.3-flash"))
+            | length == 3
+              and all(.thinkingLevelMap == {off:null,minimal:null,low:"low",medium:null,high:"high",xhigh:null,max:"max"}
+                      and .compat.supportsReasoningEffort == true) )
+        and ( $m | any(.id == "glm-5.2"
+                      and .thinkingLevelMap == {off:"none",minimal:null,low:null,medium:null,high:"high",xhigh:null,max:"max"}
+                      and .compat.supportsReasoningEffort == true) )
+        and ( $m | map(select(.id == "glm-5.1" or .id == "glm-5" or .id == "glm-5-turbo" or .id == "glm-4.7"))
+              | length == 4 and all(.thinkingLevelMap == {minimal:null,low:null,medium:null}) )
+    ' "$PI_FILES/.pi/agent/models.json" >/dev/null 2>&1; then
+    pass "models.json maps GLM thinking levels to Z.ai reasoning_effort (5.4/5.3/5.3-Flash: low|high|max; 5.2: none|high|max; 5.x/4.7: toggle)"
+  else
+    fail "models.json GLM thinkingLevelMap/compat does not match Z.ai reasoning_effort levels"
+  fi
+
   if jq -e '.providers | has("github-copilot") | not' "$PI_FILES/.pi/agent/models.json" >/dev/null 2>&1; then
     pass "models.json leaves Copilot definitions to Pi's own catalog by default"
   else

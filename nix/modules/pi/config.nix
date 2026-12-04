@@ -775,33 +775,48 @@ let
       Current stack/context will be provided below. Always respect it.
     '';
 
-    models = builtins.toJSON {
-      providers = {
-        zai-coding-plan = {
-          apiKey = "$ZAI_API_KEY";
-          baseUrl = "https://api.z.ai/api/coding/paas/v4";
-          api = "openai-completions";
-          models = [
-            { id = "glm-5.4"; name = "GLM 5.4"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; input = [ "text" "image" ]; }
-            { id = "glm-5.3"; name = "GLM 5.3"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; }
-            { id = "glm-5.3-flash"; name = "GLM 5.3 Flash"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; input = [ "text" "image" ]; }
-            { id = "glm-5.2"; name = "GLM 5.2"; contextWindow = 1048576; maxTokens = 131072; reasoning = true; }
-            { id = "glm-5.1"; name = "GLM 5.1"; contextWindow = 204800; maxTokens = 131072; reasoning = true; }
-            { id = "glm-5"; name = "GLM 5"; contextWindow = 204800; maxTokens = 131072; reasoning = true; }
-            { id = "glm-5-turbo"; name = "GLM 5 Turbo"; contextWindow = 200000; maxTokens = 131072; reasoning = true; }
-            { id = "glm-4.7"; name = "GLM 4.7"; contextWindow = 204800; maxTokens = 131072; reasoning = true; }
-            { id = "glm-4.7-flash"; name = "GLM 4.7 Flash"; contextWindow = 131072; maxTokens = 8192; }
-            { id = "glm-4.6v"; name = "GLM 4.6 Vision"; contextWindow = 131072; maxTokens = 16384; input = [ "text" "image" ]; }
-            { id = "glm-4.5v"; name = "GLM 4.5 Vision"; contextWindow = 131072; maxTokens = 16384; input = [ "text" "image" ]; }
-            { id = "glm-4.6"; name = "GLM 4.6"; contextWindow = 131072; maxTokens = 16384; }
-            { id = "glm-4.5"; name = "GLM 4.5"; contextWindow = 131072; maxTokens = 16384; }
-            { id = "glm-4.5-air"; name = "GLM 4.5 Air"; contextWindow = 131072; maxTokens = 8192; }
-            { id = "glm-4.5-flash"; name = "GLM 4.5 Flash"; contextWindow = 131072; maxTokens = 8192; }
-          ];
+    # GLM thinking levels. /thinking offers the levels a model's thinkingLevelMap
+    # leaves non-null, and for api.z.ai pi auto-detects thinkingFormat "zai"
+    # (thinking.type only) with supportsReasoningEffort=false, so without both
+    # fields every level from minimal to high sends the same request and the model
+    # runs at its default depth. Mirror pi's bundled zai catalog, which matches
+    # docs.z.ai/api-reference/llm/chat-completion: GLM 5.4/5.3/5.3-Flash take
+    # low|high|max with thinking always on, GLM 5.2 takes none|high|max, and the
+    # older GLM 5.x/4.7 models only toggle thinking.type.
+    models =
+      let
+        glmEffortLevels = off: low: high: max: {
+          thinkingLevelMap = { inherit off; minimal = null; inherit low; medium = null; inherit high; xhigh = null; inherit max; };
+          compat.supportsReasoningEffort = true;
         };
-
+        glmToggleLevels = { thinkingLevelMap = { minimal = null; low = null; medium = null; }; };
+      in
+      builtins.toJSON {
+        providers = {
+          zai-coding-plan = {
+            apiKey = "$ZAI_API_KEY";
+            baseUrl = "https://api.z.ai/api/coding/paas/v4";
+            api = "openai-completions";
+            models = [
+              ({ id = "glm-5.4"; name = "GLM 5.4"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; input = [ "text" "image" ]; } // glmEffortLevels null "low" "high" "max")
+              ({ id = "glm-5.3"; name = "GLM 5.3"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; } // glmEffortLevels null "low" "high" "max")
+              ({ id = "glm-5.3-flash"; name = "GLM 5.3 Flash"; contextWindow = 1000000; maxTokens = 131072; reasoning = true; input = [ "text" "image" ]; } // glmEffortLevels null "low" "high" "max")
+              ({ id = "glm-5.2"; name = "GLM 5.2"; contextWindow = 1048576; maxTokens = 131072; reasoning = true; } // glmEffortLevels "none" null "high" "max")
+              ({ id = "glm-5.1"; name = "GLM 5.1"; contextWindow = 204800; maxTokens = 131072; reasoning = true; } // glmToggleLevels)
+              ({ id = "glm-5"; name = "GLM 5"; contextWindow = 204800; maxTokens = 131072; reasoning = true; } // glmToggleLevels)
+              ({ id = "glm-5-turbo"; name = "GLM 5 Turbo"; contextWindow = 200000; maxTokens = 131072; reasoning = true; } // glmToggleLevels)
+              ({ id = "glm-4.7"; name = "GLM 4.7"; contextWindow = 204800; maxTokens = 131072; reasoning = true; } // glmToggleLevels)
+              { id = "glm-4.7-flash"; name = "GLM 4.7 Flash"; contextWindow = 131072; maxTokens = 8192; }
+              { id = "glm-4.6v"; name = "GLM 4.6 Vision"; contextWindow = 131072; maxTokens = 16384; input = [ "text" "image" ]; }
+              { id = "glm-4.5v"; name = "GLM 4.5 Vision"; contextWindow = 131072; maxTokens = 16384; input = [ "text" "image" ]; }
+              { id = "glm-4.6"; name = "GLM 4.6"; contextWindow = 131072; maxTokens = 16384; }
+              { id = "glm-4.5"; name = "GLM 4.5"; contextWindow = 131072; maxTokens = 16384; }
+              { id = "glm-4.5-air"; name = "GLM 4.5 Air"; contextWindow = 131072; maxTokens = 8192; }
+              { id = "glm-4.5-flash"; name = "GLM 4.5 Flash"; contextWindow = 131072; maxTokens = 8192; }
+            ];
+          };
+        };
       };
-    };
 
     mcp = builtins.toJSON {
       mcpServers = {
