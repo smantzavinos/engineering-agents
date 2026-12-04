@@ -149,4 +149,37 @@ assert_json \
       and .gitRef.refType == "tag"
     )'
 
+# Exit vocabulary of a contract helper: 0 ok · 2 usage or missing input · 3 malformed contract.
+helper_status() {
+  local status
+  set +e
+  node "$HELPER_PATH" "$@" >"$TMP_DIR/exit.stdout" 2>"$TMP_DIR/exit.stderr"
+  status=$?
+  set -e
+  printf '%s' "$status"
+}
+
+assert_exit() {
+  local expected="$1"
+  local description="$2"
+  local status
+  shift 2
+  status="$(helper_status "$@")"
+  if [[ "$status" -eq "$expected" ]]; then
+    printf 'PASS: %s (exit %s)\n' "$description" "$status"
+  else
+    cat "$TMP_DIR/exit.stderr" >&2 || true
+    fail "$description: expected exit $expected, got $status"
+  fi
+}
+
+assert_exit 2 'an unknown flag is a usage error' --bogus
+assert_exit 2 'a missing --declarations is a usage error'
+assert_exit 2 'a missing declarations file is an input error' --declarations "$TMP_DIR/absent.json"
+grep -Fq "declarations file does not exist: $TMP_DIR/absent.json" "$TMP_DIR/exit.stderr" \
+  || fail 'a missing input names the file on stderr'
+printf 'PASS: a missing input names the file on stderr\n'
+printf '{"packages": "not-a-list"}\n' >"$TMP_DIR/declarations.malformed.json"
+assert_exit 3 'a malformed declaration contract is a contract failure' --declarations "$TMP_DIR/declarations.malformed.json"
+
 printf 'managed package install-state spec ok\n'
