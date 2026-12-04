@@ -13,13 +13,16 @@ the model and set.
 
 ## Resolve the role first
 
-From the project root, run:
+From the project root, run the resolver that ships beside this file:
 
 ```bash
-node tools/role.mjs <role>
+node ~/.pi/agent/skills/<this-skill>/tools/role.mjs <role>
 ```
 
-It prints the role's `model`, `thinking`, `skills` and `skillPaths`:
+(`<this-skill>` is the directory this file sits in, e.g. `scope`; under
+`$PI_CODING_AGENT_DIR` use that instead of `~/.pi/agent`. The script is
+installed with the skill, so nothing else needs to be on the machine.) It
+prints the role's `model`, `thinking`, `skills` and `skillPaths`:
 the repo's `.pi/settings.json` override (`subagents.agentOverrides.<role>`, the
 shared key both T3 and terminal Pi read), then the user's override, then the
 installed `agents/<role>.md` frontmatter, field by field. It does not read

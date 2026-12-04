@@ -405,17 +405,42 @@ if [[ -f "$LAUNCH_REF" ]] \
   && grep -Fq 'task_cancel' "$LAUNCH_REF" \
   && grep -Fq 'childThreadId' "$LAUNCH_REF" \
   && grep -Fq 'tools/role.mjs' "$LAUNCH_REF" \
+  && grep -Fq '/tools/role.mjs <role>' "$LAUNCH_REF" \
   && grep -Fq 'subagent' "$LAUNCH_REF" \
   && grep -Fq 'body' "$LAUNCH_REF" \
   && ! grep -Fq 'pi -p' "$LAUNCH_REF"; then
-  pass "docs/references/launching-a-role.md covers T3 and terminal Pi, puts the role body in the task, and names no Hermes launcher"
+  pass "docs/references/launching-a-role.md covers T3 and terminal Pi, puts the role body in the task, resolves with the skill's own tools/role.mjs, and names no Hermes launcher"
 else
-  fail "docs/references/launching-a-role.md is missing or lacks the T3 and terminal launcher forms, the role-body rule, or still names the Hermes launcher"
+  fail "docs/references/launching-a-role.md is missing or lacks the T3 and terminal launcher forms, the role-body rule, the installed-copy resolver path, or still names the Hermes launcher"
 fi
 if [[ -f "$REPO_ROOT/tools/role.mjs" ]] && ! grep -Fq 'mayDelegate' "$REPO_ROOT/tools/role.mjs"; then
   pass "tools/role.mjs exists and no longer derives mayDelegate from a delegate skill"
 else
   fail "tools/role.mjs is missing or still carries the mayDelegate field"
+fi
+# Self-contained installs: a skill is consumed from the Nix store, never from
+# a clone of this repository. Whatever the model is told to run must ship with
+# the skill. The resolver is therefore a resource of every skill that names it,
+# beside the recipe, and no rendered text may point the model at a checkout.
+for skill in scope work-item run-plan run-epic plan implement review map-patterns assess-repo configure-pi; do
+  if [[ -f "$REPO_ROOT/dist/skills/pi/${skill}/tools/role.mjs" ]] \
+     && cmp -s "$REPO_ROOT/tools/role.mjs" "$REPO_ROOT/dist/skills/pi/${skill}/tools/role.mjs"; then
+    pass "${skill} ships tools/role.mjs (installed copy, identical to the canonical tool)"
+  else
+    fail "${skill} must ship the role resolver as tools/role.mjs via skill-resources.json (identical to tools/role.mjs)"
+  fi
+done
+# Every launching skill also ships the recipe beside the resolver.
+for skill in scope work-item run-plan run-epic plan implement review map-patterns; do
+  [[ -f "$REPO_ROOT/dist/skills/pi/${skill}/references/launching-a-role.md" && -f "$REPO_ROOT/dist/skills/pi/${skill}/tools/role.mjs" ]] \
+    || fail "${skill} must ship references/launching-a-role.md and tools/role.mjs together"
+done
+# Nothing a model reads may assume this repository is cloned.
+if grep -rniE 'engineering-agents checkout|clone (this|the) repo|run it from that checkout' \
+     "$REPO_ROOT/dist/skills" "$REPO_ROOT/agents"; then
+  fail "rendered skills or agent files still require cloning the engineering-agents repository"
+else
+  pass "no rendered skill or agent file requires cloning the repository"
 fi
 
 # The recipe is a framework-owned resource: every skill that launches roles
