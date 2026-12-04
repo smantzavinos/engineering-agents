@@ -4,8 +4,7 @@
   "skillPathPrefix": "~/.pi/agent/skills/",
   "delegationStyle": "pi-subagent",
   "hiddenSkills": [
-    "configure-pi",
-    "create-skills"
+    "configure-pi"
   ],
   "roles": {
     "planAuthor": {

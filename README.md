@@ -2,7 +2,7 @@
 
 A structured process for using AI coding agents to design and implement software features, bug fixes, and large initiatives with minimal human interaction. Includes process documentation, rendered skills, agent role definitions, board automation scripts, and a Nix Flake for installing and configuring [Pi](https://github.com/badlogic/pi-mono) — designed primarily for **T3 Code + Pi** (with terminal Pi supported too).
 
-> **Harness status:** **Pi** (in T3 Code or terminal), **Hermes**, and **Antigravity** (in T3 Code) run the [Frontier Pipeline](docs/frontier-pipeline.md) ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md), [ADR 0013](docs/adr/0013-add-antigravity-harness.md)). **OpenCode** and the older sequential pipeline are retired ([ADR 0011](docs/adr/0011-retire-opencode.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)).
+> **Harness status:** **Pi** (in T3 Code or terminal) and **Antigravity** (in T3 Code) run the [Frontier Pipeline](docs/frontier-pipeline.md) end to end, including role delegation ([ADR 0007](docs/adr/0007-frontier-pipeline-on-pi.md), [ADR 0009](docs/adr/0009-delegation-through-t3.md), [ADR 0013](docs/adr/0013-add-antigravity-harness.md)). **Hermes** consumes the same skills and runs the board automation, but no longer launches roles itself (ADR 0012, as narrowed). **OpenCode** and the older sequential pipeline are retired ([ADR 0011](docs/adr/0011-retire-opencode.md), [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md)).
 
 ## How It Works
 
@@ -10,7 +10,7 @@ Three components work together to produce reliable autonomous delivery:
 
 1. **Repository setup** — `AGENTS.md` routing, canonical docs, and a project [pattern catalog](docs/references/pattern-catalog.md) so agents discover local conventions at the right time.
 2. **Skills** — Reusable process definitions rendered from canonical templates in `skills/` into `dist/skills/<harness>/` ([Skill Rendering](docs/skill-rendering.md)).
-3. **Role delegation** — On **T3 Code + Pi**, orchestrator sessions (`scope`, `run-plan`, `run-epic`) resolve each role's model, thinking level, and skills through `skills/delegate/role.mjs` (reading installed `agents/*.md` + per-repo `.pi/settings.json` overrides) and delegate work via T3's `delegate_task` tool. Terminal Pi shares the same role definitions and falls back to `pi-subagents`.
+3. **Role delegation** — On **T3 Code + Pi**, orchestrator sessions (`scope`, `run-plan`, `run-epic`) resolve each role's model, thinking level, and skills with `tools/role.mjs` (reading installed `agents/*.md` + per-repo `.pi/settings.json` overrides), then put the role file's body and the resolved skill paths into a T3 `delegate_task` (recipe: `docs/references/launching-a-role.md`). Terminal Pi shares the same role definitions and uses `pi-subagents`.
 
 ```text
 prototype (optional) ──┐
@@ -183,11 +183,11 @@ Imported via `engineering-agents.homeManagerModules.t3-code` (or `homeManagerMod
 
 ### Documentation (`docs/`)
 
-**Primary — Frontier Pipeline (Pi + T3 Code & Hermes)**
+**Primary — Frontier Pipeline (Pi in T3 Code or a terminal)**
 
 | Document | Purpose |
 |----------|---------|
-| [Frontier Pipeline](docs/frontier-pipeline.md) | The process across Pi and Hermes (`prototype` or documented scope → `scope` / `work-item` → `run-plan` / `run-epic`), verification tiers, and example execution diagram |
+| [Frontier Pipeline](docs/frontier-pipeline.md) | The process (`prototype` or documented scope → `scope` / `work-item` → `run-plan` / `run-epic`), verification tiers, and example execution diagram |
 | [Pattern Catalog Contract](docs/references/pattern-catalog.md) | Catalog structure, pattern states, `@pattern` tags, and `model-check.mjs` rules |
 | [Repository Setup](docs/repo-setup.md) | What a repository needs (`AGENTS.md`, pattern catalog, `pr-review-hooks.md`, verification commands) |
 | [Plan Directory Structure](docs/plan-directory-structure.md) | Plan artifacts, naming conventions, and directory layout |
@@ -240,26 +240,24 @@ Rendered per harness via `harnesses/pi.json`, `harnesses/hermes.json`, and `harn
 | `map-patterns` | Human | Reverse-engineer and write the project's pattern catalog from existing code |
 | `plan`, `implement`, `review` | `plan-author`, `implementer`, `reviewer` | Role instructions for planning, full-plan implementation, and fresh review |
 | `architecture-model` | Every role | Shared rules for models, pattern tags, checks, deviations, approvals; ships `tools/model-check.mjs` |
-| `delegate`, `test-quality` | Every role | T3 (Pi or Antigravity orchestrator), terminal Pi, and Hermes (`pi -p`) role launcher (`role.mjs`) and offloading read-heavy work; test selection and review |
+| `test-quality` | Every role | Which tests to write, keep or remove; judging tests in review and in test audits |
 | `work-item` | Board dispatcher | Run one backlog item unattended through the Frontier Pipeline to its gate, block, or PR |
 | `assess-repo` | Human | Assess and set up a repo for the workflow (docs, catalog, `.pi/settings.json`) |
 | `pull-request`, `babysit-pr` | Author / Reviewer / Sweep | Prepare or review a PR per the PR review process; watch threads, fix CI/review issues, maintain claims |
 | `backlog`, `triage-backlog` | Human / Dispatcher | Tracker operations; triaging Inbox items |
-| `create-skills` | Manual on Pi and Antigravity | Author valid `SKILL.md` skills |
 
 **Harness-Specific Utilities**
 
 | Skill | Harness | Purpose |
 |-------|---------|---------|
 | `configure-pi` | `[pi]` (manual `/skill:configure-pi`) | Create/update repo-local `.pi/settings.json` role overrides and `.pi/extensions/guardrails.json` |
-| `software-development` | `[hermes]` | Single entry-point skill routing fresh Hermes sessions into the Frontier Pipeline |
 | `skill-sync` | `[hermes]` | Keep a Hermes agent's skill store synced with `dist/skills/hermes/` |
 
 Retired parallel/team skills are archived under `docs/investigations/2026-09-23-retired-parallel-execution/` ([ADR 0006](docs/adr/0006-retire-parallel-execution.md)); sequential skills were retired by [ADR 0012](docs/adr/0012-frontier-pipeline-everywhere.md).
 
 ### Agent Definitions (`agents/`)
 
-Shared by T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`). The frontier pipeline uses the first six; `worker` and `vision` remain for ad-hoc and visual errands.
+Shared by T3 Code (`tools/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`). The frontier pipeline uses the first six; `worker` and `vision` remain for ad-hoc and visual errands.
 
 | Agent | Model Tier | Role |
 |-------|-----------|------|
@@ -276,7 +274,7 @@ Terminal Pi also installs `agents/preset.jsonc` defining three presets: **scope*
 
 ## Usage with Hermes
 
-Hermes agents install the rendered Hermes tree (`dist/skills/hermes/*`) into their own skill directory once, then keep it synced via the `skill-sync` skill and `tools/sync-skills.mjs`. Entry point for any fresh Hermes session: `software-development` (see [docs/hermes/README.md](docs/hermes/README.md)).
+Hermes agents install the rendered Hermes tree (`dist/skills/hermes/*`) into their own skill directory once, then keep it synced via the `skill-sync` skill and `tools/sync-skills.mjs`. Hermes runs the board automation (`docs/hermes/README.md`) and reads the same skills; it no longer launches Frontier roles through its own `pi -p` subprocesses (the board jobs that dispatch work do so through T3 Code, `docs/t3/README.md`).
 
 ## Usage with Antigravity (T3 Code)
 

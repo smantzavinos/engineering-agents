@@ -30,7 +30,7 @@ timers with a T3 Code server (`docs/t3/README.md`, primary) and Hermes
 ([ADR 0007](../adr/0007-frontier-pipeline-on-pi.md),
 [ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)) and install the same
 `work-item`, `plan`, `implement`, `review`, `run-plan`, `architecture-model`,
-`delegate`, `backlog`, `triage-backlog`, `pull-request`, and `babysit-pr`
+`backlog`, `triage-backlog`, `pull-request`, and `babysit-pr`
 skills (OpenCode was retired by [ADR 0011](../adr/0011-retire-opencode.md)).
 
 Scheduled jobs follow the PR automation pattern (`docs/hermes/pr-automation.md`):

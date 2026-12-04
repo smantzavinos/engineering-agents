@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-11-23
 
+> Narrowed 2026-12-03: the `delegate` skill is removed. Its advice duplicated T3's own orchestration prompt; the launch recipe now lives once in `docs/references/launching-a-role.md` (materialized into each launching skill), and the resolver is `tools/role.mjs`. Under T3 the role file's body goes into the `delegate_task` task instead of a pointer to the file.
+
 ## Context
 
 Pi runs the frontier pipeline in both a terminal and T3. Loading terminal UI

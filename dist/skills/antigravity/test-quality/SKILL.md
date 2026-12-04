@@ -1,6 +1,6 @@
 ---
 name: test-quality
-description: Decide which tests to write, keep or remove, and judge tests in review. Used by plan authors, implementers and reviewers, and by test audit campaigns.
+description: Load when deciding which tests to write, keep or remove — while planning, building, or reviewing — and when judging existing tests in a test audit.
 compatibility: antigravity
 ---
 

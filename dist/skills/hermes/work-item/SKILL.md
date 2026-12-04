@@ -1,6 +1,6 @@
 ---
 name: work-item
-description: "Use when a dispatcher hands you a backlog item. Run one unattended Frontier Pipeline step to its gate, block, or PR."
+description: "Use when a dispatcher hands you a backlog item to work unattended. Plans, builds, reviews and opens the PR for that one item, stopping at the next gate, blocker, or opened PR. You cannot ask anything live."
 compatibility: hermes
 ---
 
@@ -16,8 +16,9 @@ Load `backlog` (claim, stage, gate and link rules) and `owner-policy` ("Decide,
 don't ask" and "Finish in task", packaged at `docs/references/owner-policy.md`).
 States, gates and the dispatch contract (§7) are in
 [delivery-pipeline.md](docs/references/delivery-pipeline.md). For Frontier
-planning and execution, read `architecture-model` and follow
-[`delegate` → Launching a role](../delegate/references/launching-a-role.md).
+planning and execution, read `architecture-model`; to launch role
+`plan-author`, `reviewer`, `implementer` or `helper`, follow
+[Launching a role](references/launching-a-role.md).
 
 ## Start of every session
 

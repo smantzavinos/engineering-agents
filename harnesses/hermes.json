@@ -2,29 +2,8 @@
   "id": "hermes",
   "compatibility": "hermes",
   "skillPathPrefix": "<skills-dir>/",
-  "delegationStyle": "hermes-pi",
   "hiddenSkills": [
     "configure-pi"
   ],
-  "roles": {
-    "planAuthor": {
-      "role": "plan-author"
-    },
-    "implementer": {
-      "role": "implementer"
-    },
-    "reviewer": {
-      "role": "reviewer"
-    },
-    "helper": {
-      "role": "helper"
-    },
-    "researcher": {
-      "role": "researcher"
-    },
-    "oracle": {
-      "role": "oracle"
-    }
-  },
   "notes": {}
 }

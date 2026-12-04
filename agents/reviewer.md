@@ -4,11 +4,11 @@ description: Fresh-context frontier reviewer for the frontier pipeline (epic, pl
 model: zai-coding-plan/glm-5.3
 thinking: high
 inheritProjectContext: true
-skill: review, architecture-model, delegate, test-quality
+skill: review, architecture-model, test-quality
 allowNestedSubagents: true
 defaultProgress: true
 ---
 
 Read the `review`, `architecture-model` and `test-quality` skills first, then review one artifact or diff with no history, as it says. The mode and paths come from your task.
 
-Gather context on large diffs through `helper` (see `delegate`); make every judgment yourself. Edit nothing except the `review.md` ledger, and commit that.
+Gather context on large diffs through `helper`; make every judgment yourself. Edit nothing except the `review.md` ledger, and commit that.

@@ -1,4 +1,72 @@
 {
+  "scope": [
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "work-item": [
+    {
+      "source": "docs/references/task-tracking.md",
+      "target": "docs/references/task-tracking.md"
+    },
+    {
+      "source": "docs/references/delivery-pipeline.md",
+      "target": "docs/references/delivery-pipeline.md"
+    },
+    {
+      "source": "docs/references/comment-style.md",
+      "target": "docs/references/comment-style.md"
+    },
+    {
+      "source": "docs/references/owner-policy.md",
+      "target": "docs/references/owner-policy.md"
+    },
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "run-plan": [
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "run-epic": [
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "plan": [
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "implement": [
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "review": [
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
+  "map-patterns": [
+    {
+      "source": "docs/references/pattern-catalog.md",
+      "target": "references/pattern-catalog.md"
+    },
+    {
+      "source": "docs/references/launching-a-role.md",
+      "target": "references/launching-a-role.md"
+    }
+  ],
   "pull-request": [
     {
       "source": "docs/references/pr-review.md",
@@ -49,42 +117,6 @@
       "target": "docs/references/owner-policy.md"
     }
   ],
-  "work-item": [
-    {
-      "source": "docs/references/task-tracking.md",
-      "target": "docs/references/task-tracking.md"
-    },
-    {
-      "source": "docs/references/delivery-pipeline.md",
-      "target": "docs/references/delivery-pipeline.md"
-    },
-    {
-      "source": "docs/references/comment-style.md",
-      "target": "docs/references/comment-style.md"
-    },
-    {
-      "source": "docs/references/owner-policy.md",
-      "target": "docs/references/owner-policy.md"
-    }
-  ],
-  "software-development": [
-    {
-      "source": "docs/hermes/execution-modes.md",
-      "target": "references/execution-modes.md"
-    },
-    {
-      "source": "docs/testing-strategy.md",
-      "target": "references/testing-strategy.md"
-    },
-    {
-      "source": "docs/references/agent-roles.md",
-      "target": "references/agent-roles.md"
-    },
-    {
-      "source": "docs/references/owner-policy.md",
-      "target": "references/owner-policy.md"
-    }
-  ],
   "assess-repo": [
     {
       "source": "docs/references/task-tracking.md",
@@ -123,12 +155,6 @@
     {
       "source": "docs/references/plans-across-repositories.md",
       "target": "references/repositories.md"
-    }
-  ],
-  "map-patterns": [
-    {
-      "source": "docs/references/pattern-catalog.md",
-      "target": "references/pattern-catalog.md"
     }
   ],
   "babysit-pr": [

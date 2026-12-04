@@ -12,7 +12,7 @@ Default agent definitions use general-purpose models. Repos benefit from overrid
 
 ## How It Works
 
-Agent overrides live in `.pi/settings.json` at the project root under `subagents.agentOverrides`. **Both T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`) read this key** — even though `pi-subagents` itself is not loaded under T3 (`t3-profile.args`). Overrides modify specific fields of your user-level agents **without copying the full agent file**. This means:
+Agent overrides live in `.pi/settings.json` at the project root under `subagents.agentOverrides`. **Both T3 Code (`tools/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`) read this key** — even though `pi-subagents` itself is not loaded under T3 (`t3-profile.args`). Overrides modify specific fields of your user-level agents **without copying the full agent file**. This means:
 
 - Agent system prompts, skills, and tools stay centralized in `~/.pi/agent/agents/`
 - Updates to agent definitions automatically apply to all repos
@@ -21,8 +21,10 @@ Agent overrides live in `.pi/settings.json` at the project root under `subagents
 Verify what T3 Code will pass to `delegate_task` for any role from the repo root:
 
 ```bash
-node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/delegate/role.mjs" implementer
+node tools/role.mjs implementer
 ```
+
+`tools/role.mjs` lives in the engineering-agents checkout (this repository), not in the installed agent directory: run it from that checkout, or copy it next to the target repo's tooling.
 
 ## Configuration
 
@@ -60,11 +62,11 @@ For example, this repository-local override assumes `copilot`:
 
 ### Priority
 
-Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settings.json` or `$PI_CODING_AGENT_DIR/settings.json`) field by field, then the installed role's frontmatter applies. See `delegate` → Launching a role for the exact T3 `delegate_task` launch procedure.
+Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settings.json` or `$PI_CODING_AGENT_DIR/settings.json`) field by field, then the installed role's frontmatter applies. The exact T3 `delegate_task` launch procedure (role body in the task, resolved skill paths, the IDs to record) is in the engineering-agents repo at `docs/references/launching-a-role.md`, packaged with the orchestrator skills.
 
 `fallbackModels` is unsupported: an agent file or override that sets it fails to load. Configure one model per agent.
 
-## Standard Agent Set (Frontier Pipeline — Pi & Hermes)
+## Standard Agent Set (Frontier Pipeline)
 
 | Agent | Role | Default Model Tier | Override when... |
 |-------|------|-------------------|------------------|
@@ -77,7 +79,7 @@ Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settin
 | `worker` | General ad-hoc implementation / `pi-tasks` fallback | Execution | Ad-hoc terminal or general edits |
 | `vision` | Screenshot, mockup, and visual analysis | Visual | Different multimodal model needed |
 
-Both T3 Code (`role.mjs`), terminal Pi (`pi-subagents`), and Hermes (`pi -p`) run this same Frontier role set ([ADR 0012](../../../docs/adr/0012-frontier-pipeline-everywhere.md)). See `docs/references/agent-roles.md`.
+Both T3 Code (`tools/role.mjs` + `delegate_task`) and terminal Pi (`pi-subagents`) run this same Frontier role set ([ADR 0012](../../../docs/adr/0012-frontier-pipeline-everywhere.md)). See `docs/references/agent-roles.md`.
 
 ## Common Configurations
 

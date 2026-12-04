@@ -120,7 +120,7 @@ fi
 # for every harness.
 for harness in pi hermes antigravity; do
   for frontier in prototype scope run-plan run-epic map-patterns plan implement review \
-                  architecture-model delegate test-quality work-item; do
+                  architecture-model test-quality work-item; do
     if [[ -f "$REPO_ROOT/dist/skills/${harness}/${frontier}/SKILL.md" ]]; then
       pass "${harness} tree renders ${frontier}"
     else
@@ -166,7 +166,7 @@ for sequential in discovery design discover-and-design discover-and-design-simpl
     pass "${sequential} is not rendered anywhere (retired by ADR 0012)"
   fi
 done
-for hermes_only in skill-sync software-development; do
+for hermes_only in skill-sync; do
   if [[ -e "$REPO_ROOT/dist/skills/pi/${hermes_only}" ]]; then
     fail "${hermes_only} (hermes-only) leaked into the pi tree"
   else
@@ -180,7 +180,7 @@ for hermes_only in skill-sync software-development; do
 done
 # Harness-restricted skills stay in their own trees: the Pi-only and
 # Hermes-only skills never render for Antigravity (ADR 0013).
-for restricted in configure-pi skill-sync software-development; do
+for restricted in configure-pi skill-sync; do
   if [[ -e "$REPO_ROOT/dist/skills/antigravity/${restricted}" ]]; then
     fail "${restricted} is restricted to another harness but rendered for Antigravity"
   else
@@ -190,8 +190,8 @@ done
 
 # Per-harness discoverability: hiddenSkills in harnesses/pi.json must render
 # disable-model-invocation in frontmatter for Pi only, never leak into Hermes
-# (Antigravity hides only create-skills, ADR 0013).
-for hidden in configure-pi create-skills; do
+# (Antigravity hides nothing, ADR 0013).
+for hidden in configure-pi; do
   if grep -Eq '^disable-model-invocation: true$' "$REPO_ROOT/dist/skills/pi/${hidden}/SKILL.md"; then
     pass "${hidden} is hidden from the Pi system prompt"
   else
@@ -204,11 +204,19 @@ for hidden in configure-pi create-skills; do
     pass "${hidden} discoverability does not leak into the Hermes tree"
   fi
 done
-if grep -Eq '^disable-model-invocation: true$' "$REPO_ROOT/dist/skills/antigravity/create-skills/SKILL.md"; then
-  pass "create-skills is hidden from the Antigravity system prompt"
-else
-  fail "create-skills should be hidden from the Antigravity system prompt"
-fi
+# Removed skills must stay gone from every tree: `delegate` (its advice is
+# injected by T3; the launch recipe lives in docs/references/launching-a-role.md),
+# `create-skills` (Pi-specific authoring notes, manual-only), and
+# `software-development` (Hermes-only pipeline router; Hermes no longer runs
+# the pipeline through its own subprocess delegation).
+for gone in delegate create-skills software-development; do
+  if [[ -e "$REPO_ROOT/skills/${gone}" || -e "$REPO_ROOT/dist/skills/pi/${gone}" \
+     || -e "$REPO_ROOT/dist/skills/hermes/${gone}" || -e "$REPO_ROOT/dist/skills/antigravity/${gone}" ]]; then
+    fail "${gone} was removed but is still present"
+  else
+    pass "${gone} is removed from canonical sources and every rendered tree"
+  fi
+done
 for shown in assess-repo; do
   if grep -Fq 'disable-model-invocation' "$REPO_ROOT/dist/skills/pi/${shown}/SKILL.md"; then
     fail "${shown} must remain discoverable in Pi"
@@ -249,14 +257,14 @@ if node -e '
 const p = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
 process.exit(p.compatibility === "antigravity"
   && p.skillPathPrefix === "~/.gemini/config/skills/"
-  && JSON.stringify(p.hiddenSkills) === JSON.stringify(["create-skills"])
+  && JSON.stringify(p.hiddenSkills) === JSON.stringify([])
   && p.delegationStyle === undefined
   && Object.keys(p.roles ?? {}).length === 0
   && Object.keys(p.notes ?? {}).length === 0 ? 0 : 1);
 ' "$REPO_ROOT/harnesses/antigravity.json"; then
-  pass "harnesses/antigravity.json targets ~/.gemini/config/skills/, hides create-skills, and carries no macro mappings"
+  pass "harnesses/antigravity.json targets ~/.gemini/config/skills/, hides nothing, and carries no macro mappings"
 else
-  fail "harnesses/antigravity.json must set compatibility antigravity, skillPathPrefix ~/.gemini/config/skills/, hiddenSkills [create-skills], and no delegationStyle, roles, or notes"
+  fail "harnesses/antigravity.json must set compatibility antigravity, skillPathPrefix ~/.gemini/config/skills/, hiddenSkills [], and no delegationStyle, roles, or notes"
 fi
 model_visible() {
   node -e '
@@ -332,69 +340,95 @@ else
   fail "a rendered Pi subagent block is not valid JavaScript"
 fi
 
-# Hermes alignment (ADR 0012): Hermes routes through software-development into
-# the Frontier Pipeline and packages its operational references.
+# Hermes alignment (ADR 0012): Hermes consumes the Frontier Pipeline skills
+# and the board/PR skills, but no longer runs its own role delegation: no
+# `delegationStyle` or `roles` in its profile, no Hermes-only pipeline router.
 H="$REPO_ROOT/dist/skills/hermes"
-for s in scope run-plan run-epic work-item babysit-pr software-development skill-sync; do
+for s in scope run-plan run-epic work-item babysit-pr skill-sync; do
   if [[ -f "$H/$s/SKILL.md" ]]; then pass "hermes tree renders $s"; else fail "hermes tree is missing $s"; fi
 done
-for r in execution-modes.md testing-strategy.md agent-roles.md; do
-  if [[ -f "$H/software-development/references/$r" ]]; then pass "software-development packages $r"; else fail "software-development lacks references/$r"; fi
-done
-if grep -Fq '## Hermes (`pi -p`)' "$H/delegate/references/launching-a-role.md"; then
-  pass "hermes delegate ships the pi -p launcher instructions"
+if node -e 'const p=require(process.argv[1]);process.exit(p.delegationStyle===undefined&&Object.keys(p.roles??{}).length===0?0:1)' "$REPO_ROOT/harnesses/hermes.json"; then
+  pass "harnesses/hermes.json carries no delegationStyle or roles (Hermes does not launch roles)"
 else
-  fail "hermes delegate is missing pi -p launcher instructions"
+  fail "harnesses/hermes.json must not carry delegationStyle or roles"
+fi
+if grep -rqE 'pi -p|hermes-pi' "$REPO_ROOT/dist/skills/pi" "$REPO_ROOT/dist/skills/antigravity"; then
+  fail "rendered Pi/Antigravity skills still describe the Hermes pi -p launcher"
+else
+  pass "no Hermes launcher instructions reach the Pi or Antigravity trees"
 fi
 
 printf '\n'
 # ============================================================
-# Delegation through T3 (ADR 0009): one launcher reference in delegate, a role
+# Delegation through T3 (ADR 0009): one shared launch recipe, a role
 # resolver, process skills that say "launch role X", and the visibility split.
 # Requirement: FR-008
 
-DELEGATE_DIST="$REPO_ROOT/dist/skills/pi/delegate"
-if [[ -f "$DELEGATE_DIST/references/launching-a-role.md" ]] \
-  && grep -Fq 'delegate_task' "$DELEGATE_DIST/references/launching-a-role.md" \
-  && grep -Fq 't3_thread_send' "$DELEGATE_DIST/references/launching-a-role.md" \
-  && grep -Fq 'task_cancel' "$DELEGATE_DIST/references/launching-a-role.md" \
-  && grep -Fq 'childThreadId' "$DELEGATE_DIST/references/launching-a-role.md" \
-  && grep -Fq 'role.mjs' "$DELEGATE_DIST/references/launching-a-role.md" \
-  && grep -Fq 'subagent' "$DELEGATE_DIST/references/launching-a-role.md"; then
-  pass "delegate ships references/launching-a-role.md with both launcher forms and run ids"
+LAUNCH_REF="$REPO_ROOT/docs/references/launching-a-role.md"
+if [[ -f "$LAUNCH_REF" ]] \
+  && grep -Fq 'delegate_task' "$LAUNCH_REF" \
+  && grep -Fq 't3_thread_send' "$LAUNCH_REF" \
+  && grep -Fq 'task_cancel' "$LAUNCH_REF" \
+  && grep -Fq 'childThreadId' "$LAUNCH_REF" \
+  && grep -Fq 'tools/role.mjs' "$LAUNCH_REF" \
+  && grep -Fq 'subagent' "$LAUNCH_REF" \
+  && grep -Fq 'body' "$LAUNCH_REF" \
+  && ! grep -Fq 'pi -p' "$LAUNCH_REF"; then
+  pass "docs/references/launching-a-role.md covers T3 and terminal Pi, puts the role body in the task, and names no Hermes launcher"
 else
-  fail "delegate/references/launching-a-role.md is missing or lacks the T3 and terminal launcher forms"
+  fail "docs/references/launching-a-role.md is missing or lacks the T3 and terminal launcher forms, the role-body rule, or still names the Hermes launcher"
 fi
-if [[ -f "$DELEGATE_DIST/role.mjs" ]]; then
-  pass "delegate renders role.mjs next to its SKILL.md"
+if [[ -f "$REPO_ROOT/tools/role.mjs" ]] && ! grep -Fq 'mayDelegate' "$REPO_ROOT/tools/role.mjs"; then
+  pass "tools/role.mjs exists and no longer derives mayDelegate from a delegate skill"
 else
-  fail "delegate does not render role.mjs"
-fi
-if grep -Eq '^#+ Launching a role$' "$DELEGATE_DIST/SKILL.md" \
-  && grep -Fq 'references/launching-a-role.md' "$DELEGATE_DIST/SKILL.md"; then
-  pass "delegate SKILL.md has a Launching a role section pointing at the reference"
-else
-  fail "delegate SKILL.md lacks the Launching a role section"
+  fail "tools/role.mjs is missing or still carries the mayDelegate field"
 fi
 
-for process in scope run-plan run-epic plan implement review map-patterns; do
+# The recipe is a framework-owned resource: every skill that launches roles
+# materializes it next to its SKILL.md and links it relatively.
+for process in scope run-plan run-epic work-item plan implement review map-patterns; do
   f="$REPO_ROOT/dist/skills/pi/${process}/SKILL.md"
-  if [[ -f "$f" ]] && grep -Fqi 'launch role' "$f" && grep -Fq 'Launching a role' "$f" \
+  ref="$REPO_ROOT/dist/skills/pi/${process}/references/launching-a-role.md"
+  if [[ -f "$f" ]] && grep -Fqi 'launch role' "$f" && [[ -f "$ref" ]] \
+     && grep -Fq 'references/launching-a-role.md' "$f" \
      && ! grep -Eq '`subagent`|subagent\(|pi-subagents' "$f"; then
-    pass "${process} launches roles through delegate, not the subagent tool"
+    pass "${process} launches roles through the shared recipe, not the subagent tool"
   else
-    fail "${process} must say 'launch role X' pointing at delegate → Launching a role, and name no subagent tool"
+    fail "${process} must say 'launch role X' linking references/launching-a-role.md (materialized beside it), and name no subagent tool"
   fi
 done
+# run-epic's own references link the recipe from the same directory.
+for r in lanes checkpoint-failures; do
+  if [[ -f "$REPO_ROOT/dist/skills/pi/run-epic/references/$r.md" ]] \
+     && grep -Fq '(launching-a-role.md)' "$REPO_ROOT/dist/skills/pi/run-epic/references/$r.md"; then
+    pass "run-epic/references/$r.md links the shared recipe"
+  else
+    fail "run-epic/references/$r.md must link launching-a-role.md"
+  fi
+done
+# Agent files no longer list the delegate skill; their bodies carry the
+# nested-delegation grant themselves (under T3 the body is pasted into the task).
+for agent in plan-author implementer reviewer; do
+  if grep -Eq '^skill:.*delegate' "$REPO_ROOT/agents/${agent}.md"; then
+    fail "agents/${agent}.md still lists the delegate skill"
+  else
+    pass "agents/${agent}.md does not list the delegate skill"
+  fi
+done
+if grep -Fq 'skills/delegate' "$REPO_ROOT/agents/preset.jsonc"; then
+  fail "agents/preset.jsonc still points a preset at the delegate skill"
+else
+  pass "no preset points at the delegate skill"
+fi
 
 # Visibility split (ADR 0009): process skills stay visible; the hidden
-# list in harnesses/pi.json stays exactly the two authoring skills.
-if node -e 'const h=require(process.argv[1]);process.exit(JSON.stringify(h.hiddenSkills)==="[\"configure-pi\",\"create-skills\"]"?0:1)' "$REPO_ROOT/harnesses/pi.json"; then
-  pass "harnesses/pi.json hiddenSkills is exactly configure-pi and create-skills"
+# list in harnesses/pi.json stays exactly the authoring skill.
+if node -e 'const h=require(process.argv[1]);process.exit(JSON.stringify(h.hiddenSkills)==="[\"configure-pi\"]"?0:1)' "$REPO_ROOT/harnesses/pi.json"; then
+  pass "harnesses/pi.json hiddenSkills is exactly configure-pi"
 else
-  fail "harnesses/pi.json hiddenSkills must stay exactly configure-pi and create-skills"
+  fail "harnesses/pi.json hiddenSkills must stay exactly configure-pi"
 fi
-for visible in scope run-plan run-epic prototype map-patterns assess-repo delegate backlog \
+for visible in scope run-plan run-epic prototype map-patterns assess-repo backlog \
                triage-backlog work-item pull-request babysit-pr plan implement review architecture-model test-quality; do
   if [[ -f "$REPO_ROOT/dist/skills/pi/${visible}/SKILL.md" ]] \
      && ! grep -Fq 'disable-model-invocation' "$REPO_ROOT/dist/skills/pi/${visible}/SKILL.md"; then
@@ -405,7 +439,7 @@ for visible in scope run-plan run-epic prototype map-patterns assess-repo delega
 done
 
 # ------------------------------------------------------------
-# role.mjs resolver regression. Run as `node skills/delegate/role.mjs <role>`
+# role.mjs resolver regression. Run as `node tools/role.mjs <role>`
 # from a project directory, with PI_CODING_AGENT_DIR pointing at the user
 # config. Precedence: project .pi/settings.json subagents.agentOverrides, then
 # the user's settings.json, then the agents/<role>.md frontmatter.
@@ -413,8 +447,7 @@ ROLE_TMP="$(mktemp -d)"
 trap 'rm -rf "$ROLE_TMP"' EXIT
 ROLE_PROJECT="$ROLE_TMP/project"
 ROLE_AGENT_DIR="$ROLE_TMP/agent"
-mkdir -p "$ROLE_PROJECT/.pi" "$ROLE_PROJECT/skills/delegate" "$ROLE_AGENT_DIR/agents"
-ln -s "$REPO_ROOT/skills/delegate/role.mjs" "$ROLE_PROJECT/skills/delegate/role.mjs"
+mkdir -p "$ROLE_PROJECT/.pi" "$ROLE_AGENT_DIR/agents"
 cat >"$ROLE_PROJECT/.pi/settings.json" <<'JSON'
 {"subagents":{"agentOverrides":{"reviewer":{"model":"zai-coding-plan/glm-5.3","thinking":"low"}}}}
 JSON
@@ -452,7 +485,7 @@ Fixture body.
 MD
 
 role_json() {
-  (cd "$ROLE_PROJECT" && PI_CODING_AGENT_DIR="$ROLE_AGENT_DIR" node skills/delegate/role.mjs "$1" 2>/dev/null) || true
+  (cd "$ROLE_PROJECT" && PI_CODING_AGENT_DIR="$ROLE_AGENT_DIR" node "$REPO_ROOT/tools/role.mjs" "$1" 2>/dev/null) || true
 }
 
 json_expect() {
@@ -479,10 +512,7 @@ HELPER_JSON="$(role_json helper)"
 json_expect 'role.mjs: frontmatter is used when no override exists' "$HELPER_JSON" \
   'j.model === "zai-coding-plan/glm-5.3-flash" && j.thinking === "low" && JSON.stringify(j.skills) === JSON.stringify(["test-quality"])'
 
-json_expect 'role.mjs: delegate skill grants mayDelegate' "$REVIEWER_JSON" 'j.mayDelegate === true'
-json_expect 'role.mjs: roles without delegate skill do not get mayDelegate' "$HELPER_JSON" 'j.mayDelegate === false'
-
-if (cd "$ROLE_PROJECT" && PI_CODING_AGENT_DIR="$ROLE_AGENT_DIR" node skills/delegate/role.mjs no-such-role >/dev/null 2>&1); then
+if (cd "$ROLE_PROJECT" && PI_CODING_AGENT_DIR="$ROLE_AGENT_DIR" node "$REPO_ROOT/tools/role.mjs" no-such-role >/dev/null 2>&1); then
   fail 'role.mjs must exit non-zero for a role with no agent file or override'
 else
   pass 'role.mjs exits non-zero for an unknown role'

@@ -44,7 +44,7 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 
 ## Planning Artifacts
 - `plans/README.md` — repo-specific planning guidance, canonical verification sources, and plan/worklog constraints for this repo.
-- `docs/frontier-pipeline.md` — Frontier Pipeline across Pi and Hermes (model-backed plans, pattern catalog, `scope`/`work-item`/`run-plan`/`run-epic`; ADR 0007, ADR 0012).
+- `docs/frontier-pipeline.md` — Frontier Pipeline for Pi in T3 Code or a terminal (model-backed plans, pattern catalog, `scope`/`work-item`/`run-plan`/`run-epic`; ADR 0007, ADR 0012). Hermes consumes the skills but no longer launches roles.
 - `docs/process.md` — historical sequential pipeline reference (retired by ADR 0012).
 - Use plan/worklog artifacts to reference the canonical testing, backlog, and requirements docs instead of restating their policies inconsistently.
 

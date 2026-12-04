@@ -7,7 +7,7 @@ description: Build one approved plan to a PR without supervision — one impleme
 
 You drive the build; you don't do it. The implementer builds, fresh reviewers judge, helpers run gates and checks, and the oracle breaks ties. You sequence them, keep state, bound them, and decide when to stop. Run until the PR is ready or a stop condition fires.
 
-Roles: `implementer`, `reviewer`, `oracle`, plus the fast `helper`. Follow [`delegate` → Launching a role](../delegate/references/launching-a-role.md) for background launches, continuation and completion.
+Roles: `implementer`, `reviewer`, `oracle`, plus the fast `helper`. Follow [Launching a role](references/launching-a-role.md) for background launches, continuation and completion.
 
 `architecture-model` holds the rules for the model, the checks, deviation classes, approval lines and the commands. Read it first.
 
@@ -28,7 +28,7 @@ Where the plan lives in one repository and the code in git submodules of it, rea
 - **Close:** the final state is one root commit that pins every changed submodule. With the plan's pre-authorization, push every branch and hand the set to `pull-request` (one PR per changed submodule and one in the root; submodules merged first, by each repository's own method, squash included). Record each repository's branch and pinned commit for it.
 
 ## State
-`state.json` in the plan directory is your memory. Update it after every step, and commit it between steps, when no one is writing in the worktree. Record the launcher and the IDs it returns on every launch and continuation (`delegate` → Launching a role). It holds:
+`state.json` in the plan directory is your memory. Update it after every step, and commit it between steps, when no one is writing in the worktree. Record the launcher and the IDs it returns on every launch and continuation ([Launching a role](references/launching-a-role.md)). It holds:
 - the approvals (date, commit, what a re-approval changed), the base commit, the estimate and the budget;
 - the latest implementer run id; per review pass its start, end, reviewed commit, majors by kind, and the `model-check` result the reviewer reported;
 - each T1 run (commit, tree, command lines, workers, result, duration, log path), `codePass2Skipped`, the baseline gate digest, flakes, the start and end of each phase;

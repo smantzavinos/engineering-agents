@@ -241,7 +241,7 @@ Document:
 - `Your turn` replaces separate clarification, approval and blocked columns. Set the display-only `Waiting for` field (`answer`, `approve`, `unblock`, `decide on PR`, `merge PR`); bots act on state and markers, not on this field
 - PR workflow labels use `review-bot:*`, `fix-bot:*` and `needs-human:*`; follow the engineering-agents repo doc `docs/references/delivery-pipeline.md`
 - Apply the same Finish in task capture policy as the Markdown option
-- **Joining an existing board:** the board's scheduled jobs (pipeline dispatcher, PR sweep, board sync, unheard) learn which repositories they serve from a `repositories` map. It lives with the jobs, not in any repository: in the board config file named by `GH_PROJECT_CONFIG`, or in the jobs' `PIPELINE_REPOSITORIES` variable, on the machine that runs them (for example the Hermes host). A session on the repo usually cannot reach it, so do not edit it from here. Instead:
+- **Joining an existing board:** the board's scheduled jobs (pipeline dispatcher, PR sweep, board sync, unheard) learn which repositories they serve from a `repositories` map. It lives with the jobs, not in any repository: in the board config file named by `GH_PROJECT_CONFIG`, or in the jobs' `PIPELINE_REPOSITORIES` variable, on the machine that runs them (the board host). A session on the repo usually cannot reach it, so do not edit it from here. Instead:
   1. Prepare the entry: `"owner/repo": {"checkout": "/path"}`, where the path is an existing clone of the repo on the jobs' machine (clone it there first). `base`, `branch_template` and `worktree_root` are optional (without them the repo uses `PIPELINE_BASE`, `PIPELINE_BRANCH_TEMPLATE` and `<checkout>-worktrees`); a `branch_template` contains `{n}` exactly once.
   2. Check it against what the human tells you of the current map: no other repository has the same checkout or worktree root; the primary repository (`PIPELINE_REPO`, or `repo` in the board config) stays as it is; every job keeps the same `PIPELINE_REPO` and board config.
   3. A first join (the jobs have no `repositories` map yet, only `PIPELINE_REPO` and `PIPELINE_CHECKOUT`) must list the primary repository too, or every job stops with "the primary repository … is not listed": hand over the whole map, for example `{"owner/main-repo": {}, "owner/new-repo": {"checkout": "/path"}}`. The primary may stay `{}`; its checkout falls back to `PIPELINE_CHECKOUT`.
@@ -404,7 +404,7 @@ When setting up or updating agent models for a repo, use `.pi/settings.json` →
 
 Only override agents where the model should differ from the global default.
 
-Precedence: Settings-level `subagents.agentOverrides` fields replace the agent file's frontmatter values (read by `skills/delegate/role.mjs` in T3 Code and by `pi-subagents` in terminal Pi). Project overrides beat user overrides. Use models available in the machine's selected set; if the repo assumes one set, document which. Do not set `fallbackModels`: it is unsupported, and an agent or override that declares it fails to load.
+Precedence: Settings-level `subagents.agentOverrides` fields replace the agent file's frontmatter values (read by `tools/role.mjs` in T3 Code and by `pi-subagents` in terminal Pi). Project overrides beat user overrides. Use models available in the machine's selected set; if the repo assumes one set, document which. Do not set `fallbackModels`: it is unsupported, and an agent or override that declares it fails to load.
 
 Ask the user about:
 - Preferred providers (cost constraints, API access)

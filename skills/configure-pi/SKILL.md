@@ -10,7 +10,7 @@ metadata:
 - Create or update the committed, project-local Pi settings file: `.pi/settings.json`.
 - Create or update repository-local Guardrails policy in `.pi/extensions/guardrails.json`, including path access, protected-file policies, and dangerous-command gates.
 - Configure the managed `@camillof/pi-session-autoname` extension through `.pi/session-autoname.json` without changing Pi's main settings or silently routing naming to another provider (terminal Pi only; excluded in T3).
-- Configure project-specific model defaults, model cycling, resource paths, and `subagents.agentOverrides` (read by **both** T3 Code via `skills/delegate/role.mjs` and terminal `pi-subagents`) without inventing model IDs or overwriting unrelated settings.
+- Configure project-specific model defaults, model cycling, resource paths, and `subagents.agentOverrides` (read by **both** T3 Code via `tools/role.mjs` and terminal `pi-subagents`) without inventing model IDs or overwriting unrelated settings.
 - Diagnose project trust, invalid JSON, precedence, and reload/restart requirements when a project setting appears ignored.
 - Explain when a requested behavior belongs to a user-wide extension configuration rather than this project skill's scope.
 
@@ -131,7 +131,7 @@ Use `.pi/settings.json` for settings such as:
 - `defaultProvider`, `defaultModel`, `defaultThinkingLevel`, and `enabledModels`.
 - `thinkingBudgets`, display settings, compaction, retry, and session settings when they must differ for this repository.
 - Project-local `extensions`, `skills`, `prompts`, and `themes` paths.
-- `subagents.agentOverrides` for repository-specific role model, thinking, skills, or disablement overrides. **Both T3 Code (`skills/delegate/role.mjs` + `delegate_task`) and terminal `pi-subagents` read this key** — even though `pi-subagents` itself is not loaded under T3 (`t3-profile.args`). T3 forwards `model`, `thinking`, `skills`, `skillPath`, and `disabled`; fields such as `tools`, `systemPrompt`, and `subagents.defaultModel` apply only to terminal `pi-subagents`. `fallbackModels` is unsupported.
+- `subagents.agentOverrides` for repository-specific role model, thinking, skills, or disablement overrides. **Both T3 Code (`tools/role.mjs` + `delegate_task`) and terminal `pi-subagents` read this key** — even though `pi-subagents` itself is not loaded under T3 (`t3-profile.args`). T3 forwards `model`, `thinking`, `skills`, `skillPath`, and `disabled`; fields such as `tools`, `systemPrompt`, and `subagents.defaultModel` apply only to terminal `pi-subagents`. `fallbackModels` is unsupported.
 - `subagents.defaultModel` (terminal `pi-subagents` only) to give subagents without an explicit model their own default model (separate from the session model).
 
 Example: keep the project's default model and route the frontier `reviewer` or `implementer` role to a verified model:
@@ -180,7 +180,7 @@ This affects only that Pi process and does not modify project files or global co
 2. Inspect `.pi/settings.json`, `.pi/extensions/guardrails.json`, `.pi/session-autoname.json` when present, and any relevant project-local resources.
 3. Verify project trust if local settings or resources are not loading.
 4. Preserve unrelated configuration and make the smallest valid JSON change.
-5. Validate each changed JSON file with `jq -e .` (and verify role resolution with `node "${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills/delegate/role.mjs" <role>` when changing `subagents.agentOverrides`).
+5. Validate each changed JSON file with `jq -e .` (and verify role resolution with `node tools/role.mjs <role>` from the engineering-agents checkout when changing `subagents.agentOverrides`).
 6. Restart Pi / start a fresh T3 thread after startup-loaded setting changes. `/reload` is appropriate for reloadable resources, but a restart is the reliable default for settings changes.
 7. Report the modified file and changed keys, and state any required restart or Home Manager activation.
 

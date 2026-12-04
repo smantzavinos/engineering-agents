@@ -113,7 +113,7 @@ SKILL_REFS=(
   "skills/scope" "skills/run-plan" "skills/run-epic"
   "skills/plan" "skills/implement" "skills/review"
   "skills/architecture-model" "skills/map-patterns" "skills/assess-repo"
-  "skills/create-skills" "skills/configure-pi" "skills/pull-request"
+  "skills/configure-pi" "skills/pull-request"
 )
 for ref in "${SKILL_REFS[@]}"; do
   skill_name="$(basename "$ref")"

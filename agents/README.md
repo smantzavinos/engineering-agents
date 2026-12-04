@@ -17,9 +17,10 @@ Nix installs the role definitions at `~/.pi/agent/agents/`. The selected
 `engineering-agents.pi.modelSet` supplies every role's model and thinking level
 and the presets' model. Checked-in frontmatter describes the `direct` set with
 z.ai enabled. `direct` without z.ai uses Codex for the GLM roles, and `copilot`
-uses Copilot for every role. T3 Code resolves roles via `skills/delegate/role.mjs`
-and launches them with `delegate_task`; terminal Pi loads them via `pi-subagents`.
-See [Launching a role](../skills/delegate/references/launching-a-role.md).
+uses Copilot for every role. T3 Code resolves roles via `tools/role.mjs`
+and launches them with `delegate_task`, putting the role file's body in the task;
+terminal Pi loads them via `pi-subagents`.
+See [Launching a role](../docs/references/launching-a-role.md).
 
 ## Agent Set
 
@@ -70,4 +71,4 @@ Used by `scope`, `run-plan`, and `run-epic` in T3 Code and terminal Pi.
 
 ## Per-Repo Model Overrides
 
-Repos should override role models or thinking levels in `.pi/settings.json` using `subagents.agentOverrides` rather than copying agent files into `.pi/agents/`. Both T3 Code (`skills/delegate/role.mjs`) and terminal Pi (`pi-subagents`) read this key — even though `pi-subagents` itself is not loaded in T3. That keeps the canonical checked-in agent prompts centralized while allowing repo-local tuning. See `skills/assess-repo/references/agent-configuration.md` for details.
+Repos should override role models or thinking levels in `.pi/settings.json` using `subagents.agentOverrides` rather than copying agent files into `.pi/agents/`. Both T3 Code (`tools/role.mjs`) and terminal Pi (`pi-subagents`) read this key — even though `pi-subagents` itself is not loaded in T3. That keeps the canonical checked-in agent prompts centralized while allowing repo-local tuning. See `skills/assess-repo/references/agent-configuration.md` for details.

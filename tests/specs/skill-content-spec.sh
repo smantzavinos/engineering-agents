@@ -52,7 +52,7 @@ printf 'Skill content verification\n'
 printf '==========================\n\n'
 
 # Skills that carry references
-SKILLS_WITH_REFS=(assess-repo delegate)
+SKILLS_WITH_REFS=(assess-repo)
 for skill in "${SKILLS_WITH_REFS[@]}"; do
   assert_references_valid "$REPO_ROOT/skills/$skill" "$skill"
 done
@@ -105,10 +105,14 @@ else
   fail "work-item is missing Frontier Pipeline contract elements"
 fi
 
-if grep -Fq '## Hermes (`pi -p`)' "$REPO_ROOT/skills/delegate/references/launching-a-role.md"; then
-  pass "delegate launching-a-role reference covers Hermes (pi -p) alongside T3 and terminal Pi"
+# The shared launch recipe covers T3 and terminal Pi only (Hermes no longer
+# runs its own role delegation).
+if grep -Fq '## T3' "$REPO_ROOT/docs/references/launching-a-role.md" \
+  && grep -Fq '## Terminal Pi' "$REPO_ROOT/docs/references/launching-a-role.md" \
+  && ! grep -Fq 'pi -p' "$REPO_ROOT/docs/references/launching-a-role.md"; then
+  pass "launching-a-role reference covers T3 and terminal Pi, with no Hermes launcher"
 else
-  fail "delegate launching-a-role reference is missing the Hermes (pi -p) section"
+  fail "docs/references/launching-a-role.md must cover T3 and terminal Pi and name no Hermes pi -p launcher"
 fi
 
 # Requirement trace in the Frontier skills (ADR 0014): a plan on a requirements-maintaining
