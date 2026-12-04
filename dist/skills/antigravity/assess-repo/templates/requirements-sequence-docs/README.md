@@ -32,7 +32,7 @@ Sequence-doc layout. This directory is the canonical source for the repo's curre
 The citation chain runs one way, from requirement to evidence:
 
 ```text
-FR-4.1  →  UC-04 › Invariants asserted › 2  →  e2e/workflows/uc04-<slug>.spec.ts › "<assertion name>"
+FR-4.1  →  UC-04 › Invariants asserted › 1  →  e2e/workflows/uc04-<slug>.spec.ts › "<assertion name>"
 ```
 
 - Invariants are the test contract. Number them once, never renumber, and cite the FRs each one protects. A retired invariant stays with a *Retired* note and the reason.
@@ -44,9 +44,10 @@ FR-4.1  →  UC-04 › Invariants asserted › 2  →  e2e/workflows/uc04-<slug>
 ### Read-only validation
 
 ```bash
-rg -o '^### (UC|FR)-[0-9.]+' requirements.md | sort -u        # every use case and FR
-rg -n '^[0-9]+\. .*\((NFR|OPR|FR)-[0-9.]+\)' sequences/        # every invariant cites an FR
-rg -n 'UC-[0-9]+' <e2e-workflows-dir>/                          # every workflow spec cites its use case
+rg -o '^\| UC-[0-9]+ \|' requirements.md | sort -u   # use cases in the table
+ls sequences/                                    # one sequence document per use case
+rg -n '^[0-9]+\. ' sequences/ --glob '!*template*' | rg -v '\((FR|NFR|OPR)-[0-9.]+'   # invariants citing no requirement: expect no output
+rg -n 'UC-[0-9]+' <e2e-workflows-dir>/            # every workflow spec cites its use case
 ```
 
 ## Not verified

@@ -175,7 +175,7 @@ A plan may keep its evidence in a companion `findings-and-reference.md` beside `
 
 ### Review / `review.md`
 
-In plan mode the reviewer checks that the refs are present and that every requirement document the plan will edit is listed under Changes outside the model; on a repo that maintains requirements, a plan that touches a use case without them is a major. In code mode the reviewer checks that the listed documents changed as approved, that each new or changed invariant is asserted by the use case's test, and that the use case's workflow spec ran.
+In plan mode the reviewer checks that the refs are present and that every requirement document the plan will edit is listed under Changes outside the model. A plan that touches a use case without its refs is a major on a repo that maintains requirements, and a minor elsewhere. A requirement document edited but not listed is a major on any requirements-maintaining repo: it is an unapproved canonical edit. In code mode the reviewer checks that the listed requirement documents changed as approved, each new or changed invariant is asserted by the use case's workflow spec, and that workflow spec ran.
 
 ### Build and pull request
 
@@ -451,7 +451,7 @@ Use this layout when the repo has **user-facing workflows and an end-to-end suit
 | Repo posture | Layout |
 |--------------|--------|
 | User-facing workflows and an end-to-end suite | Sequence-doc layout (this section) |
-| Tooling, infrastructure, or process repo | Single file (Simple Markdown Reference Implementation) |
+| Tooling, infrastructure, or process repo; or user-facing workflows not yet under an E2E suite (revisit when the suite lands) | Single file (Simple Markdown Reference Implementation) |
 | Requirements managed by a CLI or tracker | CLI-Backed Reference Implementation |
 | No durable product expectations | None; say so in `AGENTS.md` |
 
@@ -526,6 +526,7 @@ Rules for the sequence documents:
 
 - **Invariants are the test contract.** Number them once, never renumber, and cite the FRs each one protects. A retired invariant stays in place with a *Retired* note and the reason.
 - **Every path ends in an invariant.** A failure path with no invariant is either untested or undescribed; say which.
+- **`Serves` names what the use case is for.** Where the repo tracks user needs above use cases (`UN-2`, a goal in the user's words that several use cases serve), cite them; otherwise cite the actors.
 - **State the approval status in the header.** An imported or proposed document is not a specification; a plan does not treat it as approved until the owner changes the header.
 - **Retire explicitly.** When a use case is replaced, mark its sequence document with the date, the reason, and the replacement ID instead of deleting it.
 
@@ -534,7 +535,7 @@ Rules for the sequence documents:
 The README carries the operations table from Repo Requirements Documentation Pattern plus the citation chain:
 
 ```text
-FR-4.1  →  UC-04 › Invariants asserted › 2  →  e2e/workflows/uc04-owner-takeover.strict.spec.ts › "rejects a non-owner"
+FR-4.1  →  UC-04 › Invariants asserted › 1  →  e2e/workflows/uc04-owner-takeover.strict.spec.ts › "rejects a non-owner"
 ```
 
 - A test cites the invariant it asserts, with a file and assertion name stable enough to grep.
@@ -543,9 +544,10 @@ FR-4.1  →  UC-04 › Invariants asserted › 2  →  e2e/workflows/uc04-owner-
 - Read-only validation: every use case has a sequence document, every numbered invariant cites an FR, every workflow spec cites its use case.
 
   ```bash
-  rg -o '^### (UC|FR)-[0-9.]+' docs/requirements/requirements.md | sort -u
-  rg -n '^[0-9]+\. .*\((NFR|OPR|FR)-[0-9.]+\)' docs/requirements/sequences/
-  rg -n 'UC-[0-9]+' e2e/workflows/
+  rg -o '^\| UC-[0-9]+ \|' docs/requirements/requirements.md | sort -u   # use cases in the table
+  ls docs/requirements/sequences/                                            # one sequence document per use case
+  rg -n '^[0-9]+\. ' docs/requirements/sequences/ --glob '!*template*' | rg -v '\((FR|NFR|OPR)-[0-9.]+'   # invariants citing no requirement: expect no output
+  rg -n 'UC-[0-9]+' e2e/workflows/                                           # every workflow spec cites its use case
   ```
 
 ### Evidence tiers per use case

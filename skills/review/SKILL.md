@@ -73,7 +73,7 @@ A plan's design is a model built from the project's pattern catalog. `architectu
   Check that the diff:
   - does what the plan and the model say, and is correct and tested;
   - is consistent with the codebase;
-  - updates the affected docs; where the repo maintains requirements, each new or changed invariant is asserted by its use case's workflow spec and the traceability index points at it;
+  - updates the affected docs; where the repo maintains requirements, the listed requirement documents changed as approved, each new or changed invariant is asserted by the use case's workflow spec, and that workflow spec ran;
   - delivers every Deliverable in the plan's Done when. One missing from the implementer's map, marked done but not delivered, or not done without an accepted deviation is a major;
   - resolves each refresh major you were given, in `plan.md` and in the code. A fix that is wrong against the integrated code is a major against the plan; the orchestrator sends the plan change to a fresh plan-author.
 
