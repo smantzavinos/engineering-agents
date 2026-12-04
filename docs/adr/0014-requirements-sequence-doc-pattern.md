@@ -58,17 +58,19 @@ direct-PR route) and the catalog onboarding stays in `TASK-0011`.
    zero-padded file name is an alias of its ID.
 2. `assess-repo` offers the layout by posture as **Option A2** with a when-rule
    (user-facing workflows and an E2E suite → sequence documents; tooling,
-   infrastructure or process repository → single file; no durable product
-   expectations → none), ships a placeholder scaffold in
+   infrastructure or process repository, or user-facing workflows without a
+   suite yet → single file; no durable product expectations → none), ships a placeholder scaffold in
    `templates/requirements-sequence-docs/`, and reports sequence documents,
    workflow specs and demo evidence as posture-conditional rows. Hardcoded
    three-digit IDs give way to the scheme the requirements file documents.
 3. The Frontier skills carry one hook each. `plan` requires a **Requirement
    refs** line when the repository maintains requirements and the plan touches a
    use case, lists each requirement document it edits under Changes outside the
-   model, and extends the use case's existing workflow spec. `review` treats
-   their absence as a major (`scope`) in that case and a minor otherwise, and in
-   code mode checks that the documents changed as approved and the spec ran.
+   model, and extends the use case's existing workflow spec. `review` treats a
+   missing **Requirement refs** line as a major (`scope`) in that case and a
+   minor otherwise, and a requirement document edited without being listed as a
+   major on any requirements-maintaining repository, because it is an
+   unapproved canonical edit. In code mode it checks that the listed requirement documents changed as approved, each new or changed invariant is asserted by the use case's workflow spec, and that workflow spec ran.
    `test-quality` lets a requirement invariant be the contract a test names.
    `scope` accepts a use case or sequence document as documented scope.
    `docs/frontier-pipeline.md` and `docs/plan-directory-structure.md` carry the
@@ -86,9 +88,10 @@ direct-PR route) and the catalog onboarding stays in `TASK-0011`.
   layout in which every use-case path ends in an invariant a test asserts. A
   tooling repository is not pushed into it.
 - A plan on a requirements-maintaining repository that touches a use case cannot
-  pass review without saying which requirements it satisfies and which documents
-  it edits. On a repository without requirements the line is optional and its
-  absence is a minor.
+  pass review without saying which requirements it satisfies; on a repository
+  without requirements the line is optional and its absence is a minor. A
+  requirement document edited but not listed is a major on any
+  requirements-maintaining repository.
 - Hosting recordings is a documented choice, not a prescription: the reference
   states each option's caveats (GitHub Pages is unavailable for private
   repositories on a Free organization; github.com strips `<video>` for

@@ -262,11 +262,11 @@ If the repo already uses Beads, Linear, Jira, or another tracker, document the e
 
 ## Requirements Setup Guide
 
-When setting up requirements handling for a repo, do not force a requirements system if the repo does not maintain requirements. If requirements are relevant, prefer the simplest mechanism that gives agents stable IDs and clear approval boundaries. Choose by posture: user-facing workflows with an end-to-end suite → sequence-doc layout (Option A2); tooling, infrastructure, or process repo → single file (Option A); a requirements CLI or tracker already in place → Option B; no durable product expectations → Option C.
+When setting up requirements handling for a repo, do not force a requirements system if the repo does not maintain requirements. If requirements are relevant, prefer the simplest mechanism that gives agents stable IDs and clear approval boundaries. Choose by posture: user-facing workflows with an end-to-end suite → sequence-doc layout (Option A2); tooling, infrastructure, or process repo, or user-facing workflows without an E2E suite yet → single file (Option A); a requirements CLI or tracker already in place → Option B; no durable product expectations → Option C.
 
 ### Option A: Simple Markdown requirements
 
-Use for small repos, tooling and infrastructure repos, and early-stage projects without user-facing workflows.
+Use for small repos, tooling and infrastructure repos, and early-stage projects, including those whose user-facing workflows are not yet under an E2E suite.
 
 Create `docs/requirements.md` with current accepted requirements and an operations table:
 
@@ -375,7 +375,7 @@ Use when the repo has user-facing workflows and an end-to-end suite. Copy `templ
 - `requirements.md` — actors, use cases, and requirements as in Option A, with use-case-scoped IDs (`UC-4`, `FR-4.1`) when every FR belongs to one use case
 - `sequences/UC-XX_<slug>.md` — one per use case: participants, happy path, failure paths, and numbered **Invariants asserted**, each citing its FRs
 - `traceability.md` — one row per use case naming its sequence document, workflow spec, and contract tests; its header says it is a discovery aid, not a coverage claim
-- `README.md` — the citation chain (`FR-4.1` → `UC-04` › Invariants asserted › 2 → test file and assertion), the approval-status header, retire rules, the ID spelling, and the **Not verified** list
+- `README.md` — the citation chain (`FR-4.1` → `UC-04` › Invariants asserted › 1 → test file and assertion), the approval-status header, retire rules, the ID spelling, and the **Not verified** list
 
 Evidence per use case, in order: contract tests for pure-logic invariants; one E2E workflow spec per use case that asserts each invariant; optionally a demo recorded from that same spec and hosted outside the repo; optionally a generated coverage report. Recording modes stay out of PR CI. The layout, the sequence-document template, and the hosting options table are in the engineering-agents `docs/references/requirements.md` § Sequence-Doc Reference Implementation.
 

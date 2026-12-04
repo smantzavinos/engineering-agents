@@ -358,7 +358,7 @@ When a repo maintains requirements, plan artifacts cite stable requirement IDs. 
 | `plan.md` → Goal | **Requirement refs**: the IDs the plan satisfies or changes. Required when the plan touches a use case; the reviewer treats a missing line as a major there, and as a minor elsewhere |
 | `plan.md` → Changes outside the model | One list item per requirement document the plan edits (a use case's sequence document, the traceability index), so the human approves the edits with the plan |
 | `plan.md` → Tests | A use case's new or changed invariants are asserted in its existing workflow spec, not in a parallel one |
-| `review.md` | Plan mode checks the refs and the listed documents; code mode checks that the documents changed as approved, that each invariant is asserted, and that the workflow spec ran |
+| `review.md` | Plan mode: the refs are present and every requirement document the plan edits is listed. Code mode: the listed requirement documents changed as approved, each new or changed invariant is asserted by the use case's workflow spec, and that workflow spec ran |
 | The implementing change | Applies the approved edits and records the changed IDs in its commits and pull request |
 
 A companion `findings-and-reference.md` may hold the evidence behind the refs: the documents read, the gaps found, and links to the source. It carries no approval line.

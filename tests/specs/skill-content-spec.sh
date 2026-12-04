@@ -124,10 +124,10 @@ fi
 
 if grep -Fq 'Requirement refs' "$REPO_ROOT/skills/review/SKILL.md" \
   && grep -Fq 'major (`scope`)' "$REPO_ROOT/skills/review/SKILL.md" \
-  && grep -Fq 'traceability index' "$REPO_ROOT/skills/review/SKILL.md"; then
-  pass "review raises missing requirement refs as a major (scope) and checks invariants and the traceability index in code mode"
+  && grep -Fq 'that workflow spec ran' "$REPO_ROOT/skills/review/SKILL.md"; then
+  pass "review raises missing requirement refs as a major (scope) and checks the requirement documents, the invariants and the workflow spec in code mode"
 else
-  fail "review must check requirement refs in plan mode and the invariant/traceability updates in code mode"
+  fail "review must check requirement refs in plan mode and the requirement documents, invariants and workflow spec in code mode"
 fi
 
 if grep -Fq "requirement's invariant" "$REPO_ROOT/skills/test-quality/SKILL.md"; then
