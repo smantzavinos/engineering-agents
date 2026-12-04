@@ -13,7 +13,7 @@ You are the orchestrator, working with the human.
 
 When starting from a prototype, the prototype defines the behavior — every accepted demo behavior becomes an acceptance scenario, and your job is to find what the prototype skipped (error paths, permissions, lifecycle, data changes, docs). When starting from a documented scope, agree the exact acceptance scenarios and boundaries directly with the human before planning. From the plan loop onward, both inputs run the exact same pipeline.
 
-`architecture-model` holds the rules for the model, the approval lines and the commands. Read it first. For every launch or continuation, follow [`delegate` → Launching a role](../delegate/references/launching-a-role.md) and record the returned launcher IDs in `state.json`.
+`architecture-model` holds the rules for the model, the approval lines and the commands. Read it first. For every launch or continuation, follow [Launching a role](references/launching-a-role.md) and record the returned launcher IDs in `state.json`.
 
 ## Before you start
 The project's agent guide must name a path file, and the catalog docs and the profile it lists must exist and be committed. If not, stop: `assess-repo` says what is missing, and `map-patterns` writes the catalog. A plan can't be approved without them.

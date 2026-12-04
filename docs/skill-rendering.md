@@ -6,7 +6,7 @@ This repository keeps **one canonical, harness-neutral source** for each skill a
 
 Skills define reusable process. The *process* is identical across harnesses, but the *implementation details* differ:
 
-- Delegation syntax: Pi's frontier skills name roles and link to `delegate` for the T3 and terminal launchers. Hermes renders `pi -p` subprocess invocations. Antigravity runs inside T3 Code with T3's tools, so it uses the Pi launcher path unchanged.
+- Delegation: Pi's orchestrator skills name roles and link one shared launch recipe, `docs/references/launching-a-role.md`, materialized into each launching skill (T3 `delegate_task` and terminal `subagent`; `tools/role.mjs` resolves the role). Antigravity runs inside T3 Code with T3's tools, so it uses the same recipe unchanged. Hermes consumes the skills but does not launch roles, so its profile carries no `delegationStyle`.
 - Skill-file paths and a few harness-specific UI phrases.
 - Frontmatter `compatibility` and per-harness discoverability (`disable-model-invocation`).
 
@@ -73,8 +73,8 @@ harnesses: [pi]
 Absent ⇒ the skill renders for every harness. All Frontier Pipeline skills,
 `work-item`, and shared board/PR skills render for Pi, Hermes, and Antigravity
 ([ADR 0012](adr/0012-frontier-pipeline-everywhere.md), [ADR 0013](adr/0013-add-antigravity-harness.md)). Only harness-specific
-utilities declare `harnesses:` (`configure-pi` is `[pi]`; `software-development`
-and `skill-sync` are `[hermes]`).
+utilities declare `harnesses:` (`configure-pi` is `[pi]`; `skill-sync` is
+`[hermes]`).
 
 ## Harness profiles
 
@@ -82,38 +82,31 @@ Each `harnesses/<id>.json` declares:
 
 - `compatibility` — value stamped into rendered frontmatter (`pi`, `hermes`, or `antigravity`).
 - `skillPathPrefix` — where skills live on that harness.
-- `delegationStyle` — `pi-subagent` or `hermes-pi` (Hermes
-  renders `pi -p --session-id <plan-slug>-<stage>[-review-<N>] --name "<role>"
-  --model <model-for-ROLE> --skill <skills-dir>/<skill> "<prompt>"`; the
-  orchestrator fills the model from the repo's role mapping and the skill path
-  from its own store — Hermes agents drive pi subprocesses as their standard mode;
-  reviews always get fresh session ids, never the author's. Hermes agents
-  pick up skills by syncing `dist/skills/hermes/` into their own stores;
-  see the `skill-sync` skill).
-- `roles` — maps each semantic role to a harness implementation (`{ "kind": "agent", "agent": "..." }` for `pi-subagent`, or `{ "role": "..." }` for `hermes-pi`).
+- `delegationStyle` — `pi-subagent` for Pi (the `{{delegate:…}}` macro renders a terminal-Pi `subagent` call). Hermes declares none: it no longer runs its own role delegation, so the renderer fails on a `{{delegate:…}}` macro rendered for Hermes.
+- `roles` — maps each semantic role to a harness implementation (`{ "kind": "agent", "agent": "..." }` for `pi-subagent`). Hermes carries none.
 - `notes` — harness-specific strings for `{{note:KEY}}`.
 
 ### Role → implementation mapping
 
-| Role | Pi | Hermes (`pi -p`) |
-|------|----|------------------|
-| `planAuthor` | `plan-author` | `plan-author` |
-| `implementer` | `implementer` | `implementer` |
-| `reviewer` | `reviewer` | `reviewer` |
-| `helper` | `helper` | `helper` |
-| `researcher` | `researcher` | `researcher` |
-| `oracle` | `oracle` | `oracle` |
+| Role | Pi |
+|------|----|
+| `planAuthor` | `plan-author` |
+| `implementer` | `implementer` |
+| `reviewer` | `reviewer` |
+| `helper` | `helper` |
+| `researcher` | `researcher` |
+| `oracle` | `oracle` |
 
-Frontier Pipeline skills name their roles in prose and route through `delegate` (`role.mjs` + T3 `delegate_task`, terminal `subagent`, or Hermes `pi -p`). The role maps stay in `harnesses/{pi,hermes}.json` for any macro-based skill.
+Frontier Pipeline skills name their roles in prose and route through the shared recipe `docs/references/launching-a-role.md` (`tools/role.mjs` resolves the model and skills; T3 `delegate_task` or terminal `subagent` launches). The role map stays in `harnesses/pi.json` for any macro-based skill.
 
 ### Antigravity (T3 Code)
 
 Antigravity is Google's agent, run by T3 Code as the `agy` CLI over ACP. T3 does not own its skills: Antigravity discovers them itself from the global store `~/.gemini/config/skills/<name>/SKILL.md`, where `homeManagerModules.antigravity` links every directory rendered into `dist/skills/antigravity/`. Antigravity follows store symlinks there.
 
 - The profile sets `compatibility`, `skillPathPrefix`, and `hiddenSkills` only. It declares no `delegationStyle`, `roles`, or `notes`: no canonical skill uses the macros, and the renderer fails loudly on a `{{delegate:…}}` or `{{note:…}}` rendered for Antigravity, so adding one is a deliberate decision.
-- Visibility matches Pi. `hiddenSkills` hides `create-skills` with `disable-model-invocation: true`, which Antigravity honours (the skill stays in `/skills` but out of the model's list). `configure-pi` is not rendered (`harnesses: [pi]`). `tests/specs/skill-render-spec.sh` asserts the model-visible skill set equals Pi's.
+- Visibility matches Pi. `configure-pi` is not rendered (`harnesses: [pi]`); nothing else is hidden. `tests/specs/skill-render-spec.sh` asserts the model-visible skill set equals Pi's.
 - Size limits: each file read returns at most 800 lines or 46,080 bytes, so a `SKILL.md` past that ceiling needs extra reads and risks being missed. Keep it under both and put detail in `references/`. A body Antigravity inlines itself (preloaded skills) is truncated at 24,000 bytes; on-demand activation is not. `tests/specs/skill-render-spec.sh` enforces the per-read ceiling and the Agent Skills standard bounds (`name` at most 64 characters, `description` at most 1,024) for every Antigravity `SKILL.md`. The 24,000-byte preload cap and the standard's 500-line body recommendation are advisory: `assess-repo` exceeds both and still loads whole on demand.
-- Delegation is unchanged: an Antigravity thread in T3 has `delegate_task`, and `delegate` → `references/launching-a-role.md` already routes to T3. `role.mjs` resolves roles from the Pi agent directory, so keep the Pi module enabled on machines that run an Antigravity orchestrator.
+- Delegation is unchanged: an Antigravity thread in T3 has `delegate_task`, and the shared `references/launching-a-role.md` (materialized beside each launching skill) routes to T3. `tools/role.mjs` resolves roles from the Pi agent directory, so keep the Pi module enabled on machines that run an Antigravity orchestrator.
 - Workspace skills: Antigravity scans `.agents/skills/` in the open workspace and ignores symlinks that resolve outside the workspace root. Downstream repositories must install project skills there as real files.
 - T3's `disabledSkills` setting does not apply to Antigravity. After a Nix switch, restart the agent session of an existing Antigravity thread; new threads pick the skills up.
 - `/plan` is Antigravity's built-in plan-mode command. The `plan` skill still activates from its description; invoke it by name when it must be forced.
@@ -125,8 +118,8 @@ installed: use `/skill:name` or read their `SKILL.md` directly. Pi uses the
 `disable-model-invocation: true` frontmatter flag for this, not a load filter.
 
 - Process skills: keep the Pi renderer's `hiddenSkills` in `harnesses/pi.json`
-  limited to `configure-pi` and `create-skills`.
-- Antigravity honours the same flag: `harnesses/antigravity.json` hides `create-skills` only.
+  limited to `configure-pi`.
+- Antigravity hides nothing: `harnesses/antigravity.json` has an empty `hiddenSkills`.
 - Managed packages: a declaration's `hiddenSkills` names the facade's manual-only
   skills. The compiler writes a facade-local `SKILL.md`, preserves sibling
   resources, rebases relative Markdown links, and never rewrites the vendored source.
@@ -148,12 +141,12 @@ The renderer fails hard on an unknown role, an unknown note, or any unexpanded `
 
 ## Drift gate
 
-`tests/specs/skill-render-spec.sh` (part of `./tests/run-tests.sh fast`) runs `--check`, asserts each harness tree (`pi`, `hermes`, and `antigravity`) uses the expected delegation syntax and skill visibility, checks that Antigravity exposes the same model-visible skills as Pi within its per-read limits, and verifies `role.mjs` precedence. If `dist/` is stale the suite fails with the fix command.
+`tests/specs/skill-render-spec.sh` (part of `./tests/run-tests.sh fast`) runs `--check`, asserts each harness tree (`pi`, `hermes`, and `antigravity`) uses the expected delegation syntax and skill visibility, checks that Antigravity exposes the same model-visible skills as Pi within its per-read limits, that no Hermes launcher instructions reach the Pi or Antigravity trees, and verifies `tools/role.mjs` precedence. If `dist/` is stale the suite fails with the fix command.
 
 ## How to add or change a skill
 
 1. Edit (or create) `skills/<name>/SKILL.md` as harness-neutral content. Use `{{delegate:…}}` / `{{note:…}}` for any harness-specific delegation or phrasing. Do not add `compatibility:`.
-2. If a delegation introduces a new role, add it to `harnesses/pi.json` and `harnesses/hermes.json` (and give Antigravity a `delegationStyle` and the role before the macro may render there). If it needs a new note, add it to both profiles' `notes`.
+2. If a delegation introduces a new role, add it to `harnesses/pi.json` (Hermes carries no role map). If it needs a new note, add it to the profile's `notes`.
 3. If the skill is harness-specific, add `harnesses: [..]` to its frontmatter.
 4. If it needs a shared framework-owned file, add a source→target mapping in
    `skill-resources.json`; do not hand-copy a second canonical source into the skill.

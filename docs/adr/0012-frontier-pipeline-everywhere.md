@@ -4,6 +4,8 @@ Status: Accepted
 
 Date: 2026-12-01
 
+> Narrowed 2026-12-03: Hermes still consumes the Frontier Pipeline skills and runs the board automation, but no longer launches roles through its own `pi -p` subprocesses. `harnesses/hermes.json` carries no `delegationStyle` or `roles`, and the Hermes-only `software-development` router skill is removed.
+
 Requirement refs: FR-001, FR-002, OPR-001
 
 ## Context

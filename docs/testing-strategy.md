@@ -60,7 +60,7 @@
 - `bash tests/specs/repo-readiness-docs-spec.sh` — root routing and canonical repo-operating docs
 - `bash tests/specs/proof-set-runtime-spec.sh` — proof-set runtime contract regression coverage
 - `bash tests/specs/skill-content-spec.sh` — skill frontmatter and content checks
-- `bash tests/specs/skill-render-spec.sh` — skill rendering drift, per-harness delegation, and `delegate/role.mjs` checks
+- `bash tests/specs/skill-render-spec.sh` — skill rendering drift, per-harness delegation, the shared launch recipe, and `tools/role.mjs` checks
 - `bash tests/specs/pi-module-content-spec.sh` — Pi module content integrity
 - `bash tests/specs/pi-vendor-spec.sh` — build-time vendor pin and lockfile contracts
 - `bash tests/specs/preset-spec.sh` — preset configuration validation

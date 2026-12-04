@@ -36,8 +36,8 @@ A plan's design is a model: a JSON file the diagram tool (`c4ish`) validates and
 
 ## Roles
 
-The same role definitions serve T3 Code, terminal Pi, and Hermes (`pi -p`). See
-[Launching a role](../skills/delegate/references/launching-a-role.md) for launch,
+The same role definitions serve T3 Code and terminal Pi. See
+[Launching a role](../docs/references/launching-a-role.md) for launch,
 continuation and launcher IDs.
 
 | Agent | Does | Session |
@@ -58,7 +58,7 @@ continuation and launcher IDs.
 | `architecture-model` | Every role | The shared rules for the model, tags, checks, deviations and approvals; ships the check (`tools/model-check.mjs`) |
 | `map-patterns` | The human starts it | Writing the project's pattern catalog from the code that exists |
 | `assess-repo` | The human starts it | Checking that a repo has what the process needs, including the catalog set-up |
-| `delegate`, `test-quality` | Every role | Offloading read-heavy work; which tests to write and keep |
+| `test-quality` | Every role | Which tests to write and keep |
 
 ## Artifacts
 

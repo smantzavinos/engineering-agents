@@ -1,6 +1,6 @@
 ---
 name: architecture-model
-description: The shared rules for a plan whose design is a diagram model built from the project's pattern catalog — what goes in the model and what in plan.md, pattern states and code tags, the checks that tie the model to the code, deviation classes, approval lines, and the commands. Read by plan authors, implementers, reviewers and the sessions that run them.
+description: Load whenever you write, build, review, or run a plan whose design is a diagram model built from the project's pattern catalog: the rules for what goes in the model and what in plan.md, pattern states and code tags, the checks that tie the model to the code, deviation classes, approval lines, and the commands.
 compatibility: pi
 ---
 

@@ -9,11 +9,12 @@ below).
 
 ## The roles
 
-### Frontier pipeline roles (Pi + T3 Code & Hermes — canonical)
+### Frontier pipeline roles (Pi + T3 Code — canonical)
 
-Both Pi (T3 Code `delegate_task` + `skills/delegate/role.mjs`, or terminal
-`pi-subagents`; [ADR 0009](../adr/0009-delegation-through-t3.md)) and Hermes
-(`pi -p`) run the [Frontier Pipeline](../frontier-pipeline.md) with these roles:
+Pi runs the [Frontier Pipeline](../frontier-pipeline.md) with these roles, under
+T3 Code (`delegate_task` + `tools/role.mjs`) or in a terminal (`pi-subagents`);
+[ADR 0009](../adr/0009-delegation-through-t3.md). The launch recipe is
+`docs/references/launching-a-role.md` in the engineering-agents repo.
 
 | Role | Responsibility | Session |
 |---|---|---|
@@ -53,8 +54,8 @@ Kept only for reading older historical plans that predated ADR 0012:
 Every repo consuming this process **must document which model fills each
 role**, because the right assignment is stack- and budget-specific. The
 repo records this in its agent-configuration surface (`.pi/settings.json`
-→ `subagents.agentOverrides`, read by T3 `role.mjs`, terminal `pi-subagents`,
-and Hermes `pi -p`), and `skills/assess-repo` checks for it during assessment:
+→ `subagents.agentOverrides`, read by T3 `tools/role.mjs` and terminal
+`pi-subagents`), and `skills/assess-repo` checks for it during assessment:
 
 - every active Frontier role (`plan-author`, `implementer`, `reviewer`,
   `helper`, `researcher`, `oracle`) has a named model (or an explicit

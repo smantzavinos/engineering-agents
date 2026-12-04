@@ -70,7 +70,7 @@ New tests specific to this repo:
 - **`repo-readiness-docs-spec.sh`** — Root AGENTS routing and canonical contributor docs exist with required anchors
 - **`proof-set-runtime-spec.sh`** — Snapshot generator facade-manifest enumeration, deterministic ordering, missing-resource diagnostics, and environment-failure propagation
 - **`skill-content-spec.sh`** — Skill frontmatter, references, templates, key sections
-- **`skill-render-spec.sh`** — Skill render pipeline drift + per-harness checks for the Pi, Hermes, and Antigravity trees (canonical sources × `harnesses/*.json` → `dist/`): delegation syntax, the Antigravity profile, its model-visible parity with Pi and per-read size limits, the `delegate` launching-a-role reference, the visible/manual split, and the `role.mjs` resolver regression (project override, user settings, agent frontmatter, unknown role)
+- **`skill-render-spec.sh`** — Skill render pipeline drift + per-harness checks for the Pi, Hermes, and Antigravity trees (canonical sources × `harnesses/*.json` → `dist/`): delegation syntax, the Antigravity profile, its model-visible parity with Pi and per-read size limits, the shared launching-a-role recipe, the visible/manual split, and the `tools/role.mjs` resolver regression (project override, user settings, agent frontmatter, unknown role)
 - **`pi-module-content-spec.sh`** — Module skill/agent refs resolve, guardrails valid JSON, compile helper valid JS
 - **`pi-vendor-spec.sh`** — Build-time vendor contracts: git pins match declarations, spec/installSpec normalized, injected core not vendored, nested lock shape
 - **`pi-preset-refresh-contract-spec.sh`** — Paired `@richardgill/pi-preset` + `pi-config` 0.0.9 manifest, Nix declaration, and lockfile version alignment

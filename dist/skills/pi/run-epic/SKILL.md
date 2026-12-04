@@ -8,7 +8,7 @@ compatibility: pi
 
 You drive the work; you don't do it. Planners plan, implementers build, fresh reviewers judge, and the oracle breaks ties. You sequence them, keep state, bound them, and decide when to stop. Run until done or until a stop condition fires.
 
-Roles: `plan-author`, `implementer`, `reviewer`, `oracle`, plus the fast `helper` and `researcher`. Follow [`delegate` → Launching a role](../delegate/references/launching-a-role.md) for background launches, continuation and completion.
+Roles: `plan-author`, `implementer`, `reviewer`, `oracle`, plus the fast `helper` and `researcher`. Follow [Launching a role](references/launching-a-role.md) for background launches, continuation and completion.
 
 An epic is the rare case: distinct workstreams, each with its own plan and its own model. One plan is built with `run-plan`. This skill adds what crosses plans: units, lanes, checkpoints and integration. Each child is built by the **Build loop of `run-plan`**, run by you in the child's worktree; read that skill, and `architecture-model`, first.
 
@@ -23,7 +23,7 @@ An epic is the rare case: distinct workstreams, each with its own plan and its o
 Until the check takes a later base: tell the implementer, the code reviewer and the close helper that a result tracing to commits outside the child's own range (base to tip) is not theirs to fix. They list each in the ledger and change nothing to explain it. *(open)* If such a result is all that keeps the check from passing, stop for the human with the list.
 
 ## State
-`state.json` in the plan directory is your memory. Update it after every step, and commit it when Where work runs allows; record the launcher and its returned IDs on every launch and continuation (`delegate` → Launching a role).
+`state.json` in the plan directory is your memory. Update it after every step, and commit it when Where work runs allows; record the launcher and its returned IDs on every launch and continuation ([Launching a role](references/launching-a-role.md)).
 - **Per child:** status, lane, dependencies, estimate, budget, approvals (date, commit, who approved), plan-branch cut commit, base commit, `readyAt` (when its last dependency integrated), lane start, scout outcome, the latest planner and implementer run ids, per review pass its start, end, reviewed commit and majors by kind, `planPass2Skipped`, `codePass2Skipped`, each T1 run (commit, tree, command lines, workers, runs in flight, result, duration, log path), the start and end of each phase and of each checkpoint stop, and reported usage.
 - **At the root:** the baseline gate digest, checkpoints (commit, status, run), groups (members, worktree, base, merged members, T1 run, integrator and review runs, start and end), regressions (culprit, test, the tier that caught it, what T1 missed), flakes (test, sightings), stops (child, reason, time), and **launches**: every run when you launch it (run id, agent, child, phase, worktree, start), marked consumed when you have read its result.
 

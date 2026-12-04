@@ -2,9 +2,7 @@
   "id": "antigravity",
   "compatibility": "antigravity",
   "skillPathPrefix": "~/.gemini/config/skills/",
-  "hiddenSkills": [
-    "create-skills"
-  ],
+  "hiddenSkills": [],
   "roles": {},
   "notes": {}
 }

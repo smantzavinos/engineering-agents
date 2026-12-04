@@ -75,10 +75,10 @@ assert_file_exists "$REPO_ROOT/docs/references/delivery-pipeline.md" "references
 # Skills (Frontier Pipeline + board/PR + utilities — ADR 0012)
 SKILLS=(
   prototype scope run-plan run-epic map-patterns
-  plan implement review architecture-model delegate test-quality
-  assess-repo create-skills pull-request babysit-pr
+  plan implement review architecture-model test-quality
+  assess-repo pull-request babysit-pr
   backlog triage-backlog work-item
-  configure-pi software-development skill-sync
+  configure-pi skill-sync
 )
 for skill in "${SKILLS[@]}"; do
   assert_file_exists "$REPO_ROOT/skills/${skill}/SKILL.md" "Skill: ${skill}/SKILL.md exists"

@@ -1,6 +1,6 @@
 # Lanes
 
-Read this when running isolated lanes (`epic.md` Gates says which repo support exists). A child in no group is a group of one. Without lanes, children run one at a time in the work-branch worktree. Use [`delegate` → Launching a role](../../delegate/references/launching-a-role.md).
+Read this when running isolated lanes (`epic.md` Gates says which repo support exists). A child in no group is a group of one. Without lanes, children run one at a time in the work-branch worktree. Use [Launching a role](launching-a-role.md).
 
 ## Starting lanes
 - **A unit** (a group, or a child in no group) **starts** when every child its members depend on is integrated, each member's plan is approved, and a pool worktree is free for each member. Its members start together, each in its own worktree, on its own lane branch off the same work-branch commit. In terminal Pi pass that pool worktree as `cwd` for its implementer, reviewers and helpers. In T3 there is no `cwd` argument: commit the work-branch base, launch the lane implementer with `isolation: "worktree"`, and let T3 make the checkout from the parent's commit. Never create the child's checkout in the shell or in its task. Record the lane branch and tip reported by the child. Continue that child in its original checkout; give fresh reviewers and gate helpers the exact lane ref and commit to inspect in their own T3-managed worktree. The orchestrator integrates the lane branch.

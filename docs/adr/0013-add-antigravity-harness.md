@@ -4,6 +4,8 @@ Status: Accepted
 
 Date: 2026-12-03
 
+> Narrowed 2026-12-03: `create-skills` has been removed from the repository, so the Antigravity profile's `hiddenSkills` is now empty; the model-visible set still equals Pi's.
+
 Requirement refs: FR-001, FR-002
 
 ## Context
