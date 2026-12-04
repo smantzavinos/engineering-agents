@@ -1,3 +1,4 @@
+# @pattern verification/script-unit-test
 """Unit tests for scripts/gh-project.py (GitHub Project v2 adapter); no network. commands.py: test_commands.py.
 """
 import contextlib

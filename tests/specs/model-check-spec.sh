@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# @pattern verification/shell-spec
 # Verify tools/model-check.mjs: the model-to-code and approved-versus-shipped checks.
 # The cases that run the diagram tool are skipped when `c4ish` is not on PATH, or is a version
 # without the `profile` command. The git submodule cases are skipped when it does not look inside

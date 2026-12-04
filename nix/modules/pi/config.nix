@@ -1,4 +1,5 @@
 # nix/modules/pi/config.nix — Pure config-building functions for Pi
+# @pattern packaging/managed-package-pin
 #
 # Produces store-path derivations containing Pi agent trees, with managed
 # packages materialized at BUILD time (no npm at activation):
