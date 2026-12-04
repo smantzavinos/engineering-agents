@@ -137,7 +137,7 @@ The sandbox uses `.pi-dev/home` as `HOME` and never modifies `~/.pi`. `--copy-au
 | `modelSet` | `"direct"` | `"direct"` uses OpenAI Codex and optional GLM via z.ai; `"copilot"` uses GitHub Copilot only |
 | `zai.enable` | `true` | Install z.ai model definitions and merge z.ai MCP servers into `~/.pi/agent/mcp.json`; use Codex in GLM role slots when `false` |
 | `defaultProvider` | Set-selected | `openai-codex` in `direct`, `github-copilot` in `copilot` |
-| `defaultModel` | Set-selected | `gpt-5.6-sol` in `direct`, `claude-sonnet-5.5` in `copilot` |
+| `defaultModel` | Set-selected | `gpt-6.2-sol` in `direct`, `claude-sonnet-5.5` in `copilot` |
 | `defaultThinkingLevel` | `"medium"` | Default thinking level |
 | `enabledModels` | Set-selected | Models exposed for cycling |
 | `extraModels` | `{ }` | Extra Pi `models.json` entries grouped by provider ID |

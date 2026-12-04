@@ -1,7 +1,7 @@
 ---
 name: worker
 description: General ad-hoc implementation agent for standalone coding tasks outside the frontier pipeline (used for ad-hoc delegation and the terminal pi-tasks bridge).
-model: openai-codex/gpt-5.6-sol
+model: openai-codex/gpt-6.2-sol
 thinking: medium
 defaultProgress: true
 ---

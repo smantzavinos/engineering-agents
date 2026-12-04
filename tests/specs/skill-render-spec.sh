@@ -419,7 +419,7 @@ cat >"$ROLE_PROJECT/.pi/settings.json" <<'JSON'
 {"subagents":{"agentOverrides":{"reviewer":{"model":"zai-coding-plan/glm-5.3","thinking":"low"}}}}
 JSON
 cat >"$ROLE_AGENT_DIR/settings.json" <<'JSON'
-{"subagents":{"agentOverrides":{"planner":{"model":"openai-codex/gpt-5.6-sol","thinking":"high"},"reviewer":{"model":"openai-codex/gpt-5.6-luna","thinking":"medium"}}}}
+{"subagents":{"agentOverrides":{"planner":{"model":"openai-codex/gpt-6.2-sol","thinking":"high"},"reviewer":{"model":"openai-codex/gpt-5.6-luna","thinking":"medium"}}}}
 JSON
 cat >"$ROLE_AGENT_DIR/agents/reviewer.md" <<'MD'
 ---
@@ -473,7 +473,7 @@ json_expect 'role.mjs: frontmatter skills and skill paths are reported' "$REVIEW
 
 PLANNER_JSON="$(role_json planner)"
 json_expect 'role.mjs: user settings override beats frontmatter when no project entry exists' "$PLANNER_JSON" \
-  'j.model === "openai-codex/gpt-5.6-sol" && j.thinking === "high"'
+  'j.model === "openai-codex/gpt-6.2-sol" && j.thinking === "high"'
 
 HELPER_JSON="$(role_json helper)"
 json_expect 'role.mjs: frontmatter is used when no override exists' "$HELPER_JSON" \
