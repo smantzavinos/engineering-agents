@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// @pattern tooling/contract-helper
 
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';

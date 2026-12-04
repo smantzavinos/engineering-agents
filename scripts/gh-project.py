@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @pattern automation/gh-wrapper
 """GitHub Project v2 tracker adapter for the delivery pipeline, strictly scoped to one repository.
 
 Script-only (no LLM). It prints JSON on success; on failure it prints `gh-project: <reason>` to stderr and exits 1.

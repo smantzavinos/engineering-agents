@@ -1,4 +1,5 @@
 # One model table for session defaults, installed roles and terminal presets.
+# @pattern packaging/pure-config-helper
 { lib }:
 { modelSet ? "direct", zaiEnabled ? true }:
 let
