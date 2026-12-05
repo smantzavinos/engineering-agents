@@ -160,6 +160,19 @@ else
   fail "standard-test-levels copies must be identical and carry the one-workflow-spec-per-use-case rule"
 fi
 
+# The pull-request skill follows the Frontier prototype handoff: scenarios come
+# from PROTOTYPE.md in the plan directory, not a sequential-era findings file,
+# and the plan directory's copy stays in the diff.
+if grep -Fq 'Path: prototype-first' "$REPO_ROOT/skills/pull-request/SKILL.md" \
+  || grep -Fq 'findings/prototype.md' "$REPO_ROOT/skills/pull-request/SKILL.md"; then
+  fail "pull-request must not reference the retired prototype-first path or findings/prototype.md"
+elif grep -Fq "The plan directory's \`PROTOTYPE.md\`" "$REPO_ROOT/skills/pull-request/SKILL.md" \
+  && grep -Fq 'artifact and is committed' "$REPO_ROOT/skills/pull-request/SKILL.md"; then
+  pass "pull-request takes prototype scenarios from the plan directory's PROTOTYPE.md and keeps the plan copy in the diff"
+else
+  fail "pull-request must describe the Frontier prototype handoff (the plan directory's PROTOTYPE.md is committed)"
+fi
+
 if [[ -f "$REPO_ROOT/tools/model-check.mjs" ]]; then
   pass "canonical tools/model-check.mjs exists"
 else

@@ -66,12 +66,14 @@ exclusions to turn a check green. The human merges.
      duplicate — write the Markdown with local paths first, then pass
      `--attach` for each referenced file so the posted PR renders the images
      inline rather than as clickable links.
-   - **Prototype-first work** (`Path: prototype-first` in the brief): add a
-     **Prototype parity** section — one row per acceptance scenario in
-     `findings/prototype.md`: scenario, test(s) proving it, evidence (UI:
-     real-build screenshot beside the prototype's). List behavior added
-     beyond the demo separately. The diff must not contain `PROTOTYPE.md`
-     or `prototype-evidence/`.
+   - **Work that started from a prototype** (`PROTOTYPE.md` in the plan
+     directory): every accepted demo behavior is a scenario in the plan, and
+     the ledger's deliverables map holds each one's evidence; for a UI
+     scenario, the prototype's screenshot is the before capture. Behavior
+     added beyond the demo goes under What changed. The prototype's own files
+     stay out of the product diff: no root `PROTOTYPE.md`, no
+     `prototype-evidence/`. The plan directory's `PROTOTYPE.md` is a plan
+     artifact and is committed.
 3. **Run verification**: every relevant `verification-commands` row; record
    exact command + outcome. Never write a line for a command you did not run.
 4. **Self-review**: apply R1–R6 and every manifest `review-rules` row to your
