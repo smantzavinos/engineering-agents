@@ -66,7 +66,7 @@ continuation and launcher IDs.
 |---|---|
 | `PROTOTYPE.md` | The prototype's handoff note: the behaviour it shows |
 | `plan.md` | Goal and estimate, requirement refs (when the repo maintains requirements), design decisions, changes outside the model (including the requirement documents it edits), scenarios, the contracts to test, T1 gates, deliverables, risks, handoff, and the approval lines. Under about 120 lines |
-| `findings-and-reference.md` | Optional companion to `plan.md`: the evidence behind its Goal and Context (what was read or measured, links to the source documents). Not a design and no approval line; it replaces the retired `findings/` directory |
+| `findings/` | Optional, beside `plan.md`: the evidence behind it, one file per topic and named for what it holds (what was read or measured, links to the sources). Not a design and no approval line; `plan.md` names the files that matter |
 | `model.c4ish.json` | The design: views (`engineering`, plus `product` when user-visible), elements with change state, pattern state and code references; relationships; contracts; `sequences[]` (for runtime/data flows); notes; scenarios; one review tour. Diagrams and tour pages are generated from it, never committed |
 | `review.md` | The ledger: every review pass, the author's responses, the implementer's evidence (gates and model checks with command line and tree, deliverables map) and the recorded deviations |
 | `state.json` | The orchestrator's memory: approvals, runs, review passes, budgets, launches, stops |

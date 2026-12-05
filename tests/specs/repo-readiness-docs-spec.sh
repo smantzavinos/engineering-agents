@@ -173,7 +173,7 @@ assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "## Sequence-D
 assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "### Evidence tiers per use case" "requirements reference documents the evidence tiers"
 assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "### Demos and hosting" "requirements reference documents demo hosting as a choice with caveats"
 assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "### Traceability index versus coverage claim" "requirements reference says a traceability index is not a coverage claim"
-assert_file_contains "$REPO_ROOT/docs/references/requirements.md" "findings-and-reference.md" "requirements reference names the companion findings document"
+assert_file_contains "$REPO_ROOT/docs/references/requirements.md" 'evidence in a `findings/` directory' "requirements reference keeps plan evidence in the findings directory"
 assert_file_not_contains "$REPO_ROOT/docs/references/requirements.md" "live in brief/approach/plan artifacts" "requirements reference no longer routes drafts through retired sequential artifacts"
 assert_file_exists "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/README.md" "sequence-doc scaffold README ships with assess-repo"
 assert_file_exists "$REPO_ROOT/skills/assess-repo/templates/requirements-sequence-docs/requirements.md" "sequence-doc scaffold requirements file ships with assess-repo"
@@ -185,8 +185,11 @@ assert_file_contains "$REPO_ROOT/skills/assess-repo/templates/requirements-seque
 
 # Requirement: FR-010
 assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" "requirement refs (when the repo maintains requirements)" "Frontier pipeline doc lists requirement refs as a plan.md artifact"
-assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" "findings-and-reference.md" "Frontier pipeline doc lists the companion findings document"
-assert_file_contains "$REPO_ROOT/docs/plan-directory-structure.md" "findings-and-reference.md" "plan directory doc lists the companion findings document in the Frontier layout"
+assert_file_contains "$REPO_ROOT/docs/frontier-pipeline.md" '| `findings/` |' "Frontier pipeline doc lists the findings directory as a plan artifact"
+assert_file_contains "$REPO_ROOT/docs/plan-directory-structure.md" 'A plan directory may hold a `findings/` directory' "plan directory doc defines the findings directory under the Frontier layout"
+assert_file_not_contains "$REPO_ROOT/docs/plan-directory-structure.md" "findings-and-reference.md" "plan directory doc no longer names a single findings file"
+assert_file_contains "$REPO_ROOT/plans/README.md" '`findings/` (optional)' "Plans guide lists the findings directory among Frontier artifacts"
+assert_file_contains "$REPO_ROOT/skills/work-item/SKILL.md" "into the plan directory's \`findings/\`" "work-item writes its analysis into the same findings directory"
 assert_file_contains "$REPO_ROOT/docs/plan-directory-structure.md" "### Historical: sequential pipeline artifacts" "plan directory doc marks the sequential traceability table historical"
 assert_file_contains "$REPO_ROOT/docs/requirements.md" "### FR-009" "Requirements doc defines the requirement-to-evidence reference pattern"
 assert_file_contains "$REPO_ROOT/docs/requirements.md" "### FR-010" "Requirements doc defines requirement references in plan artifacts"

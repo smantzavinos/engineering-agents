@@ -171,7 +171,7 @@ Deliver owner takeover for businesses whose operator left.
 - `docs/requirements/traceability.md` — point UC-04 at its workflow spec.
 ```
 
-A plan may keep its evidence in a companion `findings-and-reference.md` beside `plan.md`: what was read, what a probe measured, and links to the source documents. It supports the Goal and Context; it is not a design and carries no approval line.
+A plan may keep its evidence in a `findings/` directory beside `plan.md`, one file per topic and named for what it holds: what was read, what a probe measured, and links to the source documents. It supports the Goal and Context; it is not a design and carries no approval line.
 
 ### Review / `review.md`
 

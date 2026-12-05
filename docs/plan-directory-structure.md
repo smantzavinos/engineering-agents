@@ -36,7 +36,7 @@ Pi runs the [Frontier Pipeline](frontier-pipeline.md) ([ADR 0007](adr/0007-front
 ```text
 plans/2026_05_01_add_user_notifications/
 ├── PROTOTYPE.md            # Optional: throwaway prototype handoff
-├── findings-and-reference.md  # Optional: evidence behind plan.md's Goal and Context
+├── findings/               # Optional: evidence behind plan.md, one file per topic, named for what it holds
 ├── plan.md                 # Short (~120 lines): why, scenarios, contracts, gates, approval lines
 ├── model.c4ish.json        # Diagram model built from the project's pattern catalog
 ├── review.md               # Review ledger, implementer evidence, recorded deviations
@@ -45,9 +45,34 @@ plans/2026_05_01_add_user_notifications/
 
 For rare multi-plan initiatives (`run-epic`), an `epic.md` sits at the epic root with one child plan directory per distinct workstream (each with its own `plan.md`, `model.c4ish.json`, and `review.md`). Diagrams and HTML tour pages are generated from `model.c4ish.json` and never committed.
 
-`findings-and-reference.md` is evidence, not design: what was read or measured while planning, with links to the source documents. It supports the plan's Goal and Context, carries no approval line, and replaces the retired `findings/` directory described under Sequential Pipeline Plan Directories.
+`findings/` is the evidence behind `plan.md`: optional, with one file per topic, named for what it holds. It supports the plan's Goal and Context and carries no approval line; see Findings Directory below.
 
 When the repo maintains requirements, `plan.md` also carries the requirement trace; see Requirement Traceability in Plan Artifacts below.
+
+### Findings Directory
+
+A plan directory may hold a `findings/` directory: the evidence behind `plan.md`, split across files named for their content. It is optional; a small plan has none. It serves two purposes:
+
+1. **Discoverability.** The plan, the review and the build each load only the findings relevant to what they are doing, without reading all of the research.
+2. **Context efficiency.** Agents load smaller, focused documents rather than one large file, and each stays within one read.
+
+Each file is evidence, not design: what was read or measured, with links to its sources, distilled rather than raw helper output. It carries no approval line. `plan.md` → Context names the files that matter. `work-item` writes the research behind an analysis spike here.
+
+#### Common File Types
+
+Names plans have used, not a required set. Create a file when the plan needs that evidence; never create empty files for the sake of structure.
+
+| Filename | Purpose | When to create |
+|----------|---------|----------------|
+| `current_state.md` | What exists today, how it works, where it lives | When the plan depends on how things work today |
+| `code_structure.md` | Relevant modules, patterns, file organization | When the change touches multiple areas |
+| `dependencies.md` | Libraries, services, APIs involved and their constraints | When external dependencies matter |
+| `root_cause.md` | Bug root cause analysis with evidence | Bug fix work |
+| `library_research.md` | External library evaluation, API docs, usage patterns | When introducing or upgrading libraries |
+| `prior_art.md` | Similar existing patterns, related features | When following existing patterns matters |
+| `constraints.md` | Discovered constraints not obvious from the scope | When research reveals non-obvious limitations |
+
+**Naming rule:** Use a descriptive name, in snake_case or kebab-case. The filename should tell an agent whether the content is relevant to its current task without opening the file.
 
 ---
 
@@ -99,29 +124,6 @@ plans/2026_05_01_add_user_notifications/
 ├── code_review.md
 └── state.json
 ```
-
-### Findings Directory
-
-Research findings are split across multiple files with descriptive names. This serves two purposes:
-
-1. **Discoverability** — Later stages (approach, plan, execution) can load only the findings relevant to what they're doing without reading all research output
-2. **Context efficiency** — Agents load smaller, focused documents rather than one large monolithic findings file
-
-#### Standard Findings File Types
-
-| Filename | Purpose | When to create |
-|----------|---------|----------------|
-| `current_state.md` | What exists today, how it works, where it lives | Always |
-| `code_structure.md` | Relevant modules, patterns, file organization | When the change touches multiple areas |
-| `dependencies.md` | Libraries, services, APIs involved and their constraints | When external dependencies matter |
-| `root_cause.md` | Bug root cause analysis with evidence | Bug fix workflows |
-| `library_research.md` | External library evaluation, API docs, usage patterns | When introducing or upgrading libraries |
-| `prior_art.md` | Similar existing patterns, related features | When following existing patterns matters |
-| `constraints.md` | Discovered constraints not obvious from the brief | When research reveals non-obvious limitations |
-
-**Naming rule:** Use descriptive snake_case names. The filename should tell an agent whether the content is relevant to their current task without opening the file.
-
-**Minimum:** At least `current_state.md`. Add others based on what the research actually discovers. Don't create empty files for the sake of structure.
 
 ### brief.md (standard)
 
@@ -361,7 +363,7 @@ When a repo maintains requirements, plan artifacts cite stable requirement IDs. 
 | `review.md` | Plan mode: the refs are present and every requirement document the plan edits is listed. Code mode: the listed requirement documents changed as approved, each new or changed invariant is asserted by the use case's workflow spec, and that workflow spec ran |
 | The implementing change | Applies the approved edits and records the changed IDs in its commits and pull request |
 
-A companion `findings-and-reference.md` may hold the evidence behind the refs: the documents read, the gaps found, and links to the source. It carries no approval line.
+A file in the plan directory's `findings/` may hold the evidence behind the refs: the documents read, the gaps found, and links to the source. It carries no approval line.
 
 Canonical requirements docs should normally contain current accepted requirements. Draft or unclear requirement changes stay in planning artifacts until approved and applied. On the sequence-doc layout (`docs/references/requirements.md`), a use case's sequence document may itself be the documented scope a plan starts from: its failure paths and unverified invariants are the plan's raw material.
 
