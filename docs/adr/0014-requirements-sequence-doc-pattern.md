@@ -75,9 +75,14 @@ direct-PR route) and the catalog onboarding stays in `TASK-0011`.
    `scope` accepts a use case or sequence document as documented scope.
    `docs/frontier-pipeline.md` and `docs/plan-directory-structure.md` carry the
    same mapping; the sequential artifact table stays as a historical note.
-4. A companion `findings-and-reference.md` beside `plan.md` is the evidence
-   artifact (what was read or measured, links to the sources; no design, no
-   approval line), replacing the retired `findings/` directory.
+4. The plan directory's `findings/` directory, which `work-item` already
+   writes for an analysis spike, is the evidence home for every plan: optional,
+   one file per topic and named for what it holds (what was read or measured,
+   links to the sources; distilled, not raw; no design, no approval line).
+   `plan.md` names the files that matter, so the plan, the review and the
+   build each load only what they need. The directory is documented beside the
+   Frontier plan layout. An earlier draft of this change proposed one
+   companion file in its place; the owner chose the directory.
 5. `docs/references/standard-test-levels.md` and its identical `assess-repo`
    copy say the E2E level is organized one workflow spec per use case when
    requirements exist, and that recording modes stay out of pull-request CI.

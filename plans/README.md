@@ -23,6 +23,7 @@ Use the commands documented there instead of inventing new top-level verificatio
 
 ### Frontier Pipeline (Pi + T3 Code & Hermes — ADR 0007, ADR 0012)
 - `PROTOTYPE.md` (optional) records the throwaway prototype handoff and acceptance demo when starting from a prototype.
+- `findings/` (optional) holds the evidence behind `plan.md`, one file per topic and named for what it holds: what was read or measured, with links to its sources. Not a design, and no approval line.
 - `plan.md` stays short (~120 lines): goal, design decisions, changes outside the model, scenarios, contracts to test, T1 gates, deliverables, risks, handoff, and recorded approval lines (`Approved:` / `Re-approved:`).
 - `model.c4ish.json` holds the diagram model built against the project's pattern catalog; validated with `c4ish validate --strict` and `tools/model-check.mjs`.
 - `review.md` is the durable review ledger (review passes, author responses, implementer gate/model-check evidence, deliverables map, and recorded deviations).

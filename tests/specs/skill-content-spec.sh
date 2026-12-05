@@ -115,11 +115,11 @@ fi
 # repo names the requirements it satisfies or changes and the documents it edits.
 # Requirement: FR-010
 if grep -Fq 'Requirement refs' "$REPO_ROOT/skills/plan/SKILL.md" \
-  && grep -Fq 'findings-and-reference.md' "$REPO_ROOT/skills/plan/SKILL.md" \
+  && grep -Fq 'A `findings/` directory' "$REPO_ROOT/skills/plan/SKILL.md" \
   && grep -Fq 'existing workflow spec' "$REPO_ROOT/skills/plan/SKILL.md"; then
-  pass "plan requires Requirement refs, accepts the companion findings document, and extends the use case's workflow spec"
+  pass "plan requires Requirement refs, keeps its evidence in the plan directory's findings directory, and extends the use case's workflow spec"
 else
-  fail "plan must carry the requirement refs, companion findings, and workflow-spec hooks"
+  fail "plan must carry the requirement refs, findings-directory, and workflow-spec hooks"
 fi
 
 if grep -Fq 'Requirement refs' "$REPO_ROOT/skills/review/SKILL.md" \
