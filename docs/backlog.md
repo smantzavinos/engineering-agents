@@ -100,12 +100,6 @@ _No items yet._
 - Summary: Rendered skill bundles are self-contained: the renderer rewrites relative `.md` links in materialized resources (a sibling also materialized into the skill stays a bundle link; anything else becomes plain text with its repo path), `babysit-pr` and `assess-repo/references/agent-configuration.md` name repo docs by path instead of linking out of the bundle, and `tests/specs/skill-render-spec.sh` fails on any relative `.md` link under `dist/skills/` that does not resolve inside its bundle. The four skills named in the original summary were all fixed this way (`software-development` was removed with the Hermes delegation cleanup).
 - Source: Link check during `plans/2026_11_30_t3_pi_consolidation/plan.md` Phase 3 verification (2026-12-01).
 - Notes: Distinguishes links that resolve inside an installed skill bundle (e.g., `references/pattern-catalog.md`) from repo-doc references, and adds the rendered-skill link assertion the item asked for. Rule documented in `docs/skill-rendering.md` ("Links in materialized resources").
-### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
-- Status: In review
-- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end. Includes the `assess-repo` prerequisites: a committed pattern-catalog path file and `c4ish` profile named by the root `AGENTS.md`.
-- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01); `docs/adr/0013-add-antigravity-harness.md` (owner routed that work around the blocked pipeline, 2026-12-03).
-- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`. Observed 2026-12-03: `scope` and `run-plan` stop at their start checks in this repo because the root `AGENTS.md` names no pattern-catalog path file and no `c4ish` profile or catalog is committed (`docs/repo-setup.md`), so `model-check` cannot run and model-backed plans cannot be approved here; model-less plans are the working precedent (`plans/2026_11_30_t3_pi_consolidation/plan.md`, `plans/2026_11_24_backlog_on_t3_stage1/review.md`).
-- PR (2026-12-03): https://github.com/smantzavinos/engineering-agents/pull/47 (draft, stacked on #46). Delivers the first pattern catalog (seven draft entries, profile, path file, diagrams), the findings, the `assess-repo` report with its fixes, and four test-side commits. Every entry stays a draft until the owner approves it.
 
 ## Your turn
 
@@ -117,6 +111,13 @@ _No items yet._
 
 ## Done
 
+### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
+- Status: Done
+- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end. Includes the `assess-repo` prerequisites: a committed pattern-catalog path file and `c4ish` profile named by the root `AGENTS.md`.
+- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01); `docs/adr/0013-add-antigravity-harness.md` (owner routed that work around the blocked pipeline, 2026-12-03).
+- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`. Observed 2026-12-03: `scope` and `run-plan` stop at their start checks in this repo because the root `AGENTS.md` names no pattern-catalog path file and no `c4ish` profile or catalog is committed (`docs/repo-setup.md`), so `model-check` cannot run and model-backed plans cannot be approved here; model-less plans are the working precedent (`plans/2026_11_30_t3_pi_consolidation/plan.md`, `plans/2026_11_24_backlog_on_t3_stage1/review.md`).
+- PR (2026-12-03): https://github.com/smantzavinos/engineering-agents/pull/47 (draft, stacked on #46). Delivers the first pattern catalog (seven draft entries, profile, path file, diagrams), the findings, the `assess-repo` report with its fixes, and four test-side commits. Every entry stays a draft until the owner approves it.
+- Resolution (2026-12-04): Landed on main in `d493198`, a merge of `t3/assess-skill-requirements-pattern` into main, after the stack merged out of order: #46 took the base branch to main before #47 landed the catalog on it. Path file, profile, catalog, findings and the `assess-repo` report are on main and `scope`'s start check passes. The seven entries stay drafts until the owner approves each one before the plan that uses it.
 ### TASK-0008 — Fix README skills-table count and stage coverage
 - Status: Done
 - Summary: `README.md` "Skills (`skills/`)" section omitted newer skills (`prototype-first`, `assess-repo`, `babysit-pr`, `configure-opencode`, `configure-pi`, `discover-and-design`, `discover-and-design-simple`, `skill-sync`, `software-development`, `triage-backlog`).
