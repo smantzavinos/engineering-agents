@@ -11,8 +11,9 @@ to the card and removes the line from the profile.
   index. A plan model passes it as `--profile`.
 - Entry diagrams: [`diagrams/`](diagrams/), one small model per entry, each
   rendered to an SVG that the entry shows inline. The golden example is drawn
-  as reused; a diagram adds nothing. The `.c4ish.json` is the source; the SVG
-  beside it is generated (`c4ish render`) and never edited by hand.
+  as new, as a plan that follows the pattern adds it; the shared code around
+  it is reused. The `.c4ish.json` is the source; regenerate the SVG beside it
+  with `c4ish render`.
 - The contract every entry follows: `docs/references/pattern-catalog.md`.
 - What was found about existing code (the twins, the partial fits, what was
   left out and why): `docs/investigations/2026-12-03_catalog_onboarding/findings.md`.

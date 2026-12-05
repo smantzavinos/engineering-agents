@@ -26,9 +26,9 @@ no mode runs.
 
 ### Shape
 
-![verification/shell-spec: golden example drawn as reused, with what calls it and what checks it](diagrams/verification--shell-spec.svg)
+![verification/shell-spec: golden example drawn as new, with what calls it and what checks it](diagrams/verification--shell-spec.svg)
 
-*Rendered from [`diagrams/verification--shell-spec.c4ish.json`](diagrams/verification--shell-spec.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
+[`diagrams/verification--shell-spec.c4ish.json`](`diagrams/verification--shell-spec.c4ish.json`)
 
 ```bash
 #!/usr/bin/env bash
@@ -89,9 +89,9 @@ tests, a script that cannot run without its neighbours.
 
 ### Shape
 
-![verification/script-unit-test: golden example drawn as reused, with what calls it and what checks it](diagrams/verification--script-unit-test.svg)
+![verification/script-unit-test: golden example drawn as new, with what calls it and what checks it](diagrams/verification--script-unit-test.svg)
 
-*Rendered from [`diagrams/verification--script-unit-test.c4ish.json`](diagrams/verification--script-unit-test.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
+[`diagrams/verification--script-unit-test.c4ish.json`](`diagrams/verification--script-unit-test.c4ish.json`)
 
 ```python
 # @pattern verification/script-unit-test              # whole-file tag: the first comment of the file

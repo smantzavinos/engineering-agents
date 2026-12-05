@@ -25,9 +25,9 @@ JSON parsed in many places.
 
 ### Shape
 
-![automation/gh-wrapper: golden example drawn as reused, with what calls it and what checks it](diagrams/automation--gh-wrapper.svg)
+![automation/gh-wrapper: golden example drawn as new, with what calls it and what checks it](diagrams/automation--gh-wrapper.svg)
 
-*Rendered from [`diagrams/automation--gh-wrapper.c4ish.json`](diagrams/automation--gh-wrapper.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
+[`diagrams/automation--gh-wrapper.c4ish.json`](`diagrams/automation--gh-wrapper.c4ish.json`)
 
 ```python
 #!/usr/bin/env python3
@@ -90,9 +90,9 @@ change nobody can trace.
 
 ### Shape
 
-![automation/guarded-move: golden example drawn as reused, with what calls it and what checks it](diagrams/automation--guarded-move.svg)
+![automation/guarded-move: golden example drawn as new, with what calls it and what checks it](diagrams/automation--guarded-move.svg)
 
-*Rendered from [`diagrams/automation--guarded-move.c4ish.json`](diagrams/automation--guarded-move.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
+[`diagrams/automation--guarded-move.c4ish.json`](`diagrams/automation--guarded-move.c4ish.json`)
 
 ```python
 #!/usr/bin/env python3

@@ -7,7 +7,9 @@
       "id": "engineering",
       "kind": "engineering",
       "title": "Pure config helper",
-      "focus": ["A function of lib and pkgs, never of config, so every module can call it."]
+      "focus": [
+        "A function of lib and pkgs, never of config, so every module can call it."
+      ]
     }
   ],
   "elements": [
@@ -17,17 +19,55 @@
       "title": "Model table",
       "subtitle": "model-sets.nix: getModelSet",
       "pattern": "packaging/pure-config-helper",
-      "change": "reused",
-      "code": ["nix/modules/pi/model-sets.nix"]
+      "change": "new",
+      "code": [
+        "nix/modules/pi/model-sets.nix"
+      ]
     },
-    { "id": "hm", "kind": "component", "title": "Home Manager module", "subtitle": "pi/default.nix", "change": "reused" },
-    { "id": "nixos", "kind": "component", "title": "NixOS module", "subtitle": "pi-for-user, through makePiConfig", "change": "reused" },
-    { "id": "settings", "kind": "data", "title": "settings.json defaults", "change": "reused" }
+    {
+      "id": "hm",
+      "kind": "component",
+      "title": "Home Manager module",
+      "subtitle": "pi/default.nix",
+      "change": "reused"
+    },
+    {
+      "id": "nixos",
+      "kind": "component",
+      "title": "NixOS module",
+      "subtitle": "pi-for-user, through makePiConfig",
+      "change": "reused"
+    },
+    {
+      "id": "settings",
+      "kind": "data",
+      "title": "settings.json defaults",
+      "change": "reused"
+    }
   ],
   "relationships": [
-    { "id": "hmUsesModelSets", "from": "hm", "to": "modelSets", "kind": "uses", "change": "reused" },
-    { "id": "nixosUsesModelSets", "from": "nixos", "to": "modelSets", "kind": "uses", "change": "reused" },
-    { "id": "modelSetsFeedsSettings", "from": "modelSets", "to": "settings", "kind": "provides", "label": "default provider, model, thinking", "change": "reused" }
+    {
+      "id": "hmUsesModelSets",
+      "from": "hm",
+      "to": "modelSets",
+      "kind": "uses",
+      "change": "new"
+    },
+    {
+      "id": "nixosUsesModelSets",
+      "from": "nixos",
+      "to": "modelSets",
+      "kind": "uses",
+      "change": "new"
+    },
+    {
+      "id": "modelSetsFeedsSettings",
+      "from": "modelSets",
+      "to": "settings",
+      "kind": "provides",
+      "label": "default provider, model, thinking",
+      "change": "new"
+    }
   ],
   "tours": [
     {
@@ -38,7 +78,12 @@
           "id": "golden",
           "title": "The golden example",
           "view": "engineering",
-          "focus": ["modelSets"],
+          "focus": [
+            "modelSets",
+            "hmUsesModelSets",
+            "nixosUsesModelSets",
+            "modelSetsFeedsSettings"
+          ],
           "select": "modelSets",
           "body": "getModelSet takes lib and two arguments with defaults and returns a plain attribute set. The Home Manager module and the NixOS module both build their settings from it, so there is one table of session defaults, installed roles and presets."
         }
