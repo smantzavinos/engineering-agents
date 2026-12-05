@@ -1,6 +1,4 @@
 """Unit tests for scripts/unheard.py; no network (FakeBoard patches gh/graphql of the adapter).
-
-Requirement: FR-001
 """
 import contextlib
 import importlib.util

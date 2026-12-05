@@ -44,6 +44,9 @@ bash tests/specs/managed-package-status-spec.sh
 bash tests/specs/pi-startup-wrapper-spec.sh
 bash tests/specs/pi-dev-spec.sh
 bash tests/specs/startup-warning-extension-spec.sh
+bash tests/specs/model-check-spec.sh
+bash tests/specs/pipeline-dispatch-spec.sh
+bash tests/specs/pr-sweep-dispatch-spec.sh
 bash tests/specs/pi-tasks-bridge-spec.sh
 bash tests/specs/pi-startup-warning-contract-spec.sh
 bash tests/specs/board-tools-spec.sh

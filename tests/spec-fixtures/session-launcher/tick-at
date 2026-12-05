@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Run a dispatcher tick at a fixed clock time, without waiting out the notice TTL.
-
-Requirement: FR-001
 """
 import os
 import runpy

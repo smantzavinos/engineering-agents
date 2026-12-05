@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "id": "pattern-automation-gh-wrapper",
+  "title": "automation/gh-wrapper: golden example, its callers, the boundary",
+  "views": [
+    {
+      "id": "engineering",
+      "kind": "engineering",
+      "title": "GitHub access wrapper",
+      "focus": [
+        "One gh() per script. Every gh call goes through it; nothing else runs gh."
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "adapter",
+      "kind": "component",
+      "title": "Tracker adapter",
+      "subtitle": "gh-project.py: gh() and graphql()",
+      "pattern": "automation/gh-wrapper",
+      "change": "new",
+      "code": [
+        "scripts/gh-project.py"
+      ]
+    },
+    {
+      "id": "cli",
+      "kind": "external",
+      "title": "gh CLI",
+      "change": "reused"
+    },
+    {
+      "id": "api",
+      "kind": "external",
+      "title": "GitHub API",
+      "change": "reused"
+    },
+    {
+      "id": "sync",
+      "kind": "component",
+      "title": "board-sync.py, unheard.py",
+      "subtitle": "reach gh() through the adapter",
+      "change": "reused"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "adapterCallsCli",
+      "from": "adapter",
+      "to": "cli",
+      "kind": "calls",
+      "label": "GH_BIN, 90 s, JSON",
+      "change": "new"
+    },
+    {
+      "id": "cliCallsApi",
+      "from": "cli",
+      "to": "api",
+      "kind": "calls",
+      "change": "reused"
+    },
+    {
+      "id": "syncUsesAdapter",
+      "from": "sync",
+      "to": "adapter",
+      "kind": "uses",
+      "change": "new"
+    }
+  ],
+  "tours": [
+    {
+      "id": "review",
+      "title": "Review",
+      "steps": [
+        {
+          "id": "golden",
+          "title": "The golden example",
+          "view": "engineering",
+          "focus": [
+            "adapter",
+            "adapterCallsCli",
+            "syncUsesAdapter"
+          ],
+          "select": "adapter",
+          "body": "gh-project.py runs gh from one subprocess site. Every read, write and GraphQL query in the file goes through gh() or graphql(), which raise on a non-zero exit and parse the JSON."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "id": "pattern-verification-script-unit-test",
+  "title": "verification/script-unit-test: golden example, subject, fake",
+  "views": [
+    {
+      "id": "engineering",
+      "kind": "engineering",
+      "title": "Script unit test",
+      "focus": [
+        "Load the script by path, replace gh with FakeBoard, keep state in a temp dir."
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "test",
+      "kind": "component",
+      "title": "Adapter unit tests",
+      "subtitle": "test_gh_project.py",
+      "pattern": "verification/script-unit-test",
+      "change": "new",
+      "code": [
+        "tests/scripts/test_gh_project.py"
+      ],
+      "libraries": [
+        "fake"
+      ]
+    },
+    {
+      "id": "script",
+      "kind": "component",
+      "title": "gh-project.py",
+      "change": "reused"
+    },
+    {
+      "id": "fake",
+      "kind": "library",
+      "title": "FakeBoard",
+      "subtitle": "fake_github.py",
+      "change": "reused"
+    },
+    {
+      "id": "wrapper",
+      "kind": "component",
+      "title": "board-tools-spec.sh",
+      "change": "reused"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "testCallsScript",
+      "from": "test",
+      "to": "script",
+      "kind": "calls",
+      "change": "new"
+    },
+    {
+      "id": "wrapperCallsTest",
+      "from": "wrapper",
+      "to": "test",
+      "kind": "calls",
+      "change": "new"
+    }
+  ],
+  "tours": [
+    {
+      "id": "review",
+      "title": "Review",
+      "steps": [
+        {
+          "id": "golden",
+          "title": "The golden example",
+          "view": "engineering",
+          "focus": [
+            "test",
+            "testCallsScript",
+            "wrapperCallsTest"
+          ],
+          "select": "test",
+          "body": "One loader, FakeBoard patched in place of every GitHub call, a temp dir for lock and state files, unittest only. board-tools-spec.sh runs it, so the adapter's guards are checked offline on every fast run."
+        }
+      ]
+    }
+  ]
+}

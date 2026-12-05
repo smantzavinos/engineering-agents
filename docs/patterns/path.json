@@ -1,0 +1,7 @@
+{
+  "profile": "docs/patterns/profile.c4ish.json",
+  "catalog": ["docs/patterns/**/*.md"],
+  "rules": ["rules/patterns/**/*"],
+  "leftOut": ["tests/**", "docs/**", "dist/**", "plans/**", "templates/**"],
+  "noTag": ["**/*.json", "**/*.md", "**/*.yaml", "**/*.yml", "skills/**/SKILL.md"]
+}

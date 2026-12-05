@@ -1,0 +1,64 @@
+{
+  "profileVersion": 0,
+  "id": "engineering-agents",
+  "title": "engineering-agents pattern catalog",
+  "extends": "default",
+  "replaces": ["patterns", "patternFamilies"],
+  "patternFamilies": {
+    "tooling": { "label": "Tooling", "icon": "wrench", "colour": "#8b5cf6" },
+    "packaging": { "label": "Packaging", "icon": "package", "colour": "#0ea5e9" },
+    "verification": { "label": "Verification", "icon": "check-circle", "colour": "#16a34a" },
+    "automation": { "label": "Automation", "icon": "bot", "colour": "#f59e0b" }
+  },
+  "patterns": {
+    "tooling/contract-helper": {
+      "label": "Contract helper",
+      "family": "tooling",
+      "status": "proposed",
+      "catalog": "docs/patterns/tooling.md#toolingcontract-helper",
+      "code": ["nix/modules/pi/build-managed-package-install-state.mjs"]
+    },
+    "packaging/managed-package-pin": {
+      "label": "Managed-package pin",
+      "family": "packaging",
+      "status": "proposed",
+      "catalog": "docs/patterns/packaging.md#packagingmanaged-package-pin",
+      "code": ["nix/modules/pi/config.nix"]
+    },
+    "packaging/pure-config-helper": {
+      "label": "Pure config helper",
+      "family": "packaging",
+      "status": "proposed",
+      "catalog": "docs/patterns/packaging.md#packagingpure-config-helper",
+      "code": ["nix/modules/pi/model-sets.nix"]
+    },
+    "verification/shell-spec": {
+      "label": "Shell spec",
+      "family": "verification",
+      "status": "proposed",
+      "catalog": "docs/patterns/verification.md#verificationshell-spec",
+      "code": ["tests/specs/model-check-spec.sh"]
+    },
+    "verification/script-unit-test": {
+      "label": "Script unit test",
+      "family": "verification",
+      "status": "proposed",
+      "catalog": "docs/patterns/verification.md#verificationscript-unit-test",
+      "code": ["tests/scripts/test_gh_project.py"]
+    },
+    "automation/gh-wrapper": {
+      "label": "GitHub access wrapper",
+      "family": "automation",
+      "status": "proposed",
+      "catalog": "docs/patterns/automation.md#automationgh-wrapper",
+      "code": ["scripts/gh-project.py"]
+    },
+    "automation/guarded-move": {
+      "label": "Guarded tracker write",
+      "family": "automation",
+      "status": "proposed",
+      "catalog": "docs/patterns/automation.md#automationguarded-move",
+      "code": ["scripts/board-sync.py"]
+    }
+  }
+}

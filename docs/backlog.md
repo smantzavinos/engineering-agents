@@ -76,12 +76,6 @@ _No items yet._
 - Source: Board onboarding follow-up (2026-11-30); verified live that the existing `project` token scope already supports `POST /orgs/{org}/projectsV2/{number}/views` (GraphQL reads existing views via `projectV2.views`, REST creates them).
 - Notes: GraphQL has no `createProjectV2View` mutation, which is why `gh-project.py` currently stops at fields/options/labels and leaves newly aligned boards with only the default `View 1` table. Document the recommended default view set in `docs/references/task-tracking.md` and `docs/references/delivery-pipeline.md` alongside the script subcommand.
 
-### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
-- Status: Inbox
-- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end. Includes the `assess-repo` prerequisites: a committed pattern-catalog path file and `c4ish` profile named by the root `AGENTS.md`.
-- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01); `docs/adr/0013-add-antigravity-harness.md` (owner routed that work around the blocked pipeline, 2026-12-03).
-- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`. Observed 2026-12-03: `scope` and `run-plan` stop at their start checks in this repo because the root `AGENTS.md` names no pattern-catalog path file and no `c4ish` profile or catalog is committed (`docs/repo-setup.md`), so `model-check` cannot run and model-backed plans cannot be approved here; model-less plans are the working precedent (`plans/2026_11_30_t3_pi_consolidation/plan.md`, `plans/2026_11_24_backlog_on_t3_stage1/review.md`).
-
 ### TASK-0012 — Replace deprecated `pkgs.stdenv.isLinux` and `pkgs.system` in Nix modules
 - Status: Inbox
 - Summary: Replace deprecated `pkgs.stdenv.isLinux` and `pkgs.system` references in `nix/modules/t3-code/default.nix`, `nix/modules/pi/default.nix`, and related Nix helpers with `pkgs.stdenv.hostPlatform.isLinux` and `pkgs.stdenv.hostPlatform.system`.
@@ -106,6 +100,12 @@ _No items yet._
 - Summary: Rendered skill bundles are self-contained: the renderer rewrites relative `.md` links in materialized resources (a sibling also materialized into the skill stays a bundle link; anything else becomes plain text with its repo path), `babysit-pr` and `assess-repo/references/agent-configuration.md` name repo docs by path instead of linking out of the bundle, and `tests/specs/skill-render-spec.sh` fails on any relative `.md` link under `dist/skills/` that does not resolve inside its bundle. The four skills named in the original summary were all fixed this way (`software-development` was removed with the Hermes delegation cleanup).
 - Source: Link check during `plans/2026_11_30_t3_pi_consolidation/plan.md` Phase 3 verification (2026-12-01).
 - Notes: Distinguishes links that resolve inside an installed skill bundle (e.g., `references/pattern-catalog.md`) from repo-doc references, and adds the rendered-skill link assertion the item asked for. Rule documented in `docs/skill-rendering.md` ("Links in materialized resources").
+### TASK-0011 — Onboard `engineering-agents` itself to the Frontier Pipeline pattern catalog
+- Status: In review
+- Summary: Run `map-patterns` against `engineering-agents` to establish its own pattern catalog, profile, and golden examples so future work on this repository can use the Frontier Pipeline (`scope` / `run-plan`) end to end. Includes the `assess-repo` prerequisites: a committed pattern-catalog path file and `c4ish` profile named by the root `AGENTS.md`.
+- Source: `plans/2026_11_30_t3_pi_consolidation/plan.md` (Deferred follow-up, 2026-12-01); `docs/adr/0013-add-antigravity-harness.md` (owner routed that work around the blocked pipeline, 2026-12-03).
+- Notes: Intentionally deferred during the T3 + Pi consolidation milestone (`6500f6f4`) while the pipeline itself was being restructured. Interactive human approval is required for every catalog entry per `skills/map-patterns/SKILL.md`. Observed 2026-12-03: `scope` and `run-plan` stop at their start checks in this repo because the root `AGENTS.md` names no pattern-catalog path file and no `c4ish` profile or catalog is committed (`docs/repo-setup.md`), so `model-check` cannot run and model-backed plans cannot be approved here; model-less plans are the working precedent (`plans/2026_11_30_t3_pi_consolidation/plan.md`, `plans/2026_11_24_backlog_on_t3_stage1/review.md`).
+- PR (2026-12-03): https://github.com/smantzavinos/engineering-agents/pull/47 (draft, stacked on #46). Delivers the first pattern catalog (seven draft entries, profile, path file, diagrams), the findings, the `assess-repo` report with its fixes, and four test-side commits. Every entry stays a draft until the owner approves it.
 
 ## Your turn
 

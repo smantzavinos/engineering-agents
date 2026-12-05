@@ -1,4 +1,5 @@
 # nix/modules/pi/config.nix — Pure config-building functions for Pi
+# @pattern packaging/managed-package-pin
 #
 # Produces store-path derivations containing Pi agent trees, with managed
 # packages materialized at BUILD time (no npm at activation):
@@ -1054,7 +1055,7 @@ in
     preset = pkgs.runCommand "pi-preset.jsonc" {} ''
       substitute ${repoRoot}/agents/preset.jsonc "$out" \
         --replace-fail '"provider": "openai-codex"' '"provider": "${models.presetProvider}"' \
-        --replace-fail '"model": "gpt-5.6-sol"' '"model": "${models.presetModel}"'
+        --replace-fail '"model": "gpt-6.2-sol"' '"model": "${models.presetModel}"'
     '';
   in
   pkgs.runCommand "pi-agent-config" {} ''

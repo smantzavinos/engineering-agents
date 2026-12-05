@@ -142,7 +142,7 @@ Example: keep the project's default model and route the frontier `reviewer` or `
   "subagents": {
     "agentOverrides": {
       "reviewer": {
-        "model": "openai-codex/gpt-5.6-sol",
+        "model": "openai-codex/gpt-6.2-sol",
         "thinking": "high"
       }
     }

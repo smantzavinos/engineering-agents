@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Verify the Hermes-agent operations docs and the sweep monitor contract.
-# Requirement: FR-001
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

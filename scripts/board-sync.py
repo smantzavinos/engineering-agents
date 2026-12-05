@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# @pattern automation/guarded-move
 """Board sync: deterministic tracker hygiene for a GitHub Project and its repositories. Scheduled script, no LLM.
 
 Without Hermes: docs/t3/README.md (systemd timers, PIPELINE_LAUNCHER=t3).

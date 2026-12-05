@@ -1,6 +1,4 @@
 """Unit tests for scripts/board-sync.py; no network (FakeBoard patches gh/graphql of the adapter).
-
-Requirement: FR-001
 """
 import contextlib
 import importlib.util

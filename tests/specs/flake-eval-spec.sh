@@ -571,9 +571,9 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
 
   # Model set (ADR 0009), direct (default): OpenAI Codex, plus GLM while z.ai is on.
   # The installed role agents carry the approved table's models and thinking.
-  if jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-5.6-sol" and .defaultThinkingLevel == "medium"' "$PI_SETTINGS_STORE_JSON" >/dev/null 2>&1 \
+  if jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-6.2-sol" and .defaultThinkingLevel == "medium"' "$PI_SETTINGS_STORE_JSON" >/dev/null 2>&1 \
     && jq -e 'all(.enabledModels[]; test("^(openai-codex|zai-coding-plan)/")) and (.enabledModels | index("zai-coding-plan/glm-5.3") != null)' "$PI_SETTINGS_STORE_JSON" >/dev/null 2>&1; then
-    pass "direct model set: default OpenAI Codex gpt-5.6-sol; enabledModels are OpenAI Codex and GLM only"
+    pass "direct model set: default OpenAI Codex gpt-6.2-sol; enabledModels are OpenAI Codex and GLM only"
   else
     fail "direct model set: default or enabledModels are wrong (Fireworks, xAI or Copilot present?)"
   fi
@@ -582,16 +582,16 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
   else
     fail "direct model set: an installed agent names a model outside OpenAI Codex and GLM"
   fi
-  agent_model_expect "$PI_FILES" plan-author openai-codex/gpt-5.6-sol high
-  agent_model_expect "$PI_FILES" implementer openai-codex/gpt-5.6-sol medium
+  agent_model_expect "$PI_FILES" plan-author openai-codex/gpt-6.2-sol high
+  agent_model_expect "$PI_FILES" implementer openai-codex/gpt-6.2-sol medium
   agent_model_expect "$PI_FILES" reviewer zai-coding-plan/glm-5.3 high
   agent_model_expect "$PI_FILES" helper zai-coding-plan/glm-5.3-flash low
-  agent_model_expect "$PI_FILES" oracle openai-codex/gpt-5.6-sol xhigh
+  agent_model_expect "$PI_FILES" oracle openai-codex/gpt-6.2-sol xhigh
   agent_model_expect "$PI_FILES" researcher zai-coding-plan/glm-5.3-flash low
-  agent_model_expect "$PI_FILES" worker openai-codex/gpt-5.6-sol medium
-  agent_model_expect "$PI_FILES" vision openai-codex/gpt-5.6-sol medium
+  agent_model_expect "$PI_FILES" worker openai-codex/gpt-6.2-sol medium
+  agent_model_expect "$PI_FILES" vision openai-codex/gpt-6.2-sol medium
   if grep -v '^[[:space:]]*//' "$PI_FILES/.pi/agent/preset.jsonc" \
-     | jq -e '.presets | length == 3 and all(.[]; .provider == "openai-codex" and .model == "gpt-5.6-sol")' >/dev/null; then
+     | jq -e '.presets | length == 3 and all(.[]; .provider == "openai-codex" and .model == "gpt-6.2-sol")' >/dev/null; then
     pass "presets take the plan-author model of the direct set"
   else
     fail "preset.jsonc must take the direct set's plan-author model"
@@ -676,7 +676,7 @@ if [[ -n "$NOZAI_OUT" && -d "$NOZAI_OUT" ]]; then
   pass "direct model-set Pi module with z.ai off builds"
   NOZAI_FILES="$(readlink -f "$NOZAI_OUT/home-files")"
   NOZAI_SETTINGS="$(store_file_from_activate "$NOZAI_OUT/activate" 'pi-agent-config')/agent/settings.json"
-  if jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-5.6-sol" and all(.enabledModels[]; startswith("openai-codex/"))' "$NOZAI_SETTINGS" >/dev/null 2>&1; then
+  if jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-6.2-sol" and all(.enabledModels[]; startswith("openai-codex/"))' "$NOZAI_SETTINGS" >/dev/null 2>&1; then
     pass "direct set with z.ai off: enabledModels are OpenAI Codex only"
   else
     fail "direct set with z.ai off: enabledModels name a non-OpenAI-Codex model"
@@ -686,7 +686,7 @@ if [[ -n "$NOZAI_OUT" && -d "$NOZAI_OUT" ]]; then
   else
     fail "direct set with z.ai off: an installed agent names a non-OpenAI-Codex model"
   fi
-  agent_model_expect "$NOZAI_FILES" reviewer openai-codex/gpt-5.6-sol high
+  agent_model_expect "$NOZAI_FILES" reviewer openai-codex/gpt-6.2-sol high
   agent_model_expect "$NOZAI_FILES" helper openai-codex/gpt-5.6-luna low
   agent_model_expect "$NOZAI_FILES" researcher openai-codex/gpt-5.6-luna low
   NOZAI_PACKAGES="$(store_file_from_activate "$NOZAI_OUT/activate" 'pi-managed-packages')/agent/packages"

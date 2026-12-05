@@ -398,6 +398,16 @@ assert_file_contains "$REPO_ROOT/tests/specs/repo-readiness-docs-spec.sh" 'Requi
 assert_file_contains "$REPO_ROOT/tests/specs/repo-readiness-docs-spec.sh" 'Requirement: FR-004' "Readiness docs spec cites the requirements-system contract"
 assert_file_contains "$REPO_ROOT/tests/specs/proof-set-runtime-spec.sh" 'Requirement: FR-006' "Proof-set runtime spec cites its functional requirement"
 
+# Every citation under tests/ names an ID the requirements doc defines.
+DEFINED_IDS="$(grep -hoE '^#+ (ACT|UC|WF|FR|NFR|OPR)-[0-9]{3}' "$REPO_ROOT/docs/requirements.md" | sed -E 's/^#+ //' | sort -u)"
+CITED_IDS="$(grep -rhoE 'Requirement: (ACT|UC|WF|FR|NFR|OPR)-[0-9]{3}' "$REPO_ROOT/tests" | sed 's/^Requirement: //' | sort -u)"
+UNDEFINED_IDS="$(grep -vxF "$DEFINED_IDS" <<<"$CITED_IDS" || true)"
+if [[ -z "$UNDEFINED_IDS" ]]; then
+  pass "every Requirement: citation under tests/ names an ID docs/requirements.md defines"
+else
+  fail "Requirement: citations name undefined IDs: $(tr '\n' ' ' <<<"$UNDEFINED_IDS")"
+fi
+
 # Team mode was removed in favour of code-mode execution. These assert the
 # teardown stays torn down; see docs/investigations/2026-08-18-code-mode-process/.
 assert_file_absent "$REPO_ROOT/docs/pi-team-setup.md" "Pi team setup doc is removed with team mode"

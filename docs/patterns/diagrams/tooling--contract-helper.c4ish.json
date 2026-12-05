@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "id": "pattern-tooling-contract-helper",
+  "title": "tooling/contract-helper: golden example, caller, spec",
+  "views": [
+    {
+      "id": "engineering",
+      "kind": "engineering",
+      "title": "Contract helper",
+      "focus": [
+        "One JSON document on stdout. Exit 0 ok, 2 usage or missing input, 3 malformed contract."
+      ]
+    }
+  ],
+  "elements": [
+    {
+      "id": "helper",
+      "kind": "component",
+      "title": "Install-state helper",
+      "subtitle": "build-managed-package-install-state.mjs",
+      "pattern": "tooling/contract-helper",
+      "change": "new",
+      "code": [
+        "nix/modules/pi/build-managed-package-install-state.mjs"
+      ]
+    },
+    {
+      "id": "nix",
+      "kind": "component",
+      "title": "makePiManagedPackages",
+      "subtitle": "config.nix",
+      "change": "reused"
+    },
+    {
+      "id": "spec",
+      "kind": "component",
+      "title": "Install-state spec",
+      "subtitle": "managed-package-install-state-spec.sh",
+      "change": "reused"
+    },
+    {
+      "id": "state",
+      "kind": "data",
+      "title": "install-state.json",
+      "change": "reused"
+    }
+  ],
+  "relationships": [
+    {
+      "id": "nixCallsHelper",
+      "from": "nix",
+      "to": "helper",
+      "kind": "calls",
+      "label": "stdout to a file",
+      "change": "new"
+    },
+    {
+      "id": "specCallsHelper",
+      "from": "spec",
+      "to": "helper",
+      "kind": "calls",
+      "label": "pins exit 0, 2, 3",
+      "change": "new"
+    },
+    {
+      "id": "helperWritesState",
+      "from": "helper",
+      "to": "state",
+      "kind": "writes",
+      "enforcement": "our-code",
+      "change": "new"
+    }
+  ],
+  "tours": [
+    {
+      "id": "review",
+      "title": "Review",
+      "steps": [
+        {
+          "id": "golden",
+          "title": "The golden example",
+          "view": "engineering",
+          "focus": [
+            "helper",
+            "nixCallsHelper",
+            "specCallsHelper",
+            "helperWritesState"
+          ],
+          "select": "helper",
+          "body": "Nix calls the helper with explicit paths and redirects stdout to a file; the helper never writes to the store itself. Its spec pins the three exit codes and the output shape."
+        }
+      ]
+    }
+  ]
+}

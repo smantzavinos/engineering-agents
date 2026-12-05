@@ -17,6 +17,7 @@ disagree, the canonical contract wins.
 | docs/frontier-pipeline.md          | Pi frontier pipeline contract (ADR 0007); `docs/process.md` for Hermes sequential pipeline                 |
 | docs/requirements.md               | requirement ID system; tests cite via `Requirement: <ID>`                                                  |
 | docs/backlog.md                    | TASK-XXXX tracking; PRs closing backlog items must move the item, not duplicate it                         |
+| docs/patterns/README.md            | the pattern catalog: a diff that adds a reusable shape names its pattern or marks the code bespoke |
 | .llm/process_docs_rules.txt        | read before reviewing changes to process/routing/cross-linked Markdown                                     |
 | .llm/nix_rules.txt                 | read before reviewing Nix module or generated-package changes                                              |
 | skills/AGENTS.md, tests/AGENTS.md, nix/AGENTS.md, agents/AGENTS.md, templates/AGENTS.md | load the matching guide when the diff touches that directory |
@@ -32,6 +33,7 @@ disagree, the canonical contract wins.
 | Completed plan/worklog history is not silently rewritten                                               | MAJOR    | diff rewrites executed sections of `plans/**` instead of appending                |
 | Shell scripts keep `set -euo pipefail` and stable command surfaces                                     | MINOR    | read diff of `scripts/**`, `tests/**`                                             |
 | Tests that verify a requirement cite it (`Requirement: <ID>`)                                          | MINOR    | read diff of `tests/**`                                                           |
+| Code that follows a catalog pattern carries its tag (`@pattern <id>`); a reusable shape with no entry is proposed in the plan or marked bespoke | MAJOR    | `c4ish code <plan-dir>/model.c4ish.json --profile docs/patterns/profile.c4ish.json --root .` reports an untagged or mis-tagged definition |
 
 ## verification-commands
 

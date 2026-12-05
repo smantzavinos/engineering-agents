@@ -48,6 +48,10 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 - `docs/process.md` — historical sequential pipeline reference (retired by ADR 0012).
 - Use plan/worklog artifacts to reference the canonical testing, backlog, and requirements docs instead of restating their policies inconsistently.
 
+## Pattern Catalog
+- `docs/patterns/README.md` — the catalog: chooser tables, one entry per pattern (each a draft until approved), and what each area does not cover yet. Read before adding a shape a plan will reuse.
+- Path file `docs/patterns/path.json`, profile `docs/patterns/profile.c4ish.json`: `tools/model-check.mjs` reads both; `scope` stops until they are committed.
+
 ## Board Automation
 - `docs/references/delivery-pipeline.md` — the board pipeline: statuses, gates, commands and scheduled jobs.
 - `docs/t3/README.md` — run the board ticks with systemd timers and one T3 server per board; `docs/hermes/README.md` — the Hermes runtime.

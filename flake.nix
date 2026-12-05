@@ -240,7 +240,7 @@
           for s in $(ls ${self}/dist/skills/pi); do
             test -d "$cfgd/agent/skills/$s" || { echo "MISSING: skills/$s"; exit 1; }
           done
-          ${pkgs.jq}/bin/jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-5.6-sol"' \
+          ${pkgs.jq}/bin/jq -e '.defaultProvider == "openai-codex" and .defaultModel == "gpt-6.2-sol"' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: default settings body"; exit 1; }
           ${pkgs.jq}/bin/jq -e '(.packages | index("./packages/pi-powerline-footer")) != null' \
             "$cfgd/agent/settings.json" >/dev/null || { echo "FAIL: powerline not in runtime packages"; exit 1; }
@@ -320,9 +320,9 @@
             || { echo "FAIL: unspecified fields must use the model set (reviewer)"; exit 1; }
           grep -Fqx 'thinking: low' "$cfgd/agent/agents/oracle.md" \
             || { echo "FAIL: oracle thinking patch missing"; exit 1; }
-          grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/oracle.md" \
+          grep -Fqx 'model: openai-codex/gpt-6.2-sol' "$cfgd/agent/agents/oracle.md" \
             || { echo "FAIL: a thinking-only override must keep the selected model"; exit 1; }
-          grep -Fqx 'model: openai-codex/gpt-5.6-sol' "$cfgd/agent/agents/plan-author.md" \
+          grep -Fqx 'model: openai-codex/gpt-6.2-sol' "$cfgd/agent/agents/plan-author.md" \
             || { echo "FAIL: plan-author must use the selected model"; exit 1; }
           # Settings passthrough.
           ${pkgs.jq}/bin/jq -e '.subagents.disableBuiltins == true and .subagents.defaultModel == "zai-coding-plan/glm-5" and .subagents.agentOverrides.researcher.model == "zai-coding-plan/glm-5-turbo"' \

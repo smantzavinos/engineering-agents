@@ -1,6 +1,4 @@
 """Review results: evidence must exist (empty logs allowed) and a rejected result must say why.
-
-Requirement: FR-001
 """
 import importlib.util
 import json
