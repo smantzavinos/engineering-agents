@@ -7,7 +7,9 @@
       "id": "engineering",
       "kind": "engineering",
       "title": "Shell spec",
-      "focus": ["strict mode, common.sh, PASS and FAIL per assertion, exit 1 on any failure"]
+      "focus": [
+        "strict mode, common.sh, PASS and FAIL per assertion, exit 1 on any failure"
+      ]
     }
   ],
   "elements": [
@@ -17,17 +19,50 @@
       "title": "Wrapper spec",
       "subtitle": "model-check-spec.sh",
       "pattern": "verification/shell-spec",
-      "change": "reused",
-      "code": ["tests/specs/model-check-spec.sh"],
-      "libraries": ["common"]
+      "change": "new",
+      "code": [
+        "tests/specs/model-check-spec.sh"
+      ],
+      "libraries": [
+        "common"
+      ]
     },
-    { "id": "common", "kind": "library", "title": "common.sh", "subtitle": "tests/lib", "change": "reused" },
-    { "id": "runner", "kind": "component", "title": "tests/run-tests.sh", "change": "reused" },
-    { "id": "unit", "kind": "component", "title": "model-check.test.mjs", "change": "reused" }
+    {
+      "id": "common",
+      "kind": "library",
+      "title": "common.sh",
+      "subtitle": "tests/lib",
+      "change": "reused"
+    },
+    {
+      "id": "runner",
+      "kind": "component",
+      "title": "tests/run-tests.sh",
+      "change": "reused"
+    },
+    {
+      "id": "unit",
+      "kind": "component",
+      "title": "model-check.test.mjs",
+      "change": "reused"
+    }
   ],
   "relationships": [
-    { "id": "runnerCallsSpec", "from": "runner", "to": "spec", "kind": "calls", "change": "reused" },
-    { "id": "specCallsUnit", "from": "spec", "to": "unit", "kind": "calls", "label": "node --test", "change": "reused" }
+    {
+      "id": "runnerCallsSpec",
+      "from": "runner",
+      "to": "spec",
+      "kind": "calls",
+      "change": "new"
+    },
+    {
+      "id": "specCallsUnit",
+      "from": "spec",
+      "to": "unit",
+      "kind": "calls",
+      "label": "node --test",
+      "change": "new"
+    }
   ],
   "tours": [
     {
@@ -38,7 +73,11 @@
           "id": "golden",
           "title": "The golden example",
           "view": "engineering",
-          "focus": ["spec"],
+          "focus": [
+            "spec",
+            "runnerCallsSpec",
+            "specCallsUnit"
+          ],
           "select": "spec",
           "body": "Twenty-five lines: strict mode, common.sh, require_commands, one subject, PASS or FAIL, exit 1. The runner lists it; a listed spec that is not executable fails the run instead of being skipped."
         }

@@ -25,9 +25,9 @@ between runs, a half-written report, a failure a caller cannot read.
 
 ### Shape
 
-![tooling/contract-helper: golden example drawn as reused, with what calls it and what checks it](diagrams/tooling--contract-helper.svg)
+![tooling/contract-helper: golden example drawn as new, with what calls it and what checks it](diagrams/tooling--contract-helper.svg)
 
-*Rendered from [`diagrams/tooling--contract-helper.c4ish.json`](diagrams/tooling--contract-helper.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
+[`diagrams/tooling--contract-helper.c4ish.json`](`diagrams/tooling--contract-helper.c4ish.json`)
 The golden example is drawn as reused; the diagram adds nothing.
 
 ```js
