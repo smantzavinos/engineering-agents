@@ -9,8 +9,10 @@ to the card and removes the line from the profile.
   `tools/model-check.mjs` reads it together with the profile.
 - Profile: [`profile.c4ish.json`](profile.c4ish.json), the machine-readable
   index. A plan model passes it as `--profile`.
-- Entry diagrams: [`diagrams/`](diagrams/), one small model per entry. The
-  golden example is drawn as reused; a diagram adds nothing.
+- Entry diagrams: [`diagrams/`](diagrams/), one small model per entry, each
+  rendered to an SVG that the entry shows inline. The golden example is drawn
+  as reused; a diagram adds nothing. The `.c4ish.json` is the source; the SVG
+  beside it is generated (`c4ish render`) and never edited by hand.
 - The contract every entry follows: `docs/references/pattern-catalog.md`.
 - What was found about existing code (the twins, the partial fits, what was
   left out and why): `docs/investigations/2026-12-03_catalog_onboarding/findings.md`.
@@ -49,10 +51,11 @@ What is not yet an entry, and why: [skill.md](skill.md).
 c4ish validate docs/patterns/diagrams/<entry>.c4ish.json --profile docs/patterns/profile.c4ish.json --strict
 c4ish code docs/patterns/profile.c4ish.json --root .
 c4ish profile docs/patterns/profile.c4ish.json
+c4ish render docs/patterns/diagrams/<entry>.c4ish.json --profile docs/patterns/profile.c4ish.json --out docs/patterns/diagrams/<entry>.svg
 ```
 
 To change an entry, edit the area doc and the profile together: the docs and
-the profile name the same ids and the same golden example. Re-run the three
-commands, and keep what is found about existing code outside `docs/patterns/`.
+the profile name the same ids and the same golden example. Re-run the commands
+above, and keep what is found about existing code outside `docs/patterns/`.
 No conformance rule is written yet; `rules` in the path file names a path that
 matches nothing.

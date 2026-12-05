@@ -26,7 +26,9 @@ declaration and a fetch that drift apart.
 
 ### Shape
 
-Diagram: [`diagrams/packaging--managed-package-pin.c4ish.json`](diagrams/packaging--managed-package-pin.c4ish.json).
+![packaging/managed-package-pin: golden example drawn as reused, with what calls it and what checks it](diagrams/packaging--managed-package-pin.svg)
+
+*Rendered from [`diagrams/packaging--managed-package-pin.c4ish.json`](diagrams/packaging--managed-package-pin.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
 
 ```nix
 # @pattern packaging/managed-package-pin          // whole-file tag: the file's first comment block
@@ -102,7 +104,9 @@ Manager and the NixOS module; a value that depends on module state.
 
 ### Shape
 
-Diagram: [`diagrams/packaging--pure-config-helper.c4ish.json`](diagrams/packaging--pure-config-helper.c4ish.json).
+![packaging/pure-config-helper: golden example drawn as reused, with what calls it and what checks it](diagrams/packaging--pure-config-helper.svg)
+
+*Rendered from [`diagrams/packaging--pure-config-helper.c4ish.json`](diagrams/packaging--pure-config-helper.c4ish.json) with `c4ish render`; the SVG is generated, not edited by hand.*
 
 ```nix
 # @pattern packaging/pure-config-helper           // whole-file tag: the file's first comment block
