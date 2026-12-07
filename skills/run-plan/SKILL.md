@@ -49,7 +49,7 @@ Where the plan lives in one repository and the code in git submodules of it, rea
 
 ## Re-approval
 The implementer, or a code review, found a difference only the human can accept (`architecture-model` → Deviations). The implementer has committed its work and the changed model.
-1. Write the tour of what differs from the latest approval: `c4ish diff <model> --base <latest approval commit> --out <file outside the repo>`.
+1. Write the tour of what differs from the latest approval: `docent diff <model> --base <latest approval commit> --out <file outside the repo>`.
 2. Stop for the human. Give them the command that opens that tour, the differing items in a line each, and the implementer's reason. Record the stop.
 3. The human:
    - **approves:** add `Re-approved: YYYY-MM-DD <full commit id>` to `plan.md`, naming the commit that holds the changed model, with one line on what changed. Commit it in the worktree the build runs in, while the implementer is stopped, and record it in `state.json`. You received the approval, so you write the line; no subagent does. Resume the same implementer;
@@ -58,10 +58,10 @@ The implementer, or a code review, found a difference only the human can accept 
 
 ## Close
 1. A `helper` runs the full gates once on the final tree. Failures go back to the same implementer, inside the Build loop.
-2. A `helper` reruns `c4ish validate --strict` and `model-check all` on the final commit, with the fixed command. A re-approval verdict goes to Re-approval, never to a fix pass. Anything else it reports that the last review didn't see goes back through the Build loop: a fix pass, then a review.
+2. A `helper` reruns `docent validate --strict` and `model-check all` on the final commit, with the fixed command. A re-approval verdict goes to Re-approval, never to a fix pass. Anything else it reports that the last review didn't see goes back through the Build loop: a fix pass, then a review.
 3. Prepare the review record for the PR, generated outside the repo tree:
-   - **approved versus shipped:** `c4ish diff <model> --base <first approval commit>`, as its summary and as a tour. Mark each difference the human re-approved, from the `Re-approved:` lines;
-   - **the as-built tour:** `c4ish tour` on the final model;
+   - **approved versus shipped:** `docent diff <model> --base <first approval commit>`, as its summary and as a tour. Mark each difference the human re-approved, from the `Re-approved:` lines;
+   - **the as-built tour:** `docent tour` on the final model;
    - the recorded deviations, from the ledger.
 4. Commit your files. Hand to the PR process (`pull-request`) with the approved-versus-shipped summary and the deviations as text for the PR body, and the two commands that regenerate the tours. The pages are not committed or attached. Pushing and opening the PR need the plan's pre-authorization; otherwise stop and tell the human it is ready.
 
@@ -78,7 +78,7 @@ The implementer, or a code review, found a difference only the human can accept 
 - A run that ends right after the implementer called `self_compact`, without a reply: resume it with "Continue from your note."
 - An implementer that times out, crashes or hangs: resume it with "you were interrupted; check `git status` and the ledger, then continue". If continuation is rejected, launch a fresh `implementer` on the plan directory, and record the fallback. Record each restart in `stops`.
 - A dirty tree at the start of a step belongs to an interrupted session. Resume that session to commit or discard. Never commit code yourself. Your own files are yours to commit, and never to discard.
-- An environment failure (service, port, disk, credentials, a missing `c4ish`) that survives the implementer's one retry is a stop, not a review pass.
+- An environment failure (service, port, disk, credentials, a missing `docent`) that survives the implementer's one retry is a stop, not a review pass.
 
 ## Stop for the human only when
 - The build needs re-approval, or a rejected re-approval can't be built as approved.

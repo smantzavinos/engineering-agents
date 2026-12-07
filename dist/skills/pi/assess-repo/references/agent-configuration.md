@@ -70,7 +70,7 @@ Project overrides (`.pi/settings.json`) beat user overrides (`~/.pi/agent/settin
 
 | Agent | Role | Default Model Tier | Override when... |
 |-------|------|-------------------|------------------|
-| `plan-author` | Write and revise `plan.md` and `model.c4ish.json` | Frontier | Different planning/architecture model preferred |
+| `plan-author` | Write and revise `plan.md` and `model.docent.json` | Frontier | Different planning/architecture model preferred |
 | `implementer` | Build a full approved plan, tag code, pass gates and model checks | Frontier | Repo needs higher thinking or a stack-specific coding model |
 | `reviewer` | Fresh-context review of epic, plan + model, or code diff | Frontier | Different review model preferred |
 | `helper` | Fast scouts, T1/full gate runs, model checks at close, sweeps | Fast | Faster/cheaper model needed for heavy sweeps |

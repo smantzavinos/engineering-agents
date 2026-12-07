@@ -143,8 +143,8 @@ The sandbox uses `.pi-dev/home` as `HOME` and never modifies `~/.pi`. `--copy-au
 | `extraModels` | `{ }` | Extra Pi `models.json` entries grouped by provider ID |
 | `enableAgentKit` | `true` | Install the pinned `agent-kit` direnv extension |
 | `enableVisualExplainer` | `true` | Install the pinned, manual-only `visual-explainer` skill |
-| `c4ish.enable` | `true` | Install the bundled `c4ish` CLI for Frontier Pipeline diagram models, tours, and sequence diagrams |
-| `c4ish.package` | `c4ish.packages.<system>.default` | Override the `c4ish` package installed when `c4ish.enable = true` |
+| `docent.enable` | `true` | Install the bundled `docent` CLI for Frontier Pipeline diagram models, tours, and sequence diagrams |
+| `docent.package` | `docent.packages.<system>.default` | Override the `docent` package installed when `docent.enable = true` |
 
 ### Terminal-only options (ignored by T3 Code via `t3-profile.args`)
 
@@ -165,7 +165,7 @@ engineering-agents.pi.extraModels.openai = [
 ];
 ```
 
-Use the provider's actual model ID and request format, and remove temporary entries once Pi's built-in catalog includes them. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes `modelSet`, `zai.enable`, `args.extraModels`, and `c4ishPackage` with the same semantics; explicit session defaults still win over set defaults, and project `.pi/settings.json` overrides win at runtime.
+Use the provider's actual model ID and request format, and remove temporary entries once Pi's built-in catalog includes them. The NixOS service-user module (`engineering-agents.pi-for-user`) exposes `modelSet`, `zai.enable`, `args.extraModels`, and `docentPackage` with the same semantics; explicit session defaults still win over set defaults, and project `.pi/settings.json` overrides win at runtime.
 
 ## Nix Configuration Options (`engineering-agents.t3-code`)
 

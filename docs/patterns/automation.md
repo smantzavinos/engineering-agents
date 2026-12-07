@@ -27,7 +27,7 @@ JSON parsed in many places.
 
 ![automation/gh-wrapper: golden example drawn as new, with what calls it and what checks it](diagrams/automation--gh-wrapper.svg)
 
-[`diagrams/automation--gh-wrapper.c4ish.json`](`diagrams/automation--gh-wrapper.c4ish.json`)
+[`diagrams/automation--gh-wrapper.docent.json`](`diagrams/automation--gh-wrapper.docent.json`)
 
 ```python
 #!/usr/bin/env python3
@@ -92,7 +92,7 @@ change nobody can trace.
 
 ![automation/guarded-move: golden example drawn as new, with what calls it and what checks it](diagrams/automation--guarded-move.svg)
 
-[`diagrams/automation--guarded-move.c4ish.json`](`diagrams/automation--guarded-move.c4ish.json`)
+[`diagrams/automation--guarded-move.docent.json`](`diagrams/automation--guarded-move.docent.json`)
 
 ```python
 #!/usr/bin/env python3

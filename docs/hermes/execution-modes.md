@@ -1,7 +1,7 @@
 # Execution Modes for Hermes
 
 The Frontier Pipeline (prototype or documented scope → `scope` / `work-item` →
-`plan.md` + `model.c4ish.json` + fresh review → `run-plan` / `run-epic` → PR
+`plan.md` + `model.docent.json` + fresh review → `run-plan` / `run-epic` → PR
 review; [ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)) is invariant.
 What varies is **how Hermes drives the roles** (`plan-author`, `implementer`,
 `reviewer`, `helper`, `researcher`, `oracle`). Three modes exist; they differ

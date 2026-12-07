@@ -44,7 +44,7 @@ Between two root commits, a submodule's range is between the two commits they po
 
 ## The checks
 
-- Run `c4ish` and `model-check` from the root, with the fixed command. They read each submodule through the commits the root points to.
+- Run `docent` and `model-check` from the root, with the fixed command. They read each submodule through the commits the root points to.
 - Every submodule the plan touches is checked out. So is any other submodule whose pointer moved since the approval: without it the check exits 2 and names it.
 - What changed inside a submodule counts as changed lines, under its path. A pointer moving does not.
 - The check prints the submodule commits it compared. The ledger entry records them with the run.

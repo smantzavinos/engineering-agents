@@ -6,7 +6,7 @@ compatibility: pi
 
 # Architecture model
 
-A plan's design is a model: a JSON file the diagram tool (`c4ish`) validates and draws as diagrams and a guided tour. The human approves the plan from the tour. The code carries pattern tags, and the model is checked against the code before review and at close.
+A plan's design is a model: a JSON file the diagram tool (`docent`) validates and draws as diagrams and a guided tour. The human approves the plan from the tour. The code carries pattern tags, and the model is checked against the code before review and at close.
 
 This skill holds the rules every role shares. `plan`, `implement`, `review`, `scope` and `run-plan` say what each role does with them.
 
@@ -16,14 +16,14 @@ This skill holds the rules every role shares. `plan`, `implement`, `review`, `sc
 |---|---|
 | The **path file**, named in the project's agent guide | Where the catalog docs, the profile and the rules live, and what the checks leave out. Format, and what a catalog entry holds: [references/pattern-catalog.md](references/pattern-catalog.md) |
 | `plan.md` | Why, what proves it, and the approval lines |
-| `model.c4ish.json`, beside `plan.md` | What is built and how the pieces connect. Committed |
+| `model.docent.json`, beside `plan.md` | What is built and how the pieces connect. Committed |
 | `review.md`, beside `plan.md` | The ledger: findings, gate evidence, deviations |
 
 Where the plan lives in one repository and the code in git submodules of it, [references/repositories.md](references/repositories.md) holds the further rules: paths, branches, what a handed-over state is, and how the checks read a submodule.
 
 Diagrams and tour pages are generated when needed and never committed. After the PR the model is a review record; nobody maintains it.
 
-`c4ish guide` is the reference for writing a model: fields, code reference forms, the tour and what counts as covered. Read it before writing or editing one. Don't restate it.
+`docent guide` is the reference for writing a model: fields, code reference forms, the tour and what counts as covered. Read it before writing or editing one. Don't restate it.
 
 ## One home per kind of content
 
@@ -62,13 +62,13 @@ Every new or modified element that lives in code (a code or data kind in the pro
 
 ## Code references
 
-Each new, modified or removed element that lives in code names its definition in `code`: `path#Name`, `path#Outer.Inner`, a label where the code declares no name, or the path alone for a whole file (`c4ish guide` → Code references). A reference is a name, not a line number. One that spans several definitions lists several, or puts them on parts. At plan time the path is enough; the implementer makes each exact before handoff.
+Each new, modified or removed element that lives in code names its definition in `code`: `path#Name`, `path#Outer.Inner`, a label where the code declares no name, or the path alone for a whole file (`docent guide` → Code references). A reference is a name, not a line number. One that spans several definitions lists several, or puts them on parts. At plan time the path is enough; the implementer makes each exact before handoff.
 
 ## The checks
 
 | Check | Proves | Run with | When |
 |---|---|---|---|
-| 1. Valid, covered, walked | The model is well formed, the tour points at every review item, and every scenario is walked by a step | `c4ish validate --strict` | Plan author before handoff; plan reviewer |
+| 1. Valid, covered, walked | The model is well formed, the tour points at every review item, and every scenario is walked by a step | `docent validate --strict` | Plan author before handoff; plan reviewer |
 | 2. Model to code | Each element's code changed as its change state says, its tags agree, and no tag sits on code the model doesn't own. It lists every changed line no element owns | `model-check code` | Implementer before handoff; code reviewer; a helper at close |
 | 3. Approved versus shipped | Every difference from the approved model is recorded as a deviation, and none needs re-approval | `model-check approved` | The same three |
 
@@ -124,13 +124,13 @@ Details go in words under their own heading, `Details`, beside it. Each fix pass
 `<plan>` is the plan directory; `<skill>` is this skill's directory.
 
 ```sh
-c4ish validate <plan>/model.c4ish.json --strict      # until: 0 error(s), 0 warning(s)
-c4ish view <plan>/model.c4ish.json --tour            # the tour & animated sequence flows, in the viewer
-c4ish tour <plan>/model.c4ish.json --out <dir>       # the tour as static pages
-c4ish render <plan>/model.c4ish.json --all           # SVGs for all views and sequences (seq-<id>.svg)
-c4ish render <plan>/model.c4ish.json --sequence <id> # one sequence diagram SVG
-c4ish diff <plan>/model.c4ish.json --base <commit> --out <file>   # a tour of only what differs
-node <skill>/tools/model-check.mjs all --model <plan>/model.c4ish.json --project <path file>
+docent validate <plan>/model.docent.json --strict      # until: 0 error(s), 0 warning(s)
+docent view <plan>/model.docent.json --tour            # the tour & animated sequence flows, in the viewer
+docent tour <plan>/model.docent.json --out <dir>       # the tour as static pages
+docent render <plan>/model.docent.json --all           # SVGs for all views and sequences (seq-<id>.svg)
+docent render <plan>/model.docent.json --sequence <id> # one sequence diagram SVG
+docent diff <plan>/model.docent.json --base <commit> --out <file>   # a tour of only what differs
+node <skill>/tools/model-check.mjs all --model <plan>/model.docent.json --project <path file>
 ```
 
 - Generated files (tour pages, diagrams, a differences tour) go outside the repo tree. They are never committed, and an untracked file in the tree counts as a change.
@@ -138,7 +138,7 @@ node <skill>/tools/model-check.mjs all --model <plan>/model.c4ish.json --project
 - The command is fixed: `--model` is the plan's own model and `--project` is the path file the agent guide names. Anything else is not the check.
 - It runs only on an approved plan. `--no-approval` is a trial on an unapproved plan, judged by the working copy and marked as one. A trial is never evidence.
 - Where code sits in git submodules, run it from the repository that holds the plan, on a state that is one root commit ([references/repositories.md](references/repositories.md)). Exit 2 names a submodule it needed and couldn't read. It prints the submodule commits it compared.
-- It needs `c4ish` on the path. When `c4ish`, the check script or the path file the agent guide names is missing, stop and report; don't work around it.
+- It needs `docent` on the path. When `docent`, the check script or the path file the agent guide names is missing, stop and report; don't work around it.
 
 ## Don't
 - State anything in two homes.

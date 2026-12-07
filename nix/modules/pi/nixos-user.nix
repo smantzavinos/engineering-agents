@@ -26,7 +26,7 @@
 #     };
 #   };
 #
-{ self, llmAgents, visualExplainer, agentKit, c4ish }:
+{ self, llmAgents, visualExplainer, agentKit, docent }:
 
 { config, lib, pkgs, ... }:
 
@@ -139,14 +139,23 @@ in
       '';
     };
 
-    c4ishPackage = lib.mkOption {
+    docentPackage = lib.mkOption {
       type = lib.types.package;
-      default = c4ish.packages.${pkgs.system}.default;
-      defaultText = lib.literalExpression "c4ish.packages.\${pkgs.system}.default";
+      default = docent.packages.${pkgs.system}.default;
+      defaultText = lib.literalExpression "docent.packages.\${pkgs.system}.default";
       description = ''
-        c4ish CLI package for Frontier Pipeline diagram models and sequence
+        docent CLI package for Frontier Pipeline architecture models and sequence
         diagrams. Exposed for service wrappers to include on their explicit
         service PATH alongside `package`.
+      '';
+    };
+
+    c4ishPackage = lib.mkOption {
+      type = lib.types.package;
+      default = cfg.docentPackage;
+      defaultText = lib.literalExpression "config.engineering-agents.pi-for-user.docentPackage";
+      description = ''
+        Deprecated compatibility alias for `docentPackage`.
       '';
     };
   };

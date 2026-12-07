@@ -20,7 +20,7 @@ A plan's design is a model built from the project's pattern catalog. `architectu
   - groups have at most `maxLanes` members, `maxLanes` is at most the pool size, and members' claims don't overlap;
   - every acceptance scenario has an owner;
   - gates, budgets and pre-authorizations are explicit enough to run unattended.
-- **plan:** `plan.md` and `model.c4ish.json` against the agreed scope (the task, or the epic entry). Read the model as the human will: run `c4ish validate --strict`, generate the tour pages outside the repo (`architecture-model` → Commands) and walk them, then read the JSON for what the pictures don't show. Check the model:
+- **plan:** `plan.md` and `model.docent.json` against the agreed scope (the task, or the epic entry). Read the model as the human will: run `docent validate --strict`, generate the tour pages outside the repo (`architecture-model` → Commands) and walk them, then read the JSON for what the pictures don't show. Check the model:
   - it validates with no errors and no warnings, and the tour points at every review item;
   - it is right and complete against the code: an element or connection the work needs and the model lacks is a major. Validation can't see this; scout the code;
   - every new or modified element that lives in code has a pattern state, and every new, modified or removed one has a code reference, at least to its path. A missing one is a major. Reused context that follows a catalog pattern and doesn't name it is a minor;

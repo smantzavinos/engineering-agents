@@ -42,7 +42,7 @@ Where the plan lives in one repository and the code in git submodules of it, rea
 
 ## Plan loop
 There is no `epic.md` for one plan, so the agreed scope, scenarios, gates, budget and autonomy limits go into `plan.md` itself.
-1. Launch role `plan-author` (`plan` skill), writing `plan.md` and `model.c4ish.json` at the plan directory root. Its task carries the agreed scope, the path file, and:
+1. Launch role `plan-author` (`plan` skill), writing `plan.md` and `model.docent.json` at the plan directory root. Its task carries the agreed scope, the path file, and:
    - the full-gate and T1 commands with measured durations, the test map and the smoke set;
    - the budget: wall time and cost, from the implementer hours for the estimate × 1.5 plus a fixed cost;
    - the review-load estimate: the changed lines a reviewer can judge in one pass (default about 7k, not counting generated files). It is recorded, not a limit. Above it the code is reviewed in groups (`run-plan`);
@@ -55,8 +55,8 @@ There is no `epic.md` for one plan, so the agreed scope, scenarios, gates, budge
 Relay the human's feedback at any point by continuing the same `plan-author`.
 
 ## Approval gate
-When the review is clean, generate the tour pages in a directory outside the repo (`c4ish tour <model> --out <dir>`) and give the human:
-- the command that opens the tour and animated sequence flows in the viewer (`c4ish view <model> --tour`), and the path of the static pages;
+When the review is clean, generate the tour pages in a directory outside the repo (`docent tour <model> --out <dir>`) and give the human:
+- the command that opens the tour and animated sequence flows in the viewer (`docent view <model> --tour`), and the path of the static pages;
 - the link to `plan.md`;
 - a short list, read from the model: the scenarios, the sequence diagrams included, each proposed pattern, each bespoke element with its reason, and any open question notes.
 
@@ -78,7 +78,7 @@ The human:
 `run-plan` sends the human back here when the approved plan can't be built as approved. The branch, the built code, the ledger and `state.json` stay.
 1. Skip steps 1, 4, 5 and 6. Agree with the human what changes (step 2).
 2. Run the plan loop on the existing plan: a fresh plan-author, given the build's ledger and the reason for the stop, changes `plan.md` and the model. Then a fresh plan review.
-3. Show the human what differs from the last approval (`c4ish diff <model> --base <latest approval commit> --out <file outside the repo>`), and the whole tour if they ask.
+3. Show the human what differs from the last approval (`docent diff <model> --base <latest approval commit> --out <file outside the repo>`), and the whole tour if they ask.
 4. On approval, record it as above, with the line `Re-approved: YYYY-MM-DD <full commit id>` and one line on what changed. Then tell the human to start `run-plan` again.
 
 ## Epic

@@ -28,7 +28,7 @@ declaration and a fetch that drift apart.
 
 ![packaging/managed-package-pin: golden example drawn as new, with what calls it and what checks it](diagrams/packaging--managed-package-pin.svg)
 
-[`diagrams/packaging--managed-package-pin.c4ish.json`](`diagrams/packaging--managed-package-pin.c4ish.json`)
+[`diagrams/packaging--managed-package-pin.docent.json`](`diagrams/packaging--managed-package-pin.docent.json`)
 
 ```nix
 # @pattern packaging/managed-package-pin          // whole-file tag: the file's first comment block
@@ -106,7 +106,7 @@ Manager and the NixOS module; a value that depends on module state.
 
 ![packaging/pure-config-helper: golden example drawn as new, with what calls it and what checks it](diagrams/packaging--pure-config-helper.svg)
 
-[`diagrams/packaging--pure-config-helper.c4ish.json`](`diagrams/packaging--pure-config-helper.c4ish.json`)
+[`diagrams/packaging--pure-config-helper.docent.json`](`diagrams/packaging--pure-config-helper.docent.json`)
 
 ```nix
 # @pattern packaging/pure-config-helper           // whole-file tag: the file's first comment block

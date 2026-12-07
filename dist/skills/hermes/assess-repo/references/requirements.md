@@ -13,7 +13,7 @@ Requirements describe durable product/system expectations. Plans describe tempor
 ```text
 requirements      = durable expectations
 plan.md           = current work: design, steps, and the requirement edits it will apply
-model.c4ish.json  = the design diagram under change (repos with a pattern catalog)
+model.docent.json  = the design diagram under change (repos with a pattern catalog)
 tests             = verification evidence
 backlog           = future work intake
 ```

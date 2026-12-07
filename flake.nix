@@ -19,10 +19,10 @@
       url = "github:numtide/llm-agents.nix/e9bd83900ed60d13f70c85a69de5d7e39d2fe2bd";
     };
 
-    # c4ish: diagram models, tours, and sequence diagrams for the Frontier Pipeline.
+    # docent: software design/architecture models, tours, and sequence diagrams for the Frontier Pipeline.
     # Keeps its own nixpkgs pin (matching llmAgents above) so its pnpm fetcherVersion stays compatible.
-    c4ish = {
-      url = "github:smantzavinos/c4ish";
+    docent = {
+      url = "github:smantzavinos/docent";
     };
 
     # Visual Explainer skill (external, non-flake source)
@@ -39,7 +39,7 @@
 
   };
 
-  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, llmAgents, c4ish, visualExplainer, agentKit }:
+  outputs = { self, nixpkgs, nixpkgs-unstable, home-manager, llmAgents, docent, visualExplainer, agentKit }:
     let
       # System types to support
       supportedSystems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
@@ -71,8 +71,8 @@
           ];
         };
 
-        # Pi coding agent module (bundles c4ish by default)
-        pi = import ./nix/modules/pi { inherit self llmAgents visualExplainer agentKit c4ish; };
+        # Pi coding agent module (bundles docent by default)
+        pi = import ./nix/modules/pi { inherit self llmAgents visualExplainer agentKit docent; };
 
         # T3 Code CLI + optional Electron desktop app module
         t3-code = import ./nix/modules/t3-code { inherit llmAgents; };
@@ -91,7 +91,7 @@
         # Pi config + managed package delivery for system users via activation
         # script (hermes agent profiles). Consumes the same build-time
         # managed-packages derivation as homeManagerModules.pi.
-        pi-for-user = import ./nix/modules/pi/nixos-user.nix { inherit self llmAgents visualExplainer agentKit c4ish; };
+        pi-for-user = import ./nix/modules/pi/nixos-user.nix { inherit self llmAgents visualExplainer agentKit docent; };
       };
 
       # ============================================================
@@ -131,7 +131,8 @@
         pi-agent-config-default = self.lib.${system}.makePiConfig { };
 
         # Frontier Pipeline architecture-model & sequence-diagram CLI
-        c4ish = c4ish.packages.${system}.default;
+        docent = docent.packages.${system}.default;
+        c4ish = docent.packages.${system}.default;
 
         # Documentation bundle
         engineering-agents-docs = pkgs.runCommand "engineering-agents-docs" { } ''

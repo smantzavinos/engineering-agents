@@ -10,7 +10,7 @@ The project's agent guide names one **path file** (JSON). Paths and globs are fr
 
 | Key | Holds |
 |---|---|
-| `profile` | The catalog profile: one diagram-tool (`c4ish`) profile file |
+| `profile` | The catalog profile: one diagram-tool (`docent`) profile file |
 | `catalog` | The catalog docs, including any older doc an entry links for its rules |
 | `rules` | Where the conformance rules live. It may match nothing yet |
 | `leftOut` | Paths the model-to-code check leaves out: tests, docs, generated files, the plans directory |
@@ -69,14 +69,14 @@ Where the call to the shared code sits is not part of the fit: in the definition
 
 ## The profile
 
-One `c4ish` profile beside the catalog, durable and separate from any plan. It is the machine-readable index of the catalog, and plan models reference it.
+One `docent` profile beside the catalog, durable and separate from any plan. It is the machine-readable index of the catalog, and plan models reference it.
 - One entry per pattern: id, label, family, how it is drawn, `catalog` (the link to its section in the docs), and `code` (the golden example's references). The docs and the profile name the same example; change both together.
 - A draft entry has `"status": "proposed"`, so a plan model that uses it draws it as proposed. Approval removes the line.
 - A `category` for every element kind the project adds that is a container, code, data or a product concept. A kind that is none of these (a person, an external system) has none.
 - The ids in the docs and in the profile are the same set.
 - It lists patterns, not where they are used. There is no usage index: search the tags.
 
-Check it two ways. `c4ish code <profile> --root <repo root>` fails when a golden example no longer resolves; it passes a pattern that names none. So also read the resolved profile (`c4ish profile <profile>`): every pattern has `code` and `catalog`.
+Check it two ways. `docent code <profile> --root <repo root>` fails when a golden example no longer resolves; it passes a pattern that names none. So also read the resolved profile (`docent profile <profile>`): every pattern has `code` and `catalog`.
 
 ## Tags
 

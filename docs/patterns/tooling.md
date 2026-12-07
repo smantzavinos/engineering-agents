@@ -27,7 +27,7 @@ between runs, a half-written report, a failure a caller cannot read.
 
 ![tooling/contract-helper: golden example drawn as new, with what calls it and what checks it](diagrams/tooling--contract-helper.svg)
 
-[`diagrams/tooling--contract-helper.c4ish.json`](`diagrams/tooling--contract-helper.c4ish.json`)
+[`diagrams/tooling--contract-helper.docent.json`](`diagrams/tooling--contract-helper.docent.json`)
 The golden example is drawn as reused; the diagram adds nothing.
 
 ```js

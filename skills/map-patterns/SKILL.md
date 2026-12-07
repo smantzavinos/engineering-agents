@@ -7,7 +7,7 @@ description: Reverse-engineer the patterns a codebase already uses and write the
 
 Plans are built from a catalog of the project's patterns. This skill writes that catalog from the code that exists. You work with the human: you find and draft, they approve. Nothing in a draft is binding.
 
-The form is fixed by the catalog contract, [references/pattern-catalog.md](references/pattern-catalog.md): what an entry holds, the profile, the path file and the tags. Read it first. `c4ish guide` is the reference for the profile and the diagrams.
+The form is fixed by the catalog contract, [references/pattern-catalog.md](references/pattern-catalog.md): what an entry holds, the profile, the path file and the tags. Read it first. `docent guide` is the reference for the profile and the diagrams.
 
 ## Modes
 - **Start a catalog.** Survey the repo and write a small key set: the shapes most new work will reuse, and the ones that guard access or data. Ten good entries beat forty thin ones.
@@ -49,7 +49,7 @@ Write each entry as the contract lays it out. In practice, work in this order:
    Tag the golden example. Never weaken a requirement to make one fit.
 4. **The shape:** the code block, cut down from the golden example, and a wrong example from a real mistake where there is one.
 5. **Tests a new one needs,** and **In a plan model.**
-6. **The diagram:** a small `c4ish` model per entry, beside the docs, using the catalog profile. What a plan adds is drawn as new, the shared code as reused with its code reference, and the connector labels carry the requirement numbers.
+6. **The diagram:** a small `docent` model per entry, beside the docs, using the catalog profile. What a plan adds is drawn as new, the shared code as reused with its code reference, and the connector labels carry the requirement numbers.
 
 Then, per area: the shared rules stated once, the **chooser table**, what isn't covered, and the held-back shapes.
 
@@ -71,9 +71,9 @@ Everything you learned about existing code goes in one dated findings file, outs
 A gap in access or data integrity is a defect, not a note. Raise it with the human at once, and ask whether its details belong in a committed file before you write them there. Real defects go to the backlog (`backlog`); ask the human before creating items.
 
 ## Verify
-- every diagram: `c4ish validate --strict`, `c4ish code <diagram> --root <repo root>` (the shared code it names still resolves), then render it and look at it;
-- `c4ish code <profile> --root <repo root>` exits 0: every golden example resolves;
-- in the output of `c4ish profile <profile>`, every pattern has `code` and `catalog`, and every element kind that is a container, code, data or a product concept has a `category`;
+- every diagram: `docent validate --strict`, `docent code <diagram> --root <repo root>` (the shared code it names still resolves), then render it and look at it;
+- `docent code <profile> --root <repo root>` exits 0: every golden example resolves;
+- in the output of `docent profile <profile>`, every pattern has `code` and `catalog`, and every element kind that is a container, code, data or a product concept has a `category`;
 - the ids in the docs and in the profile are the same set (compare them; no command does);
 - the project's formatter and doc checks pass on what you wrote;
 - every test or rule you added fails on a seeded fault, and the suites you touched pass.

@@ -73,7 +73,7 @@ Frontier Pipeline.
      decomposition (multiple distinct workstreams), do **not** run `run-epic`
      unattended — commit what you have, push `{branch}`, and post an
      **Escalation** gate proposing the split.
-   - Commit `plan.md`, `model.c4ish.json`, `review.md`, and `state.json` on
+   - Commit `plan.md`, `model.docent.json`, `review.md`, and `state.json` on
      `{branch}` and push `{branch}` (fast-forward only).
    - **Gate check:**
      - If `Autonomy` is `auto` **and** the plan proposes **no** new or changed
@@ -86,15 +86,15 @@ Frontier Pipeline.
        catalog entry): post the **Plan gate** comment
        (`<!-- gate stage=Plan head=<sha> branch=<branch> plan=<plan_dir> -->`)
        summarizing the scenarios, sequence diagrams, proposed patterns, bespoke
-       elements, decisions made, a link to `plan.md`, and the `c4ish view` /
-       `c4ish tour` commands to inspect the model and sequence flows. Move to
+       elements, decisions made, a link to `plan.md`, and the `docent view` /
+       `docent tour` commands to inspect the model and sequence flows. Move to
        `Your turn` (`Waiting for: approve`) and stop (`outcome: "gated"`).
 3. **Resume after Plan gate.**
    - On `revise: …`: continue (or relaunch) `plan-author` with the owner's
      reply, run a fresh `reviewer`, commit and push `{branch}`, and post a
      fresh **Plan gate** (`outcome: "gated"`).
    - On `approve`: verify the tree is clean and the approved commit holds
-     `plan.md`, `model.c4ish.json`, the path file, and the profile. Write
+     `plan.md`, `model.docent.json`, the path file, and the profile. Write
      `Approved: YYYY-MM-DD <full commit id>` into `plan.md` and record the same
      approval in `state.json`, commit both, and run `model-check approved`
      (must exit 0). Then continue to **Execute**.
@@ -104,7 +104,7 @@ Frontier Pipeline.
    - **Re-approval stop:** if `run-plan` stops for human re-approval (deviation
      on the re-approval list), commit and push `{branch}`, post an
      **Escalation** gate listing the differing items, reason, and the
-     `c4ish diff` command, move to `Your turn` (`Waiting for: approve`), and
+     `docent diff` command, move to `Your turn` (`Waiting for: approve`), and
      stop (`outcome: "escalated"`). On `approve`, write
      `Re-approved: YYYY-MM-DD <full commit id>` in `plan.md` and `state.json`,
      commit, and continue `run-plan`.
@@ -112,7 +112,7 @@ Frontier Pipeline.
 
 ### `docs-process`
 
-Does **not** require a `c4ish` pattern catalog or model.
+Does **not** require a `docent` pattern catalog or model.
 1. **Plan (`Stage: Plan`):** draft a short `plan.md` in the plan directory
    (goal, files to change, decisions made, verification commands). Commit and
    push `{branch}`. If `Autonomy: auto` (and no STOP-class decision), continue
@@ -123,7 +123,7 @@ Does **not** require a `c4ish` pattern catalog or model.
 
 ### `fast-path`
 
-Stage `Execute`: no `c4ish` model needed. Implement in the worktree with the
+Stage `Execute`: no `docent` model needed. Implement in the worktree with the
 repo's rules (regression test first for a bug), run the repo's verification
 commands, then **Open the PR**. If it needs a design or architectural choice
 after all, set `Track` to `standard-implementation` with a one-line comment
@@ -131,7 +131,7 @@ and start `Stage: Plan`.
 
 ### `analysis-spike`
 
-Stage `Research`: no `c4ish` model needed. Research via `helper` / `researcher`
+Stage `Research`: no `docent` model needed. Research via `helper` / `researcher`
 into the plan directory's `findings/` (verified `file:line` anchors), commit
 and push `{branch}`, then post the **Findings** gate listing proposed follow-up
 items (2–3 at most, checked against open issues for duplicates; prefer

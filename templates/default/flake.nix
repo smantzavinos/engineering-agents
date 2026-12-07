@@ -39,7 +39,7 @@
             home.homeDirectory = "/home/<username>";
             home.stateVersion = "25.05";
 
-            # Enable Pi with frontier-pipeline skills, role agents, bundled c4ish, and T3 Code profile
+            # Enable Pi with frontier-pipeline skills, role agents, bundled docent, and T3 Code profile
             engineering-agents.pi = {
               enable = true;
               # Choose model set: "direct" (default: OpenAI Codex + z.ai) or "copilot"

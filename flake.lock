@@ -51,21 +51,21 @@
         "type": "github"
       }
     },
-    "c4ish": {
+    "docent": {
       "inputs": {
         "nixpkgs": "nixpkgs"
       },
       "locked": {
-        "lastModified": 1796223826,
-        "narHash": "sha256-YX98G702/3PCvjtVM/cIadDb98w7SfrcTwnrM8/88OE=",
+        "lastModified": 1796668674,
+        "narHash": "sha256-jInO0R52vyEhEJ2EerUSNym7Kb6pBY56xera7NFmCZ8=",
         "owner": "smantzavinos",
-        "repo": "c4ish",
-        "rev": "f49330c8ff527ed72dc31db8587db6103f43e442",
+        "repo": "docent",
+        "rev": "525c2d19d72c7704c2f92c1a9583694c82693f88",
         "type": "github"
       },
       "original": {
         "owner": "smantzavinos",
-        "repo": "c4ish",
+        "repo": "docent",
         "type": "github"
       }
     },
@@ -201,7 +201,7 @@
     "root": {
       "inputs": {
         "agentKit": "agentKit",
-        "c4ish": "c4ish",
+        "docent": "docent",
         "home-manager": "home-manager",
         "llmAgents": "llmAgents",
         "nixpkgs": "nixpkgs_3",

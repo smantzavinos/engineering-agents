@@ -20,7 +20,7 @@ every skill that launches roles.
 | Role | Responsibility | Session |
 |---|---|---|
 | Orchestrator (`scope`, `work-item`, `run-plan`, `run-epic`) | Sequences work, maintains `state.json`, shows the tour or posts gates, records approvals, decides; never plans, implements, or reviews. | Human-started or dispatched session |
-| `plan-author` | Writes `plan.md` and `model.c4ish.json` against the pattern catalog; revises from review findings. | Owns plan until approved |
+| `plan-author` | Writes `plan.md` and `model.docent.json` against the pattern catalog; revises from review findings. | Owns plan until approved |
 | `implementer` | Builds the full approved plan, tags code with `@pattern`, passes model checks and fast gates, fixes findings. | Owns code until approved |
 | `reviewer` | Fresh-context review of an epic, plan + model, or diff against the approved model; owns the verdict on model checks. | Always fresh |
 | `helper` | Read-heavy scouts, T1/full gate runs, close-out model checks, digests, sweeps. | Fresh, fast model |

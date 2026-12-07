@@ -6,7 +6,7 @@ Policy lives in the canonical docs and is never restated here:
 
 - [Frontier Pipeline](../frontier-pipeline.md) — the pipeline across Pi and
   Hermes ([ADR 0012](../adr/0012-frontier-pipeline-everywhere.md)): prototype
-  or documented scope → `scope` / `work-item` (`plan.md` + `model.c4ish.json`
+  or documented scope → `scope` / `work-item` (`plan.md` + `model.docent.json`
   + fresh review) → `run-plan` / `run-epic` → [PR review](../references/pr-review.md).
 - [Testing Strategy](../testing-strategy.md) — verification tiers and gate roles.
 - [Coding Rules](../coding-rules.md) — verification rules every plan must
@@ -40,7 +40,7 @@ checklist — what each installed skill must cover — used when judging a
 |------------------|------------|------------------|
 | pattern catalog (`map-patterns`) | Catalog entries, golden examples, profile, and path file | `references/pattern-catalog.md` |
 | prototyping (`prototype`) | Fast throwaway demo + `PROTOTYPE.md` | `frontier-pipeline.md` |
-| scoping (`scope`) | Prototype or documented scope → `plan.md` + `model.c4ish.json` + fresh review + tour approval | `frontier-pipeline.md`, `skills/scope/SKILL.md` |
+| scoping (`scope`) | Prototype or documented scope → `plan.md` + `model.docent.json` + fresh review + tour approval | `frontier-pipeline.md`, `skills/scope/SKILL.md` |
 | plan / implement / review | Role rules, `@pattern` tags, `model-check.mjs`, fresh review, deviations | `skills/architecture-model/SKILL.md`, `skills/plan/SKILL.md`, `skills/implement/SKILL.md`, `skills/review/SKILL.md` |
 | autonomous build (`run-plan` / `run-epic`) | Unattended build, T1 beside review, full gates, re-approval stops | `skills/run-plan/SKILL.md`, `skills/run-epic/SKILL.md` |
 | PR preparation & review | Body contract, rules table, verdict + stamp; author links the item and starts babysitting | `references/pr-review.md` + the `pull-request` skill |

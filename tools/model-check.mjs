@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Checks that tie a plan's model to the code (plan design §4.6 checks 2 and 3, and §4.7).
-// The diagram tool (`c4ish`) reports facts; this script holds the process rules.
+// The diagram tool (`docent`) reports facts; this script holds the process rules.
 //
 // Usage:
-//   node tools/model-check.mjs code     --model <model.c4ish.json> [--base <commit>] [options]
-//   node tools/model-check.mjs approved --model <model.c4ish.json> [options]
-//   node tools/model-check.mjs all      --model <model.c4ish.json> [options]
+//   node tools/model-check.mjs code     --model <model.docent.json> [--base <commit>] [options]
+//   node tools/model-check.mjs approved --model <model.docent.json> [options]
+//   node tools/model-check.mjs all      --model <model.docent.json> [options]
 //
 //   code      Model-to-code. Each element's change state against what happened to its code
 //             references since the base commit; that each element the build creates or changes
@@ -34,8 +34,8 @@
 // Trials. A plan with no approval line runs only with --no-approval, and is then judged by the
 // working copy. The result is marked as a trial. Only a trial may use reports made beforehand:
 //   --no-approval          run a plan that has no approval line.
-//   --code-report <file>   use this `c4ish code --json` output instead of running the tool.
-//   --diff-report <file>   use this `c4ish diff --json` output instead of running the tool.
+//   --code-report <file>   use this `docent code --json` output instead of running the tool.
+//   --diff-report <file>   use this `docent diff --json` output instead of running the tool.
 //   --changed-paths <file> use this list of changed paths (one per line) instead of asking the diagram tool.
 //
 // Code in git submodules. Run from the repository that holds the plan (the root). A reference, a
@@ -49,7 +49,7 @@
 //
 // Project path file (all keys optional; paths and globs are relative to the repository root):
 //   {
-//     "profile": "docs/patterns/profile.c4ish.json",
+//     "profile": "docs/patterns/profile.docent.json",
 //     "catalog": ["docs/patterns/**"],          catalog docs
 //     "rules":   ["rules/patterns/**"],         conformance rules
 //     "leftOut": ["**/*.test.ts", "docs/**"],   paths the model-to-code check leaves out
@@ -60,7 +60,7 @@
 //   `enforcement` maps the process's enforcement levels to the profile's ids (default: the same
 //   names).
 //
-// The profile. The tool prints the profile as it reads it (`c4ish profile`), and the check takes
+// The profile. The tool prints the profile as it reads it (`docent profile`), and the check takes
 // three things from that: the style of each change state, which relationship kinds carry data, and
 // the category of each element kind (container, code, data or product; none for a kind that is
 // neither, such as an external system). With no profile named, the tool's default profile applies.
@@ -346,7 +346,7 @@ function tagComments(report, read) {
 
 /**
  * @param model   the model (parsed JSON)
- * @param report  `c4ish code <model> --base <commit> --json`
+ * @param report  `docent code <model> --base <commit> --json`
  * @param options { styles, categories, project, outsideModel, read(path) → text | undefined }
  *                `categories` is `kindCategories(profile)`; without it no element is known to live in code.
  */
@@ -475,7 +475,7 @@ function enforcementReasons(project, what, before, after, added) {
 }
 
 /**
- * @param diff     `c4ish diff <model> --base <approval commit> --only structure --json`
+ * @param diff     `docent diff <model> --base <approval commit> --only structure --json`
  * @param options  { styles, categories, project, projectPath, dataRelationships: Set, profilePatterns: Set, deviations: Map, changedPaths: string[], outsideModel: string[] }
  *                 `categories` is `kindCategories(profile)`; without it no element kind is guarded.
  */
@@ -605,19 +605,27 @@ function git(root, args) {
 
 /** Run the diagram tool and parse its JSON. It exits non-zero when it reports problems, with the JSON still on stdout. */
 function tool(args) {
-	let out;
-	try {
-		out = execFileSync(process.env.C4ISH ?? 'c4ish', args, GIT);
-	} catch (e) {
-		if (e.code === 'ENOENT') throw new UsageError('c4ish is not on PATH (set C4ISH to its path)');
-		out = e.stdout ?? '';
+	const explicit = process.env.DOCENT ?? process.env.C4ISH;
+	const candidates = explicit ? [explicit] : ['docent', 'c4ish'];
+	for (let i = 0; i < candidates.length; i++) {
+		const bin = candidates[i];
+		let out;
 		try {
+			out = execFileSync(bin, args, GIT);
 			return JSON.parse(out);
-		} catch {
-			throw new UsageError(`c4ish ${args.join(' ')} failed:\n${(e.stderr || out || e.message).trim()}`);
+		} catch (e) {
+			if (e.code === 'ENOENT') {
+				if (i + 1 < candidates.length) continue;
+				throw new UsageError('docent is not on PATH (set DOCENT to its path)');
+			}
+			out = e.stdout ?? '';
+			try {
+				return JSON.parse(out);
+			} catch {
+				throw new UsageError(`docent ${args.join(' ')} failed:\n${(e.stderr || out || e.message).trim()}`);
+			}
 		}
 	}
-	return JSON.parse(out);
 }
 
 /** Whether the repository holds a git submodule, in its index or at one of the commits. */
@@ -634,9 +642,9 @@ function hasSubmodules(root, commits) {
  */
 function codeReportSince(ctx, base, toolArgs) {
 	const report = tool(['code', ctx.model, '--base', base, '--root', ctx.root, '--json', ...toolArgs]);
-	if (!Array.isArray(report.references)) throw new UsageError(`c4ish code gave no report for ${ctx.model}`);
+	if (!Array.isArray(report.references)) throw new UsageError(`docent code gave no report for ${ctx.model}`);
 	if (report.repositories === undefined && hasSubmodules(ctx.root, [report.base ?? base]))
-		throw new UsageError('this repository has git submodules, and the c4ish in use does not look inside them: update c4ish');
+		throw new UsageError('this repository has git submodules, and the docent in use does not look inside them: update docent');
 	const unread = (report.repositories ?? []).filter((r) => r.problem);
 	if (unread.length) throw new UsageError(`cannot judge: ${unread.map((r) => r.problem).join('; ')}`);
 	return report;
@@ -734,10 +742,10 @@ function resolvedProfile(path) {
 	try {
 		profile = tool(path ? ['profile', path] : ['profile']);
 	} catch (e) {
-		if (e instanceof UsageError) throw new UsageError(`${e.message}\n(this check needs a c4ish that has the \`profile\` command)`);
+		if (e instanceof UsageError) throw new UsageError(`${e.message}\n(this check needs a docent that has the \`profile\` command)`);
 		throw e;
 	}
-	if (!profile || typeof profile.elementKinds !== 'object') throw new UsageError('`c4ish profile` did not print a profile: this c4ish is too old for this check');
+	if (!profile || typeof profile.elementKinds !== 'object') throw new UsageError('`docent profile` did not print a profile: this docent is too old for this check');
 	return profile;
 }
 
@@ -745,8 +753,8 @@ function resolvedProfile(path) {
 function resolvedProfileText(text) {
 	const dir = mkdtempSync(join(tmpdir(), 'model-check-profile-'));
 	try {
-		writeFileSync(join(dir, 'profile.c4ish.json'), text);
-		return resolvedProfile(join(dir, 'profile.c4ish.json'));
+		writeFileSync(join(dir, 'profile.docent.json'), text);
+		return resolvedProfile(join(dir, 'profile.docent.json'));
 	} finally {
 		rmSync(dir, { recursive: true, force: true });
 	}

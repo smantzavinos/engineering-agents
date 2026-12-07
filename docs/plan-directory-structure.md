@@ -38,12 +38,12 @@ plans/2026_05_01_add_user_notifications/
 ├── PROTOTYPE.md            # Optional: throwaway prototype handoff
 ├── findings/               # Optional: evidence behind plan.md, one file per topic, named for what it holds
 ├── plan.md                 # Short (~120 lines): why, scenarios, contracts, gates, approval lines
-├── model.c4ish.json        # Diagram model built from the project's pattern catalog
+├── model.docent.json        # Diagram model built from the project's pattern catalog
 ├── review.md               # Review ledger, implementer evidence, recorded deviations
 └── state.json              # Orchestrator memory (approvals, passes, launches, stops)
 ```
 
-For rare multi-plan initiatives (`run-epic`), an `epic.md` sits at the epic root with one child plan directory per distinct workstream (each with its own `plan.md`, `model.c4ish.json`, and `review.md`). Diagrams and HTML tour pages are generated from `model.c4ish.json` and never committed.
+For rare multi-plan initiatives (`run-epic`), an `epic.md` sits at the epic root with one child plan directory per distinct workstream (each with its own `plan.md`, `model.docent.json`, and `review.md`). Diagrams and HTML tour pages are generated from `model.docent.json` and never committed.
 
 `findings/` is the evidence behind `plan.md`: optional, with one file per topic, named for what it holds. It supports the plan's Goal and Context and carries no approval line; see Findings Directory below.
 

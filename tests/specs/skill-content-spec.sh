@@ -65,20 +65,20 @@ else
   fail "scope must accept both PROTOTYPE.md and documented scope inputs"
 fi
 
-if grep -qi 'model.c4ish.json' "$REPO_ROOT/skills/plan/SKILL.md" \
+if grep -qi 'model.docent.json' "$REPO_ROOT/skills/plan/SKILL.md" \
   && grep -qi 'documented scope' "$REPO_ROOT/skills/plan/SKILL.md" \
   && grep -Fq 'sequences[]' "$REPO_ROOT/skills/plan/SKILL.md"; then
-  pass "plan writes model.c4ish.json with sequences[] from prototype or documented scope"
+  pass "plan writes model.docent.json with sequences[] from prototype or documented scope"
 else
-  fail "plan must reference model.c4ish.json, documented scope, and sequences[]"
+  fail "plan must reference model.docent.json, documented scope, and sequences[]"
 fi
 
 if grep -Fq 'sequences[]' "$REPO_ROOT/skills/architecture-model/SKILL.md" \
-  && grep -Fq 'c4ish render' "$REPO_ROOT/skills/architecture-model/SKILL.md" \
+  && grep -Fq 'docent render' "$REPO_ROOT/skills/architecture-model/SKILL.md" \
   && grep -Fq 'sequence:<id>' "$REPO_ROOT/skills/architecture-model/SKILL.md"; then
-  pass "architecture-model covers sequences[], c4ish render, and sequence:<id> deviations"
+  pass "architecture-model covers sequences[], docent render, and sequence:<id> deviations"
 else
-  fail "architecture-model must cover sequences[], c4ish render, and sequence:<id> deviations"
+  fail "architecture-model must cover sequences[], docent render, and sequence:<id> deviations"
 fi
 
 if grep -qi 'model-check' "$REPO_ROOT/skills/implement/SKILL.md" \
@@ -89,11 +89,11 @@ else
 fi
 
 if grep -qi 'review\.md' "$REPO_ROOT/skills/review/SKILL.md" \
-  && grep -qi 'model.c4ish.json' "$REPO_ROOT/skills/review/SKILL.md" \
+  && grep -qi 'model.docent.json' "$REPO_ROOT/skills/review/SKILL.md" \
   && grep -Fq 'sequences[]' "$REPO_ROOT/skills/review/SKILL.md"; then
-  pass "review verifies model.c4ish.json, sequences[], and records the review.md ledger"
+  pass "review verifies model.docent.json, sequences[], and records the review.md ledger"
 else
-  fail "review must reference review.md ledger, model.c4ish.json, and sequences[]"
+  fail "review must reference review.md ledger, model.docent.json, and sequences[]"
 fi
 
 if grep -Fq 'missing-pattern-catalog' "$REPO_ROOT/skills/work-item/SKILL.md" \

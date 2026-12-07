@@ -1,6 +1,6 @@
 // Tests for tools/model-check.mjs. Run: node --test tools/model-check.test.mjs
 // The last group builds a small git repository and runs the real diagram tool; it is skipped
-// when `c4ish` is not on PATH. Its git submodule cases are skipped when the tool does not look
+// when `docent` is not on PATH. Its git submodule cases are skipped when the tool does not look
 // inside submodules.
 
 import assert from 'node:assert/strict';
@@ -412,7 +412,7 @@ describe('model-to-code', () => {
 const S = 'structure';
 const diffOf = (...differences) => ({ differences: differences.map((d) => ({ aspects: [S], ...d, fields: d.fields?.map((f) => ({ aspect: S, ...f })) })) });
 const categories = { data: 'data', container: 'container', feature: 'product', component: 'code' };
-const project = { catalog: ['docs/patterns/**'], rules: ['rules/**'], profile: 'docs/patterns/profile.c4ish.json' };
+const project = { catalog: ['docs/patterns/**'], rules: ['rules/**'], profile: 'docs/patterns/profile.docent.json' };
 const classes = (r) => r.differences.map((d) => `${d.key} ${d.class}${d.reasons ? `: ${d.reasons.join('; ')}` : ''}`);
 
 describe('approved versus shipped', () => {
@@ -565,16 +565,16 @@ describe('approved versus shipped', () => {
 	});
 
 	it('guards the profile wherever it sits and however the path file spells it', () => {
-		const own = { ...project, profile: './conf/profile.c4ish.json' };
-		const r = checkApproved(diffOf(), { categories, project: own, changedPaths: ['conf/profile.c4ish.json', 'conf/other.json'] });
-		assert.deepEqual(r.paths, [{ path: 'conf/profile.c4ish.json', kind: 'profile' }]);
-		assert.equal(checkApproved(diffOf(), { categories, project: own, changedPaths: ['conf/profile.c4ish.json'], outsideModel: ['conf/profile.c4ish.json'] }).verdict, 'pass');
-		assert.equal(checkApproved(diffOf(), { categories, project: { ...project, profile: undefined }, changedPaths: ['conf/profile.c4ish.json'] }).verdict, 'pass');
+		const own = { ...project, profile: './conf/profile.docent.json' };
+		const r = checkApproved(diffOf(), { categories, project: own, changedPaths: ['conf/profile.docent.json', 'conf/other.json'] });
+		assert.deepEqual(r.paths, [{ path: 'conf/profile.docent.json', kind: 'profile' }]);
+		assert.equal(checkApproved(diffOf(), { categories, project: own, changedPaths: ['conf/profile.docent.json'], outsideModel: ['conf/profile.docent.json'] }).verdict, 'pass');
+		assert.equal(checkApproved(diffOf(), { categories, project: { ...project, profile: undefined }, changedPaths: ['conf/profile.docent.json'] }).verdict, 'pass');
 	});
 
 	it('a catalog, rule or profile file the approved plan does not list needs re-approval', () => {
-		const changedPaths = ['src/a.ts', 'docs/patterns/api.md', 'docs/patterns/web.md', 'rules/guard.yml', 'docs/patterns/profile.c4ish.json'];
-		const r = checkApproved(diffOf(), { categories, project, changedPaths, outsideModel: ['docs/patterns/api.md', 'docs/patterns/profile.c4ish.json'] });
+		const changedPaths = ['src/a.ts', 'docs/patterns/api.md', 'docs/patterns/web.md', 'rules/guard.yml', 'docs/patterns/profile.docent.json'];
+		const r = checkApproved(diffOf(), { categories, project, changedPaths, outsideModel: ['docs/patterns/api.md', 'docs/patterns/profile.docent.json'] });
 		assert.equal(r.verdict, 're-approval');
 		assert.deepEqual(r.paths, [
 			{ path: 'docs/patterns/web.md', kind: 'catalog' },
@@ -598,10 +598,11 @@ describe('approved versus shipped', () => {
 /* ------------------------------------------------------------------------- */
 
 // the tool must be there, and new enough to print the profile it reads
-const probe = spawnSync(process.env.C4ISH ?? 'c4ish', ['profile'], { encoding: 'utf8' });
+const toolBin = process.env.DOCENT ?? process.env.C4ISH ?? 'docent';
+const probe = spawnSync(toolBin, ['profile'], { encoding: 'utf8' });
 const hasTool = probe.status === 0 && probe.stdout.trimStart().startsWith('{');
 
-describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on PATH, or has no `profile` command' }, () => {
+describe('against a real repository', { skip: hasTool ? false : 'docent is not on PATH, or has no `profile` command' }, () => {
 	const run = (dir, ...args) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd: dir, encoding: 'utf8' });
 	const git = (dir, ...args) => execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' }).trim();
 	const put = (dir, path, text) => {
@@ -635,7 +636,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 				{ id: 'check', from: 'page', to: 'budget', kind: 'calls', change: 'new' }
 			]
 		};
-		put(dir, 'plans/p/model.c4ish.json', JSON.stringify(model, null, '\t'));
+		put(dir, 'plans/p/model.docent.json', JSON.stringify(model, null, '\t'));
 		put(dir, 'plans/p/plan.md', '# Plan\n\n## Changes outside the model\n- `migrations/001.sql`\n');
 		put(dir, 'project.json', JSON.stringify({ leftOut: ['plans/**', '**/*.test.ts', 'project.json'], rules: ['rules'], catalog: ['docs/patterns'] }));
 		put(dir, 'rules/guard.yml', 'id: guard\nseverity: error\n');
@@ -649,12 +650,12 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 		put(dir, 'src/glue.ts', 'export const glue = 1;\n');
 		put(dir, 'migrations/001.sql', 'select 1;\n');
 		put(dir, 'src/page.test.ts', 'export {};\n');
-		return { dir, model, args: ['--model', 'plans/p/model.c4ish.json', '--project', 'project.json'] };
+		return { dir, model, args: ['--model', 'plans/p/model.docent.json', '--project', 'project.json'] };
 	}
 	const rewrite = (dir, model, change) => {
 		const next = structuredClone(model);
 		change(next);
-		put(dir, 'plans/p/model.c4ish.json', JSON.stringify(next, null, '\t'));
+		put(dir, 'plans/p/model.docent.json', JSON.stringify(next, null, '\t'));
 		return next;
 	};
 
@@ -754,7 +755,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 	it('needs the path file for the approved check, and refuses one that still lists kinds', () => {
 		const { dir } = repository();
 		try {
-			const none = run(dir, 'approved', '--model', 'plans/p/model.c4ish.json');
+			const none = run(dir, 'approved', '--model', 'plans/p/model.docent.json');
 			assert.equal(none.status, 2);
 			assert.match(none.stderr, /needs the project path file/);
 			git(dir, 'add', '-A');
@@ -765,18 +766,18 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 			git(dir, 'commit', '-q', '-m', 'a path file that lists kinds');
 			planWith(dir);
 			for (const command of ['approved', 'code']) {
-				const kinds = run(dir, command, '--model', 'plans/p/model.c4ish.json', '--project', 'other.json');
+				const kinds = run(dir, command, '--model', 'plans/p/model.docent.json', '--project', 'other.json');
 				assert.equal(kinds.status, 2, kinds.stdout);
 				assert.match(kinds.stderr, /the path file has `kinds`, which this check no longer reads: give each element kind a `category` in the profile/);
 			}
-			const missing = run(dir, 'approved', '--model', 'plans/p/model.c4ish.json', '--project', 'nope.json');
+			const missing = run(dir, 'approved', '--model', 'plans/p/model.docent.json', '--project', 'nope.json');
 			assert.equal(missing.status, 2);
 			assert.match(missing.stderr, /no such path file/);
 			put(dir, 'broken.json', '{ not json');
 			git(dir, 'add', 'broken.json');
 			git(dir, 'commit', '-q', '-m', 'a broken path file');
 			planWith(dir);
-			const broken = run(dir, 'code', '--model', 'plans/p/model.c4ish.json', '--project', 'broken.json');
+			const broken = run(dir, 'code', '--model', 'plans/p/model.docent.json', '--project', 'broken.json');
 			assert.equal(broken.status, 2);
 			assert.match(broken.stderr, /broken\.json at [0-9a-f]+ is not JSON/);
 		} finally {
@@ -825,7 +826,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 			symlinkSync(dir, link);
 			put(dir, 'rules/guard.yml', 'id: guard\nseverity: off\n');
 			planWith(dir, 'rules/guard.yml');
-			const r = run(tmpdir(), 'approved', '--model', join(link, 'plans/p/model.c4ish.json'), '--project', join(link, 'project.json'), '--json');
+			const r = run(tmpdir(), 'approved', '--model', join(link, 'plans/p/model.docent.json'), '--project', join(link, 'project.json'), '--json');
 			assert.equal(r.status, 1, r.stdout + r.stderr);
 			assert.deepEqual(stops(r), ['rules/guard.yml (rule)']);
 		} finally {
@@ -911,18 +912,18 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 			rewrite(dir, model, (m) => void m.elements.push({ id: 'extra', kind: 'data', title: 'extra', change: 'new', pattern: 'data/table' }));
 			put(dir, 'plans/p/review.md', '## Deviations\n- `element:extra` needed a table\n');
 			for (const command of ['approved', 'code']) {
-				const r = run(dir, command, '--model', 'plans/p/model.c4ish.json', '--project', 'local.json');
+				const r = run(dir, command, '--model', 'plans/p/model.docent.json', '--project', 'local.json');
 				assert.equal(r.status, 2, r.stdout);
 				assert.match(r.stderr, /cannot read local\.json at [0-9a-f]+, the commit the plan was approved at; the path file must be committed before approval/);
 			}
 			// an approved path file that names a profile the approval commit does not have
-			put(dir, 'project.json', JSON.stringify({ profile: 'conf/profile.c4ish.json' }));
+			put(dir, 'project.json', JSON.stringify({ profile: 'conf/profile.docent.json' }));
 			commit(dir, 'path file names a profile');
 			planWith(dir);
-			put(dir, 'conf/profile.c4ish.json', JSON.stringify({ profileVersion: 0, id: 't', title: 'T', extends: 'default' }));
-			const r = run(dir, 'approved', '--model', 'plans/p/model.c4ish.json', '--project', 'project.json');
+			put(dir, 'conf/profile.docent.json', JSON.stringify({ profileVersion: 0, id: 't', title: 'T', extends: 'default' }));
+			const r = run(dir, 'approved', '--model', 'plans/p/model.docent.json', '--project', 'project.json');
 			assert.equal(r.status, 2, r.stdout);
-			assert.match(r.stderr, /cannot read conf\/profile\.c4ish\.json at .*the profile must be committed before approval/);
+			assert.match(r.stderr, /cannot read conf\/profile\.docent\.json at .*the profile must be committed before approval/);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -933,8 +934,8 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 		try {
 			const profile = { profileVersion: 0, id: 't', title: 'T', extends: 'default', elementKinds: { ledger: { label: 'Ledger', category: 'data' } } };
 			const loosened = { ...profile, elementKinds: { ledger: { label: 'Ledger' } }, relationshipKinds: { writes: { label: 'writes', category: 'runtime' } } };
-			const settings = { profile: './conf/profile.c4ish.json' };
-			put(dir, 'conf/profile.c4ish.json', JSON.stringify(profile));
+			const settings = { profile: './conf/profile.docent.json' };
+			put(dir, 'conf/profile.docent.json', JSON.stringify(profile));
 			put(dir, 'project.json', JSON.stringify(settings));
 			commit(dir, 'approved with a profile');
 			planWith(dir);
@@ -947,22 +948,22 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 				m.elements.push({ id: 'book', kind: 'ledger', title: 'book', change: 'reused' });
 			};
 			const reasons = (r, key) => JSON.parse(r.stdout).approved.differences.find((d) => d.key === key).reasons;
-			put(dir, 'conf/profile.c4ish.json', JSON.stringify(loosened));
+			put(dir, 'conf/profile.docent.json', JSON.stringify(loosened));
 			rewrite(dir, model, build);
 			put(dir, 'plans/p/review.md', '## Deviations\n- `relationship:save` the page now saves\n- `element:book` kept for the audit\n');
 			const r = run(dir, 'approved', ...args, '--json');
 			assert.equal(r.status, 1, r.stdout + r.stderr);
-			assert.deepEqual(stops(r), ['conf/profile.c4ish.json (profile)']);
+			assert.deepEqual(stops(r), ['conf/profile.docent.json (profile)']);
 			assert.deepEqual(reasons(r, 'relationship:save'), ['new data relationship enforced by `nothing stated`']);
 			assert.deepEqual(reasons(r, 'element:book'), ['data element added']);
 
 			// even when the approved plan lets the build change the profile, the approved profile classifies
-			planWith(dir, 'conf/profile.c4ish.json');
-			put(dir, 'conf/profile.c4ish.json', JSON.stringify(profile));
-			put(dir, 'plans/p/model.c4ish.json', JSON.stringify(model, null, '\t'));
+			planWith(dir, 'conf/profile.docent.json');
+			put(dir, 'conf/profile.docent.json', JSON.stringify(profile));
+			put(dir, 'plans/p/model.docent.json', JSON.stringify(model, null, '\t'));
 			commit(dir, 'approved: the plan may change the profile');
-			planWith(dir, 'conf/profile.c4ish.json');
-			put(dir, 'conf/profile.c4ish.json', JSON.stringify(loosened));
+			planWith(dir, 'conf/profile.docent.json');
+			put(dir, 'conf/profile.docent.json', JSON.stringify(loosened));
 			rewrite(dir, model, build);
 			const listed = run(dir, 'approved', ...args, '--json');
 			assert.equal(listed.status, 1, listed.stdout + listed.stderr);
@@ -1109,7 +1110,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 			assert.match(r.stderr, /no such model/);
 			assert.equal(run(dir, 'nope').status, 2);
 			put(dir, 'plans/p/plan.md', '# Plan\n');
-			assert.match(run(dir, 'approved', '--model', 'plans/p/model.c4ish.json').stderr, /no `Approved: <date> <commit>` line/);
+			assert.match(run(dir, 'approved', '--model', 'plans/p/model.docent.json').stderr, /no `Approved: <date> <commit>` line/);
 		} finally {
 			rmSync(dir, { recursive: true, force: true });
 		}
@@ -1137,7 +1138,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 				{ id: 'budget', kind: 'component', parent: 'api', title: 'Budget', change: 'reused', pattern: 'api/guard', code: ['lib/src/budget.ts#meter'] }
 			]
 		};
-		put(dir, 'plans/p/model.c4ish.json', JSON.stringify(model, null, '\t'));
+		put(dir, 'plans/p/model.docent.json', JSON.stringify(model, null, '\t'));
 		put(dir, 'plans/p/plan.md', '# Plan\n');
 		put(dir, 'project.json', JSON.stringify({ leftOut: ['plans/**', 'project.json', '.gitmodules'], catalog: ['lib/docs/patterns'] }));
 		git(dir, 'add', '-A');
@@ -1152,7 +1153,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 			git(dir, 'add', '-A');
 			git(dir, 'commit', '-q', '-m', 'next');
 		};
-		return { top, dir, lib, model, commitBoth, args: ['--model', 'plans/p/model.c4ish.json', '--project', 'project.json'] };
+		return { top, dir, lib, model, commitBoth, args: ['--model', 'plans/p/model.docent.json', '--project', 'project.json'] };
 	}
 	const probeSub = (() => {
 		if (!hasTool) return false;
@@ -1164,7 +1165,7 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 		}
 	})();
 
-	describe('code in a git submodule', { skip: probeSub ? false : 'the c4ish in use does not look inside git submodules' }, () => {
+	describe('code in a git submodule', { skip: probeSub ? false : 'the docent in use does not look inside git submodules' }, () => {
 		it('judges tags and changed lines inside the submodule, by paths from the root', () => {
 			const { top, dir, lib, commitBoth, args } = rootWithSubmodule();
 			try {
@@ -1273,12 +1274,12 @@ describe('against a real repository', { skip: hasTool ? false : 'c4ish is not on
 		});
 	});
 
-	it('refuses a diagram tool that does not look inside submodules, where the repository has one', { skip: probeSub ? false : 'needs a c4ish that does' }, () => {
+	it('refuses a diagram tool that does not look inside submodules, where the repository has one', { skip: probeSub ? false : 'needs a docent that does' }, () => {
 		const { top, dir, args } = rootWithSubmodule();
 		try {
 			// a stand-in for an older tool: the same report without the list of submodules it used
-			const old = join(top, 'old-c4ish.mjs');
-			const real = process.env.C4ISH ?? 'c4ish';
+			const old = join(top, 'old-docent.mjs');
+			const real = toolBin;
 			writeFileSync(
 				old,
 				`#!/usr/bin/env node
@@ -1291,9 +1292,9 @@ process.stdout.write(out); process.stderr.write(r.stderr); process.exit(r.status
 				{ mode: 0o755 }
 			);
 			for (const command of ['code', 'approved']) {
-				const r = spawnSync(process.execPath, [SCRIPT, command, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, C4ISH: old } });
+				const r = spawnSync(process.execPath, [SCRIPT, command, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, DOCENT: old } });
 				assert.equal(r.status, 2, r.stdout);
-				assert.match(r.stderr, /has git submodules, and the c4ish in use does not look inside them: update c4ish/);
+				assert.match(r.stderr, /has git submodules, and the docent in use does not look inside them: update docent/);
 			}
 		} finally {
 			rmSync(top, { recursive: true, force: true });

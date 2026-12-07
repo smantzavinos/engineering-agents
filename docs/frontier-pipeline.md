@@ -23,7 +23,7 @@ An **epic** (`run-epic`) is the rare case: genuinely distinct workstreams, each 
 
 ## The model
 
-A plan's design is a model: a JSON file the diagram tool (`c4ish`) validates and draws. The rules are in the `architecture-model` skill; in short:
+A plan's design is a model: a JSON file the diagram tool (`docent`) validates and draws. The rules are in the `architecture-model` skill; in short:
 
 - **Built from a catalog.** The project keeps a catalog of its patterns (the contract: [references/pattern-catalog.md](references/pattern-catalog.md); written from existing code with `map-patterns`). Every element that lives in code follows a catalogued pattern, is a partial fit, proposes a new pattern, or is bespoke with a reason.
 - **One home per kind of content.** The model says what is built, how the pieces connect, and how data/control flows (`sequences[]`, rendered standalone and animated over C4 views in the viewer). `plan.md` says why, and what proves it. The tour says in what order to look.
@@ -67,7 +67,7 @@ continuation and launcher IDs.
 | `PROTOTYPE.md` | The prototype's handoff note: the behaviour it shows |
 | `plan.md` | Goal and estimate, requirement refs (when the repo maintains requirements), design decisions, changes outside the model (including the requirement documents it edits), scenarios, the contracts to test, T1 gates, deliverables, risks, handoff, and the approval lines. Under about 120 lines |
 | `findings/` | Optional, beside `plan.md`: the evidence behind it, one file per topic and named for what it holds (what was read or measured, links to the sources). Not a design and no approval line; `plan.md` names the files that matter |
-| `model.c4ish.json` | The design: views (`engineering`, plus `product` when user-visible), elements with change state, pattern state and code references; relationships; contracts; `sequences[]` (for runtime/data flows); notes; scenarios; one review tour. Diagrams and tour pages are generated from it, never committed |
+| `model.docent.json` | The design: views (`engineering`, plus `product` when user-visible), elements with change state, pattern state and code references; relationships; contracts; `sequences[]` (for runtime/data flows); notes; scenarios; one review tour. Diagrams and tour pages are generated from it, never committed |
 | `review.md` | The ledger: every review pass, the author's responses, the implementer's evidence (gates and model checks with command line and tree, deliverables map) and the recorded deviations |
 | `state.json` | The orchestrator's memory: approvals, runs, review passes, budgets, launches, stops |
 | The path file, catalog docs and profile | Project-owned, outside any plan: where the catalog lives and what the checks leave out |
@@ -103,7 +103,7 @@ Rare, and untested since plans gained a model. `run-epic` adds what crosses plan
 |---|---|---|
 | T0 | While building | Related tests, one E2E spec, incremental typecheck |
 | T1 | Per review pass (fast gates by the implementer, units and E2E by a helper beside the review), and per group integration | Typecheck/build of touched packages, lint and the pattern rules on changed files, selected units, the plan's E2E specs plus test-map specs and smoke set; widened or escalated by the plan |
-| Model checks | Before each code review, in it, and at close | `c4ish validate --strict` and `model-check all` |
+| Model checks | Before each code review, in it, and at close | `docent validate --strict` and `model-check all` |
 | Full gates | Baseline, a plan's close, an epic's checkpoints | Everything, off the critical path |
 
 A gate is never rerun on the same tree with the same command line.

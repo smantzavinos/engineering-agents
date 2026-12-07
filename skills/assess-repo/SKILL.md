@@ -80,16 +80,16 @@ Check for presence AND quality of:
 - [ ] No full agent `.md` copies in `.pi/agents/` (use `.pi/settings.json` → `subagents.agentOverrides` for automatic prompt updates)
 
 **Architecture model (required before a plan with a model can be approved):**
-- [ ] The diagram tool runs (`c4ish --version`) and has `validate`, `code`, `diff` and `profile`
+- [ ] The diagram tool runs (`docent --version`) and has `validate`, `code`, `diff` and `profile`
 - [ ] The agent guide names one path file, and it is committed
 - [ ] The path file has `profile`, `catalog`, `rules`, `leftOut` and `noTag`, and no `kinds`. `leftOut` covers tests, docs, generated files and the plans directory
 - [ ] The catalog docs and the profile exist, are committed, and hold the same pattern ids
-- [ ] In the resolved profile (`c4ish profile <profile>`): every pattern has `code` (its golden example) and `catalog` (its doc section), and every element kind that is a container, code, data or a product concept has a `category`
-- [ ] Every pattern's golden example resolves (`c4ish code <profile> --root .` exits 0). This passes a pattern that names none, so the line above matters
+- [ ] In the resolved profile (`docent profile <profile>`): every pattern has `code` (its golden example) and `catalog` (its doc section), and every element kind that is a container, code, data or a product concept has a `category`
+- [ ] Every pattern's golden example resolves (`docent code <profile> --root .` exits 0). This passes a pattern that names none, so the line above matters
 - [ ] No pattern a plan is about to use is still a draft (`"status": "proposed"` in the profile)
 - [ ] Each entry has the fields the contract asks for, and none lists where the pattern is used beyond its one golden example
 - [ ] The path file's `rules` says where pattern rules live. Any rules that exist run on changed files, with a documented command, as part of the fast gates
-- [ ] The agent guide gives the plan directory layout: `plan.md`, `model.c4ish.json` and `review.md` together
+- [ ] The agent guide gives the plan directory layout: `plan.md`, `model.docent.json` and `review.md` together
 - [ ] If the code sits in git submodules of this repository: the path file's globs start with the submodule's path; the agent guide names, for each submodule a plan may change, how to add it to a worktree, its default branch and its gates; each such submodule has its own `pr-review-hooks.md`, whose `merge-gate` names the merge method (a merge commit, a squash or a rebase)
 
 ### 3. Assess Quality (not just existence)

@@ -151,7 +151,7 @@ stateDiagram-v2
     F1 --> F2
   }
   state Standard {
-    P: Frontier plan (plan.md + model.c4ish.json) and fresh plan review
+    P: Frontier plan (plan.md + model.docent.json) and fresh plan review
     GP: Plan gate [H] (skipped on Autonomy auto unless catalog changes)
     E: run-plan (implementer, fresh code review, model checks, gates)
     P --> GP
@@ -181,7 +181,7 @@ Gates:
 
 | Gate | Track | Human reviews | Skippable |
 |------|-------|---------------|-----------|
-| Plan | standard, docs | Reviewed `plan.md` (+ `model.c4ish.json` summary & tour command on standard) | Skipped when Autonomy is `auto`, **except** when the plan proposes or changes a pattern catalog entry (always stops for the human) |
+| Plan | standard, docs | Reviewed `plan.md` (+ `model.docent.json` summary & tour command on standard) | Skipped when Autonomy is `auto`, **except** when the plan proposes or changes a pattern catalog entry (always stops for the human) |
 | Findings | spike | Findings and proposed follow-ups | No |
 | Escalation | any | A STOP-class decision, epic split, or `run-plan` re-approval deviation | No |
 
@@ -208,10 +208,10 @@ an agent session to move work.
 The exact comment format, marker and reply rules are in the `backlog` skill.
 
 **Planning without a live conversation.** A dispatched session cannot hold a
-dialogue, so the Plan stage drafts `plan.md` (and `model.c4ish.json` on
+dialogue, so the Plan stage drafts `plan.md` (and `model.docent.json` on
 `standard-implementation`) anyway, choosing defaults where it would have asked.
 The Plan gate lists those as numbered decisions and questions, each with a
-recommended answer, plus the model summary and `c4ish tour` command, so
+recommended answer, plus the model summary and `docent tour` command, so
 `approve` accepts them all and `revise:` answers by number. Items too vague to
 plan well are answered with `discuss` and scoped live with `scope`. The live
 session commits and pushes the plan, removes the parking marker, and posts a

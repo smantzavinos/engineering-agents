@@ -25,7 +25,7 @@ Use the commands documented there instead of inventing new top-level verificatio
 - `PROTOTYPE.md` (optional) records the throwaway prototype handoff and acceptance demo when starting from a prototype.
 - `findings/` (optional) holds the evidence behind `plan.md`, one file per topic and named for what it holds: what was read or measured, with links to its sources. Not a design, and no approval line.
 - `plan.md` stays short (~120 lines): goal, design decisions, changes outside the model, scenarios, contracts to test, T1 gates, deliverables, risks, handoff, and recorded approval lines (`Approved:` / `Re-approved:`).
-- `model.c4ish.json` holds the diagram model built against the project's pattern catalog; validated with `c4ish validate --strict` and `tools/model-check.mjs`. The catalog's path file is `docs/patterns/path.json` and its profile `docs/patterns/profile.c4ish.json`; both are committed before approval, and `tools/model-check.mjs` reads them at the approval commit.
+- `model.docent.json` holds the diagram model built against the project's pattern catalog; validated with `docent validate --strict` and `tools/model-check.mjs`. The catalog's path file is `docs/patterns/path.json` and its profile `docs/patterns/profile.docent.json`; both are committed before approval, and `tools/model-check.mjs` reads them at the approval commit.
 - `review.md` is the durable review ledger (review passes, author responses, implementer gate/model-check evidence, deliverables map, and recorded deviations).
 - `state.json` stores minimal orchestrator memory (approvals, runs, passes, budgets, stops).
 - `epic.md` (epics only) captures cross-plan contracts, claims, groups, gates, checkpoints, and autonomy.

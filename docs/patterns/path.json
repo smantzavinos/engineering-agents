@@ -1,5 +1,5 @@
 {
-  "profile": "docs/patterns/profile.c4ish.json",
+  "profile": "docs/patterns/profile.docent.json",
   "catalog": ["docs/patterns/**/*.md"],
   "rules": ["rules/patterns/**/*"],
   "leftOut": ["tests/**", "docs/**", "dist/**", "plans/**", "templates/**"],

@@ -50,7 +50,7 @@ Use this file as the repo entry point. It routes to the canonical docs for this 
 
 ## Pattern Catalog
 - `docs/patterns/README.md` — the catalog: chooser tables, one entry per pattern (each a draft until approved), and what each area does not cover yet. Read before adding a shape a plan will reuse.
-- Path file `docs/patterns/path.json`, profile `docs/patterns/profile.c4ish.json`: `tools/model-check.mjs` reads both; `scope` stops until they are committed.
+- Path file `docs/patterns/path.json`, profile `docs/patterns/profile.docent.json`: `tools/model-check.mjs` reads both; `scope` stops until they are committed.
 
 ## Board Automation
 - `docs/references/delivery-pipeline.md` — the board pipeline: statuses, gates, commands and scheduled jobs.

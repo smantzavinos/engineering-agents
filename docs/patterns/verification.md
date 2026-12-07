@@ -28,7 +28,7 @@ no mode runs.
 
 ![verification/shell-spec: golden example drawn as new, with what calls it and what checks it](diagrams/verification--shell-spec.svg)
 
-[`diagrams/verification--shell-spec.c4ish.json`](`diagrams/verification--shell-spec.c4ish.json`)
+[`diagrams/verification--shell-spec.docent.json`](`diagrams/verification--shell-spec.docent.json`)
 
 ```bash
 #!/usr/bin/env bash
@@ -91,7 +91,7 @@ tests, a script that cannot run without its neighbours.
 
 ![verification/script-unit-test: golden example drawn as new, with what calls it and what checks it](diagrams/verification--script-unit-test.svg)
 
-[`diagrams/verification--script-unit-test.c4ish.json`](`diagrams/verification--script-unit-test.c4ish.json`)
+[`diagrams/verification--script-unit-test.docent.json`](`diagrams/verification--script-unit-test.docent.json`)
 
 ```python
 # @pattern verification/script-unit-test              # whole-file tag: the first comment of the file

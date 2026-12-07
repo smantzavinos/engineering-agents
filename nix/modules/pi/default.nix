@@ -15,7 +15,7 @@
 #
 # Then: home-manager switch --flake .#<hostname>
 #
-{ self, llmAgents, visualExplainer, agentKit, c4ish }:
+{ self, llmAgents, visualExplainer, agentKit, docent }:
 
 { config, lib, pkgs, ... }:
 
@@ -65,6 +65,11 @@ let
 
 in
 {
+  imports = [
+    (lib.mkAliasOptionModule [ "engineering-agents" "pi" "c4ish" "enable" ] [ "engineering-agents" "pi" "docent" "enable" ])
+    (lib.mkAliasOptionModule [ "engineering-agents" "pi" "c4ish" "package" ] [ "engineering-agents" "pi" "docent" "package" ])
+  ];
+
   options.engineering-agents.pi = {
     enable = lib.mkEnableOption "Pi coding agent with engineering-agents skills, agents, and presets";
 
@@ -168,18 +173,18 @@ in
       description = "Install visual-explainer skill";
     };
 
-    c4ish = {
+    docent = {
       enable = lib.mkOption {
         type = lib.types.bool;
         default = true;
-        description = "Install the c4ish CLI used by Frontier Pipeline diagram models, tours, and sequence diagrams";
+        description = "Install the docent CLI used by Frontier Pipeline architecture models, tours, and sequence diagrams";
       };
 
       package = lib.mkOption {
         type = lib.types.package;
-        default = c4ish.packages.${pkgs.system}.default;
-        defaultText = lib.literalExpression "c4ish.packages.\${pkgs.system}.default";
-        description = "c4ish package to install when `c4ish.enable` is true";
+        default = docent.packages.${pkgs.system}.default;
+        defaultText = lib.literalExpression "docent.packages.\${pkgs.system}.default";
+        description = "docent package to install when `docent.enable` is true";
       };
     };
   };
@@ -190,7 +195,7 @@ in
       piWrapperPkg
       piPkg
       pkgs.ast-grep
-    ] ++ lib.optional cfg.c4ish.enable cfg.c4ish.package;
+    ] ++ lib.optional cfg.docent.enable cfg.docent.package;
 
     home.file = {
       # Static agent files, linked per-entry from the makePiConfig tree.

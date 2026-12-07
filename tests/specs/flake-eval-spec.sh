@@ -105,13 +105,14 @@ if [[ -n "$PI_OUT" && -d "$PI_OUT" ]]; then
     fail "Pi module missing models.json in activation package"
   fi
 
-  if [[ -x "$PI_OUT/home-path/bin/c4ish" ]] \
-    && "$PI_OUT/home-path/bin/c4ish" --version >/dev/null 2>&1 \
-    && "$PI_OUT/home-path/bin/c4ish" guide | grep -Fq '## Sequences' \
-    && "$PI_OUT/home-path/bin/c4ish" guide | grep -Fq 'c4ish export'; then
-    pass "Pi module bundles runnable c4ish binary with sequence diagram and standalone HTML export support"
+  if [[ -x "$PI_OUT/home-path/bin/docent" ]] \
+    && [[ -x "$PI_OUT/home-path/bin/c4ish" ]] \
+    && "$PI_OUT/home-path/bin/docent" --version >/dev/null 2>&1 \
+    && "$PI_OUT/home-path/bin/docent" guide | grep -Fq '## Sequences' \
+    && "$PI_OUT/home-path/bin/docent" guide | grep -Fq 'docent export'; then
+    pass "Pi module bundles runnable docent binary (with c4ish compatibility alias) with sequence diagram and standalone HTML export support"
   else
-    fail "Pi module missing runnable c4ish binary with sequence diagram and standalone HTML export support in home-path/bin"
+    fail "Pi module missing runnable docent binary (or c4ish compatibility alias) with sequence diagram and standalone HTML export support in home-path/bin"
   fi
 
   PI_MANAGED_PACKAGES_JSON="$(store_file_from_activate "$PI_OUT/activate" 'pi-managed-packages')/agent/managed-packages.declarations.json"
@@ -801,17 +802,18 @@ BOTH_FILES=$(readlink -f "$BOTH_OUT/home-files" 2>/dev/null || echo "")
 if [[ -n "$BOTH_OUT" && -d "$BOTH_OUT" ]]; then
   pass "Combined default module builds successfully"
 
-  # Quick sanity: Pi files + c4ish, T3 Code binaries, Claude Code binary, and
+  # Quick sanity: Pi files + docent (and c4ish compat alias), T3 Code binaries, Claude Code binary, and
   # the Antigravity skill store wired
   if [[ -f "$BOTH_FILES/.pi/agent/models.json" ]] \
+    && [[ -x "$BOTH_OUT/home-path/bin/docent" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/c4ish" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/t3" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/t3code-desktop" ]] \
     && [[ -x "$BOTH_OUT/home-path/bin/claude" ]] \
     && [[ -f "$BOTH_FILES/.gemini/config/skills/work-item/SKILL.md" ]]; then
-    pass "Combined build contains Pi config, c4ish, T3 Code, Claude Code, and Antigravity skills"
+    pass "Combined build contains Pi config, docent, T3 Code, Claude Code, and Antigravity skills"
   else
-    fail "Combined build missing Pi config, c4ish, T3 Code, Claude Code, or Antigravity skills"
+    fail "Combined build missing Pi config, docent, T3 Code, Claude Code, or Antigravity skills"
   fi
 else
   fail "Combined default module failed to build"

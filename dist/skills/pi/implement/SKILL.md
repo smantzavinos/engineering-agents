@@ -11,7 +11,7 @@ Build the whole plan in one pass, as a senior engineer would. Settle the details
 The plan's design is a model the human approved. `architecture-model` holds the rules this skill relies on: pattern states and tags, code references, the checks, deviation classes and the commands. Read it first.
 
 ## Inputs
-`plan.md` (including its Handoff section), `model.c4ish.json` beside it, the `review.md` ledger (including any `## refresh scout` note on what changed since the plan was written), the project's path file and catalog, the base commit, and the baseline gate digest in `state.json`. Tests follow `test-quality`.
+`plan.md` (including its Handoff section), `model.docent.json` beside it, the `review.md` ledger (including any `## refresh scout` note on what changed since the plan was written), the project's path file and catalog, the base commit, and the baseline gate digest in `state.json`. Tests follow `test-quality`.
 
 ## Build
 - Implement all of it: every new, modified and removed element of the model, and everything under the plan's Changes outside the model. Write the tests the plan calls for alongside the code. Each contract the plan names gets proof at its owning layer.
@@ -35,7 +35,7 @@ The plan's design is a model the human approved. `architecture-model` holds the 
 
 ## Model checks
 After the build and before the gates:
-1. Make every code reference exact: the name of the definition, not only its path. Bring the model (elements, relationships, contracts, and `sequences[]`) in line with what you built, run `c4ish validate --strict` on it, and commit.
+1. Make every code reference exact: the name of the definition, not only its path. Bring the model (elements, relationships, contracts, and `sequences[]`) in line with what you built, run `docent validate --strict` on it, and commit.
 2. Start your ledger entry (Handoff, step 2) with its heading and its `### Deviations` list, and commit it. The check reads the list from the ledger, so it comes first.
 3. Run `model-check all` with the fixed command (`architecture-model` → Commands), on a clean tree. Fix what it reports in the code, the tags or the model:
    - a failure of check 2 is yours to fix: a wrong reference, a missing or disagreeing tag, a change state the code doesn't bear out;
