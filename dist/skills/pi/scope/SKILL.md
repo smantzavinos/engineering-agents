@@ -56,19 +56,19 @@ Relay the human's feedback at any point by continuing the same `plan-author`.
 
 ## Approval gate
 When the review is clean, generate the tour pages in a directory outside the repo (`docent tour <model> --out <dir>`) and give the human:
-- the command that opens the tour and animated sequence flows in the viewer (`docent view <model> --tour`), and the path of the static pages;
+- the command that opens the **Design tour**, **Plan tour** (`#tour=plan`), **Trace** tab (requirement tree → design → tests), **Plan** tab (E2E test scripts), and inline review comments in the viewer (`docent view <model> --tour`), plus the path of the static pages;
 - the link to `plan.md`;
-- a short list, read from the model: the scenarios, the sequence diagrams included, each proposed pattern, each bespoke element with its reason, and any open question notes.
+- a short list, read from the model (`docent requirements --changes` and `docent tests`): durable requirement changes, planned unit/E2E tests & E2E scripts, scenarios, sequence diagrams, each proposed pattern, each bespoke element with its reason, and any open question notes.
 
-Approving the plan approves every proposed pattern and catalog change in it. Say so.
+Approving the plan approves every proposed pattern, catalog change, durable requirement delta, and verification test script in it. Say so.
 
-The human:
+The human can review directly in `docent view` (leaving inline comments on any element, requirement, wave step, or E2E test script) and:
 - **approves:** record it (below);
-- **approves with changes, or asks for changes:** continue the same `plan-author`, launch one more fresh reviewer, and show the tour again;
+- **leaves inline comments or asks for changes:** export open comments with `docent comments <model> --open --json`, continue the same `plan-author` to address and resolve them, launch one more fresh reviewer, and show the tour again;
 - **rejects:** go back to step 2 with what they said. The branch and the baseline stay: don't repeat steps 5 and 6.
 
 **Recording the approval.** You received it, so you write it; no subagent does.
-1. Check that the tree is clean, and that `plan.md`, the model, the path file and the profile are each in the tree of HEAD (`git cat-file -e HEAD:<path>`). HEAD is then the commit that holds the approved model.
+1. Check that the tree is clean, `docent validate <model> --strict` exits 0, `docent comments <model> --fail-on-open` exits 0 (no unresolved inline comments), any `requirementsValidateCommand` in the path file passes, and `plan.md`, the model, the path file and the profile are each in the tree of HEAD (`git cat-file -e HEAD:<path>`). HEAD is then the commit that holds the approved model.
 2. Add the line `Approved: YYYY-MM-DD <full commit id>` to `plan.md`, naming that commit. Record the same date and commit in `state.json` under approvals; `run-plan` and the code reviewer check the line against it. Commit both.
 3. Run the check on the approval alone: `model-check approved` with the fixed `--model` and `--project` (`architecture-model` → Commands). It must exit 0 and print the line you wrote. If it doesn't, fix what it names before you tell the human anything.
 4. The baseline digest is in `state.json`. If the baseline helper is still running, wait for it.

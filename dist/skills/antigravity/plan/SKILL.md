@@ -27,8 +27,14 @@ Launch role `helper` for scouting and `researcher` for external research ([Launc
 - **Contracts:** every interface two elements build against, as named clauses. The access rule is the clause named `access`.
 - **Sequences (`sequences[]`):** include **at least one sequence diagram** for every plan that has runtime or data flow, covering the primary end-to-end happy path and key failure/branch paths (omit only when the plan has no runtime flow, such as pure static config or schema-only work). Link cross-element messages to `relationships[]` via `"relationship": "<id>"` so `validate --strict` stays clean (`unlinked-sequence-message`), include compact `data` payloads, and use `alt`/`opt`/`loop`/`par` blocks for branches and error paths (`docent guide` → Sequences).
 - **Notes:** a risk or open question about one element or connector, attached to it.
+- **Requirements (`requirements[]`):** populate the feature's requirement trace tree. If the path file defines `requirementsTreeCommand`, run it to hydrate existing ancestor requirements as `reused` nodes (`parent`/`parents`, `category`), then add the plan's new/modified durable requirements (`persistence: "durable"`, `target` canonical store path) and plan-local framing (`persistence: "plan"`). Link implementing elements/relationships via `satisfies[]` and follow the profile's `allowedParents` and `verifiable` rules.
+- **Stage-2 implementation plan (`plan`):** include `plan` in `model.docent.json` with:
+  - `steps[]` (dependency DAG via `dependsOn[]`, listing touched `elements`, `relationships`, `contracts`, `artifacts`, `requirements`, `tests`, and `doneWhen[]`);
+  - `artifacts[]` (non-diagram files: migrations, config, canonical requirement docs, catalog/rule/profile changes — unioned with `plan.md` → Changes outside the model);
+  - `tests[]` (the approved verification plan: `layer`, `change`, optional `testCaseId`, `spec`, exact `testNames[]`, `verifies[]` traced only to verifiable leaf requirements/scenarios, and for E2E/integration tests human-readable `preconditions[]`, numbered `steps[]` with `action` + `expect`, and expected `evidence[]`);
+  - `gates[]` (runnable `step` and `plan` verification commands).
 - **Scenarios:** each acceptance scenario by id and title. The detail stays in `plan.md`.
-- **Ids are stable.** Give an id to every part, tie, sequence and note whose text may change. Ids never change after approval.
+- **Ids are stable.** Give an id to every part, tie, sequence, requirement, plan step, test and note whose text may change. Ids never change after approval.
 
 **No pattern fits:**
 - *A one-off:* mark it bespoke with a one-line reason. First search the code for `@pattern bespoke` doing the same job. If there is one, this is the second use: propose a pattern that covers both, add the earlier code to the model as a reused element with a code reference, and plan its retag. That edit is allowed outside the claim.
@@ -90,7 +96,7 @@ A fresh session, started in the child's worktree when the scout found integrated
 4. Reply with the refresh commit, the old and new estimate in lines and hours, and whether claims, scenarios or anything on the re-approval list (`architecture-model` → Deviations) changed. Don't `self_compact`; refreshes are short.
 
 ## Revising
-For each finding in `review.md`, either fix it, or reject it with a one-line reason under the finding. If the reviewer has already disputed a rejection, or you're unsure, ask the oracle; its ruling settles the finding. Validate the model again after every change. Your reply lists the findings you rejected, and says whether any fix changed a contract (an interface, data shape, access rule or scenario).
+For each finding in `review.md` and each open inline review comment (`docent comments <model> --open --json`), either fix it or reject it with a one-line reason (using `docent comments reply` / `docent comments resolve` for addressed inline comments). If the reviewer has already disputed a rejection, or you're unsure, ask the oracle; its ruling settles the finding. Validate the model again (`docent validate --strict`) after every change. Your reply lists the findings you rejected, and says whether any fix changed a contract (an interface, data shape, access rule, requirement, or approved test).
 
 ## Handoff
 1. Commit `plan.md`, the model and your `review.md` responses. No rendered diagrams or tour pages.

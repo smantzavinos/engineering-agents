@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
-import { blockCommentLines, changeStyles, checkApproved, checkCode, dataRelationshipKinds, expectedTag, firstComment, globToRegExp, isTagLine, kindCategories, matchAny, parseLedger, parsePlan, parseTag, tagMismatches } from './model-check.mjs';
+import { blockCommentLines, changeStyles, checkApproved, checkCode, checkTestPlanRegression, checkTests, dataRelationshipKinds, expectedTag, firstComment, globToRegExp, isTagLine, kindCategories, matchAny, parseLedger, parsePlan, parseTag, planArtifactPaths, specHasTestName, tagMismatches } from './model-check.mjs';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'model-check.mjs');
 
@@ -1301,4 +1301,129 @@ process.stdout.write(out); process.stderr.write(r.stderr); process.exit(r.status
 		}
 	});
 });
+
+describe('plan.artifacts[], test-plan regression re-approval, and Check 4 (tests)', () => {
+	it('planArtifactPaths extracts unique non-empty paths from model.plan.artifacts', () => {
+		assert.deepEqual(
+			planArtifactPaths({
+				plan: {
+					artifacts: [
+						{ id: 'a1', path: 'docs/requirements/uc-01.md' },
+						{ id: 'a2', path: 'config/flags.json' },
+						{ id: 'a3', path: 'docs/requirements/uc-01.md' }
+					]
+				}
+			}),
+			['docs/requirements/uc-01.md', 'config/flags.json']
+		);
+		assert.deepEqual(planArtifactPaths({}), []);
+	});
+
+	it('checkTestPlanRegression allows strengthening tests and stops on dropped or weakened approved tests', () => {
+		const approved = {
+			plan: {
+				tests: [
+					{
+						id: 'T-E2E',
+						layer: 'e2e',
+						change: 'new',
+						verifies: ['DR-1', 'DR-2'],
+						steps: [{ action: 'Open page', expect: 'Loads' }],
+						evidence: ['E2E .webm video']
+					}
+				]
+			}
+		};
+		// Adding a test or extra evidence/verifies is fine
+		const stronger = structuredClone(approved);
+		stronger.plan.tests[0].verifies.push('DR-3');
+		stronger.plan.tests.push({ id: 'T-UNIT', layer: 'unit', change: 'new', verifies: ['DR-1'] });
+		assert.deepEqual(checkTestPlanRegression(approved, stronger), []);
+
+		// Dropping layer, verifies, steps, or evidence triggers re-approval
+		const weaker = structuredClone(approved);
+		weaker.plan.tests[0].layer = 'unit';
+		weaker.plan.tests[0].verifies = ['DR-1'];
+		weaker.plan.tests[0].steps = [];
+		weaker.plan.tests[0].evidence = [];
+		const regs = checkTestPlanRegression(approved, weaker);
+		assert.equal(regs.length, 1);
+		assert.equal(regs[0].key, 'planTest:T-E2E');
+		assert.equal(regs[0].class, 're-approval');
+		assert.equal(regs[0].reasons.length, 4);
+
+		// Integrated into checkApproved with empty structural diff -> verdict is re-approval
+		const app = checkApproved({ differences: [] }, { approvedModel: approved, currentModel: weaker });
+		assert.equal(app.verdict, 're-approval');
+		assert.equal(app.ok, false);
+	});
+
+	it('checkTests verifies spec existence, change touch, testNames, JSON/inline traces, and repo validator', () => {
+		const model = {
+			requirements: [
+				{ id: 'DR-1', title: 'Header check' },
+				{ id: 'DR-2', title: 'Abandon cleanup' }
+			],
+			plan: {
+				tests: [
+					{
+						id: 'T-UNIT',
+						layer: 'unit',
+						change: 'new',
+						spec: 'src/header.test.ts',
+						testNames: ['parses header within 64k'],
+						verifies: ['DR-1']
+					},
+					{
+						id: 'T-E2E',
+						layer: 'e2e',
+						change: 'new',
+						testCaseId: 'TC-001',
+						spec: 'e2e/abandon.json',
+						testNames: ['abandon-staged'],
+						verifies: ['DR-2'],
+						steps: [{ action: 'Close dialog', expect: 'List stays empty' }],
+						evidence: ['E2E .webm video']
+					}
+				]
+			}
+		};
+		const files = new Map([
+			['src/header.test.ts', "// @trace DR-1\nit('parses header within 64k', () => {});\n"],
+			['e2e/abandon.json', JSON.stringify({ id: 'abandon-staged', trace: { requirements: ['DR-2'] } })]
+		]);
+
+		const ok = checkTests(model, {
+			changedPaths: ['src/header.test.ts', 'e2e/abandon.json'],
+			exists: (p) => files.has(p),
+			read: (p) => files.get(p),
+			validator: { command: 'node validate.mjs', ok: true }
+		});
+		assert.equal(ok.ok, true);
+		assert.equal(ok.tests.length, 2);
+		assert.equal(ok.tests[0].traceMode, 'inline-trace');
+		assert.equal(ok.tests[1].traceMode, 'json-trace');
+
+		// Missing test name, missing JSON DR trace, untouched spec, and failing validator
+		const badFiles = new Map([
+			['src/header.test.ts', "// @trace DR-OTHER\nit('something else', () => {});\n"],
+			['e2e/abandon.json', JSON.stringify({ id: 'abandon-staged', trace: { requirements: [] } })]
+		]);
+		const bad = checkTests(model, {
+			changedPaths: ['src/header.test.ts'],
+			exists: (p) => badFiles.has(p),
+			read: (p) => badFiles.get(p),
+			validator: { command: 'node validate.mjs', ok: false, output: 'DR-2 missing' }
+		});
+		assert.equal(bad.ok, false);
+		const kinds = new Set(bad.failures.map((f) => f.kind));
+		assert.ok(kinds.has('missing-test-name'));
+		assert.ok(kinds.has('missing-trace'));
+		assert.ok(kinds.has('untouched-spec'));
+		assert.ok(kinds.has('requirements-validator'));
+		assert.equal(specHasTestName('def test_foo(): pass', 'test_foo'), true);
+		assert.equal(specHasTestName('fn check_bar() {}', 'check_bar'), true);
+	});
+});
+
 

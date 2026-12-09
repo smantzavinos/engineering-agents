@@ -59,12 +59,13 @@ The implementer, or a code review, found a difference only the human can accept 
 
 ## Close
 1. A `helper` runs the full gates once on the final tree. Failures go back to the same implementer, inside the Build loop.
-2. A `helper` reruns `docent validate --strict` and `model-check all` on the final commit, with the fixed command. A re-approval verdict goes to Re-approval, never to a fix pass. Anything else it reports that the last review didn't see goes back through the Build loop: a fix pass, then a review.
-3. Prepare the review record for the PR, generated outside the repo tree:
+2. A `helper` reruns `docent validate --strict`, `docent comments <model> --fail-on-open`, and `model-check all` (checks 2, 3, and 4 `tests`) on the final commit, with the fixed command. A re-approval verdict goes to Re-approval, never to a fix pass. Anything else it reports that the last review didn't see goes back through the Build loop: a fix pass, then a review.
+3. Prepare the **Plan Conformance Report** and review record for the PR, generated outside the repo tree:
+   - **Plan Conformance Report:** assemble from `model-check all --json`, `docent requirements <model> --changes`, `docent tests <model>`, `docent comments <model> --fail-on-open`, the reviewer's E2E Script Fidelity verdicts from `review.md`, and the final `HEAD^{tree}` gate results (format in `pull-request` → Plan Conformance Report);
    - **approved versus shipped:** `docent diff <model> --base <first approval commit>`, as its summary and as a tour. Mark each difference the human re-approved, from the `Re-approved:` lines;
    - **the as-built tour:** `docent tour` on the final model;
    - the recorded deviations, from the ledger.
-4. Commit your files. Hand to the PR process (`pull-request`) with the approved-versus-shipped summary and the deviations as text for the PR body, and the two commands that regenerate the tours. The pages are not committed or attached. Pushing and opening the PR need the plan's pre-authorization; otherwise stop and tell the human it is ready.
+4. Commit your files. Hand to the PR process (`pull-request`) with the Plan Conformance Report, approved-versus-shipped summary, and deviations as text for the PR body, and the commands that regenerate the tours. The pages are not committed or attached. Pushing and opening the PR need the plan's pre-authorization; otherwise stop and tell the human it is ready.
 
 ## Bounds
 - Every review is a new session. Every implementer call resumes the same session, except an escalation.

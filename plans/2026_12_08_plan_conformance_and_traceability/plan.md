@@ -1,6 +1,6 @@
 # Plan: Plan-to-PR Conformance, Requirement Trace Trees & Self-Contained Docent Models
 
-**Status:** Draft (Ready for Review) · **Date:** 2026-12-08
+**Status:** Implemented · **Date:** 2026-12-08
 **Vision:** [`docs/approaches/plan_to_pr_conformance_vision.md`](../../docs/approaches/plan_to_pr_conformance_vision.md)
 **Upstream Tool Dependency:** `docent` `v0.4.0` (`docent/docs/PLAN_TRACE_AND_TESTS.md`; builds on shipped `docent` `v0.3.0`)
 

@@ -54,6 +54,12 @@ exclusions to turn a check green. The human merges.
 
 1. **Build the body** per the contract's body-contract section, exactly.
    Leave out sections with no content (never write `None.`); diagrams per the contract's trigger rules.
+   - **Plan Conformance Report** (when the work comes from an approved `model.docent.json` plan): embed the concise **Plan Conformance Report** near the top of the PR body (on the root PR for multi-submodule PR sets, with scoped conformance tables in each submodule PR):
+     - Verdict (`CONFORMS TO APPROVED PLAN (<approved-sha>)` or `DEVIATIONS REQUIRE REVIEW`), model path, and `docent comments --fail-on-open` status (`0 open`).
+     - **Architecture & Pattern Conformance:** `model-check code` and `model-check approved` results + deviations (or `none`).
+     - **Requirements Traceability:** `requirementsValidateCommand` status (when configured) and table of durable requirement changes (`ID | Category | Change | Ancestor Trace | Canonical Target Updated`).
+     - **Approved Tests vs. Shipped Tests:** unit/integration table (`Plan ID | Change | Traced Requirements | Shipped Spec & Test Name(s) | Result`) and E2E table (`Plan ID / TC | Change | Traced Requirements | Shipped Spec | Script Fidelity (Reviewer) | Result & Evidence`), plus any extra tests added beyond plan.
+     - **Verification Gates (`HEAD^{tree}`):** `Gate | Command | Result`.
 2. **Generate evidence** per the manifest's `evidence-captures` rows —
    before/after captures for UI diffs; durable URLs only. Tier 2 video only
    on explicit request.

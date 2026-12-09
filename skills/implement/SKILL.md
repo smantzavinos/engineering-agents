@@ -13,7 +13,7 @@ The plan's design is a model the human approved. `architecture-model` holds the 
 `plan.md` (including its Handoff section), `model.docent.json` beside it, the `review.md` ledger (including any `## refresh scout` note on what changed since the plan was written), the project's path file and catalog, the base commit, and the baseline gate digest in `state.json`. Tests follow `test-quality`.
 
 ## Build
-- Implement all of it: every new, modified and removed element of the model, and everything under the plan's Changes outside the model. Write the tests the plan calls for alongside the code. Each contract the plan names gets proof at its owning layer.
+- Implement all of it: every new, modified and removed element of the model, every step/wave in `model.plan.steps[]` (when present), and everything under `model.plan.artifacts[]` and the plan's Changes outside the model. Persist durable requirement changes (`docent requirements <model> --changes`) into the canonical targets listed in the approved plan, and write the exact tests approved in `model.plan.tests[]` (matching `spec`, `testNames[]`, requirement traces, E2E `steps[]`, and `evidence[]`) alongside the code. Each contract the plan names gets proof at its owning layer.
 - **Build from the catalog.** Before you build an element, read its pattern's entry and golden example. Meet every numbered requirement, go through the shared code the entry names, and add the tests the entry asks for. Never copy shared code into the element.
 - **Tag every definition you create or change** with its element's pattern state (`architecture-model` → Pattern states), as the catalog contract → Tags says: one line, `@pattern` first on its comment line, directly above the definition, or as the first comment of a file that is one definition. Tag nothing else.
 - **A proposed pattern:** write its catalog entry, its profile entry and any rule the plan lists, with the element the plan names as its golden example. In the commit that adds the profile entry, remove the pattern from the model's `proposedPatterns`.
@@ -39,7 +39,8 @@ After the build and before the gates:
 3. Run `model-check all` with the fixed command (`architecture-model` → Commands), on a clean tree. Fix what it reports in the code, the tags or the model:
    - a failure of check 2 is yours to fix: a wrong reference, a missing or disagreeing tag, a change state the code doesn't bear out;
    - a difference check 3 calls unrecorded is a model change to record, after you have decided it is right;
-   - a re-approval difference is a stop, as above. Never edit the model or the plan to hide one.
+   - a failure of check 4 (`tests`: missing/untouched spec, missing `testNames[]`, missing requirement trace, or failing `requirementsValidateCommand`) is yours to fix in the shipped tests or requirement store;
+   - a re-approval difference (including dropping or weakening an approved test) is a stop, as above. Never edit the model or the plan to hide one.
 4. Read the unaccounted lines it lists. Each run of lines is one of three things:
    - glue: leave it;
    - an element the model is missing: add the element, as a model change;

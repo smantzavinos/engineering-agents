@@ -15,6 +15,8 @@ The project's agent guide names one **path file** (JSON). Paths and globs are fr
 | `rules` | Where the conformance rules live. It may match nothing yet |
 | `leftOut` | Paths the model-to-code check leaves out: tests, docs, generated files, the plans directory |
 | `noTag` | File types that cannot carry a comment. Setting it replaces the default (JSON files), so include them |
+| `requirementsTreeCommand` | Optional. Read-only command a plan-author runs to pull existing requirement ancestry into `docent` `requirements[]` JSON |
+| `requirementsValidateCommand` | Optional. Command run before plan approval and by `model-check tests` to validate canonical/staged requirement files and test traces |
 | `enforcement` | Optional. Maps the levels `platform`, `platform-correlated`, `derived`, `our-code`, `nothing` to the profile's own ids |
 
 Where the code sits in git submodules of the repository that holds the path file, every path and glob starts with the submodule's path, and the path file and the profile stay in that repository.
@@ -75,6 +77,7 @@ One `docent` profile beside the catalog, durable and separate from any plan. It 
 - A `category` for every element kind the project adds that is a container, code, data or a product concept. A kind that is none of these (a person, an external system) has none.
 - The ids in the docs and in the profile are the same set.
 - It lists patterns, not where they are used. There is no usage index: search the tags.
+- Repos with canonical requirement stores may also declare `requirements.store` and `requirements.categories` (`label`, `idPattern`, `allowedParents`, `verifiable`) so `docent` validates hierarchy and legal test traces automatically.
 
 Check it two ways. `docent code <profile> --root <repo root>` fails when a golden example no longer resolves; it passes a pattern that names none. So also read the resolved profile (`docent profile <profile>`): every pattern has `code` and `catalog`.
 

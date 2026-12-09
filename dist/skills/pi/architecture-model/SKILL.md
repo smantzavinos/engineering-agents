@@ -30,14 +30,17 @@ Diagrams and tour pages are generated when needed and never committed. After the
 | Content | Home |
 |---|---|
 | What is built in code: elements, change state, pattern state, code references, relationships, who enforces each data relationship | Model |
+| Requirements, constraints, out-of-scope items, durable vs. plan-local traceability (`parent`/`parents`, `target`, `satisfies`) | Model `requirements[]` (viewed in the Trace tab and exported via `docent requirements`) |
 | Ordered runtime / data flows across elements, payloads, and branch/error paths | Model `sequences[]` (messages linked to `relationships[]`; rendered as sequence diagrams and animated over C4 views) |
 | Interfaces: arguments, results, access rule, limits, failure behaviour | Model contracts, as named clauses. The access rule is always the clause named `access` |
 | A risk or open question about one element or connector | A model note attached to it |
 | Each scenario's id and title | Model, so a tour step can name it |
-| Changes with no place in the picture: migrations, configuration, dependency bumps, build and CI, docs, test infrastructure, catalog, rule and profile files | `plan.md` → Changes outside the model |
+| Execution plan: wave DAG (`steps[]`), non-diagram `artifacts[]`, verification `tests[]` (unit names, E2E preconditions/numbered `steps[]`/evidence), and `gates[]` | Model `plan` (viewed in Plan tab & `#tour=plan`; `plan.artifacts[]` unions with `plan.md` → Changes outside the model) |
+| Inline human/agent review threads during planning | Model `comments[]` (edited in `docent view` or via `docent comments`; never mixed into authored `notes[]`) |
+| Changes with no place in the picture (when not listed in `model.plan.artifacts[]`): migrations, configuration, dependency bumps, build and CI, docs, test infrastructure, catalog, rule and profile files | `model.plan.artifacts[]` and/or `plan.md` → Changes outside the model |
 | Why: decisions, rejected alternatives, departures from the prototype | `plan.md` → Design |
 | Risks with no place in the picture: rollout, schedule, environment | `plan.md` → Risks |
-| Scenario detail, tests, gates, claims, budget, done-when, handoff | `plan.md` |
+| Approval lines, claims, budget, autonomy, handoff, and any scenario/gate narrative not already in `model.plan` | `plan.md` |
 | The order to look in, and what to notice | Tour narration, one to three sentences a step. It states nothing new |
 
 Nothing is stated twice. No notes file beside the model.
@@ -68,9 +71,10 @@ Each new, modified or removed element that lives in code names its definition in
 
 | Check | Proves | Run with | When |
 |---|---|---|---|
-| 1. Valid, covered, walked | The model is well formed, the tour points at every review item, and every scenario is walked by a step | `docent validate --strict` | Plan author before handoff; plan reviewer |
+| 1. Valid, covered, walked | The model is well formed, requirement hierarchy & legal test traces hold, the tour points at every review item, and every scenario is walked by a step | `docent validate --strict` & `docent comments --fail-on-open` | Plan author before handoff; plan reviewer; `scope` before approval |
 | 2. Model to code | Each element's code changed as its change state says, its tags agree, and no tag sits on code the model doesn't own. It lists every changed line no element owns | `model-check code` | Implementer before handoff; code reviewer; a helper at close |
-| 3. Approved versus shipped | Every difference from the approved model is recorded as a deviation, and none needs re-approval | `model-check approved` | The same three |
+| 3. Approved versus shipped | Every structural difference from the approved model is recorded as a deviation, and none (including dropped/weakened approved tests) needs re-approval | `model-check approved` | The same three |
+| 4. Approved tests & traces | Every approved `plan.tests[]` spec exists (and changed when `new`/`modified`), declared `testNames[]` and requirement traces exist in the spec, and `requirementsValidateCommand` (if configured) passes | `model-check tests` (included in `model-check all` when `plan.tests[]` or validator hook is present) | The same three |
 
 - A valid model can still be wrong or incomplete. Checks 2 and 3 and the reviewer close that gap.
 - Check 2 lists **unaccounted lines**: changed production lines that no code reference owns, marking those in files the approved plan lists under Changes outside the model. The reviewer reads all of them.
@@ -91,8 +95,9 @@ A deviation is a difference from the approved model in what check 3 compares. It
 - a data element, a container or a product element added or removed, or one whose kind changes into or out of those. One whose change state becomes `removed` is removed;
 - enforcement on a data relationship or tie moved down the order `platform`, `platform-correlated`, `derived`, `our-code`, `nothing`; or a new one enforced by `our-code` or `nothing`;
 - a contract or a clause removed, or the `access` clause added or changed;
-- a catalog, rule, profile or path file changed that the approved `plan.md` → Changes outside the model doesn't list;
-- a scenario removed, or one that can't be delivered as approved.
+- a catalog, rule, profile or path file changed that the approved `plan.md` → Changes outside the model (or `model.plan.artifacts[]`) doesn't list;
+- a scenario removed, or one that can't be delivered as approved;
+- an approved `plan.tests[]` entry dropped, its `verifies[]` narrowed, its `layer` downgraded (e.g. `e2e` → `unit`), its required `evidence[]` dropped, or its approved E2E/integration `steps[]` removed.
 
 When a difference fits both lists, re-approval wins.
 
@@ -125,8 +130,11 @@ Details go in words under their own heading, `Details`, beside it. Each fix pass
 
 ```sh
 docent validate <plan>/model.docent.json --strict      # until: 0 error(s), 0 warning(s)
-docent view <plan>/model.docent.json --tour            # the tour & animated sequence flows, in the viewer
-docent tour <plan>/model.docent.json --out <dir>       # the tour as static pages
+docent comments <plan>/model.docent.json --fail-on-open # open inline review comments (add|reply|resolve|reopen)
+docent requirements <plan>/model.docent.json --changes # durable requirement delta & approved file targets
+docent tests <plan>/model.docent.json                  # planned unit/E2E test scripts, requirement ancestry & evidence
+docent view <plan>/model.docent.json --tour            # Design tour, Plan tour (#tour=plan), Trace tab & inline comments
+docent tour <plan>/model.docent.json --out <dir>       # Design & Plan tours as static pages (--tour plan for plan only)
 docent render <plan>/model.docent.json --all           # SVGs for all views and sequences (seq-<id>.svg)
 docent render <plan>/model.docent.json --sequence <id> # one sequence diagram SVG
 docent diff <plan>/model.docent.json --base <commit> --out <file>   # a tour of only what differs
@@ -134,7 +142,7 @@ node <skill>/tools/model-check.mjs all --model <plan>/model.docent.json --projec
 ```
 
 - Generated files (tour pages, diagrams, a differences tour) go outside the repo tree. They are never committed, and an untracked file in the tree counts as a change.
-- `model-check` takes `code`, `approved` or `all`. It reads `plan.md` and `review.md` beside the model. Exit 0 is a pass, 1 a failure or a re-approval difference, 2 an error. `--json` prints the full result.
+- `model-check` takes `code`, `approved`, `tests` or `all`. It reads `plan.md`, `model.docent.json` (`plan.artifacts[]`, `plan.tests[]`), and `review.md` beside the model. Exit 0 is a pass, 1 a failure or a re-approval difference, 2 an error. `--json` prints the full result.
 - The command is fixed: `--model` is the plan's own model and `--project` is the path file the agent guide names. Anything else is not the check.
 - It runs only on an approved plan. `--no-approval` is a trial on an unapproved plan, judged by the working copy and marked as one. A trial is never evidence.
 - Where code sits in git submodules, run it from the repository that holds the plan, on a state that is one root commit ([references/repositories.md](references/repositories.md)). Exit 2 names a submodule it needed and couldn't read. It prints the submodule commits it compared.

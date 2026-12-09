@@ -5,6 +5,7 @@
 // Usage:
 //   node tools/model-check.mjs code     --model <model.docent.json> [--base <commit>] [options]
 //   node tools/model-check.mjs approved --model <model.docent.json> [options]
+//   node tools/model-check.mjs tests    --model <model.docent.json> [--base <commit>] [options]
 //   node tools/model-check.mjs all      --model <model.docent.json> [options]
 //
 //   code      Model-to-code. Each element's change state against what happened to its code
@@ -13,7 +14,12 @@
 //             the model; tags on code no element references; changed lines no element owns.
 //   approved  Approved versus shipped. Every structural difference from the model at the latest
 //             approval commit is a re-approval difference (stop) or a model change (must be
-//             recorded as a deviation in the ledger).
+//             recorded as a deviation in the ledger). Dropping or weakening approved `plan.tests`
+//             also stops as a re-approval difference.
+//   tests     Check 4: approved verification plan (`plan.tests[]`) versus shipped test files,
+//             test names/workflow IDs, requirement traces, and optional `requirementsValidateCommand`.
+//   all       Runs `code`, `approved`, and (when `plan.tests[]` or `requirementsValidateCommand`
+//             is present) `tests`.
 //
 // Options:
 //   --plan <plan.md>       default: plan.md beside the model. Read for `Approved:` and
@@ -54,6 +60,8 @@
 //     "rules":   ["rules/patterns/**"],         conformance rules
 //     "leftOut": ["**/*.test.ts", "docs/**"],   paths the model-to-code check leaves out
 //     "noTag":   ["**/*.json"],                 file types that cannot carry a comment
+//     "requirementsTreeCommand": "...",         optional: emit existing requirement ancestry JSON for docent
+//     "requirementsValidateCommand": "...",     optional: validate repo canonical requirement files & traces
 //     "enforcement": { "platform": "db", "platform-correlated": "db-correlated",
 //                      "our-code": "our-code", "nothing": "nothing", "derived": "derived" }
 //   }
@@ -474,13 +482,86 @@ function enforcementReasons(project, what, before, after, added) {
 	return a > b ? [`enforcement on ${what} moved down: \`${before}\` → \`${after ?? 'none'}\``] : [];
 }
 
+/** Paths declared in `model.plan.artifacts[]` (unioned with `plan.md` "Changes outside the model"). */
+export function planArtifactPaths(model) {
+	return [...new Set((model?.plan?.artifacts ?? []).map((a) => a?.path).filter((p) => typeof p === 'string' && p.trim()))];
+}
+
+const TEST_LAYER_STRENGTH = { manual: 0, unit: 1, contract: 2, integration: 3, e2e: 4 };
+
+/**
+ * Re-approval guard for approved `plan.tests[]`: adding tests or strengthening them is allowed,
+ * while dropping an approved test, dropping a verified requirement/scenario, downgrading its layer,
+ * dropping required evidence, or emptying approved E2E/integration test steps requires re-approval.
+ */
+export function checkTestPlanRegression(approvedModel, currentModel, styles = DEFAULT_STYLES) {
+	const approvedTests = approvedModel?.plan?.tests ?? [];
+	if (!approvedTests.length || !currentModel) return [];
+	const currentById = new Map((currentModel?.plan?.tests ?? []).map((t) => [t.id, t]));
+	const out = [];
+
+	for (const prev of approvedTests) {
+		if (styles[prev.change] === 'removed') continue;
+		const cur = currentById.get(prev.id);
+		const reasons = [];
+		const fields = [];
+		if (!cur) {
+			reasons.push(`approved test \`${prev.id}\` was removed`);
+			out.push({ key: `planTest:${prev.id}`, change: 'removed', fields, class: 're-approval', reasons, recorded: false });
+			continue;
+		}
+		if (styles[cur.change] === 'removed') {
+			reasons.push(`approved test \`${prev.id}\` change state became removed`);
+			fields.push({ path: 'change', change: 'changed' });
+		}
+		const prevRank = TEST_LAYER_STRENGTH[prev.layer];
+		const curRank = TEST_LAYER_STRENGTH[cur.layer];
+		if (prevRank !== undefined && curRank !== undefined && curRank < prevRank) {
+			reasons.push(`test layer downgraded: \`${prev.layer}\` → \`${cur.layer}\``);
+			fields.push({ path: 'layer', change: 'changed' });
+		}
+		const curVerifies = new Set(cur.verifies ?? []);
+		const droppedVerifies = (prev.verifies ?? []).filter((id) => !curVerifies.has(id));
+		if (droppedVerifies.length) {
+			reasons.push(`dropped verified target(s): ${droppedVerifies.map((x) => `\`${x}\``).join(', ')}`);
+			fields.push({ path: 'verifies', change: 'changed' });
+		}
+		const curEvidence = new Set(cur.evidence ?? []);
+		const droppedEvidence = (prev.evidence ?? []).filter((e) => !curEvidence.has(e));
+		if (droppedEvidence.length) {
+			reasons.push(`dropped required evidence: ${droppedEvidence.map((x) => `\`${x}\``).join(', ')}`);
+			fields.push({ path: 'evidence', change: 'changed' });
+		}
+		if ((prev.steps ?? []).length > 0 && (cur.steps ?? []).length === 0) {
+			reasons.push('approved test script `steps` were removed');
+			fields.push({ path: 'steps', change: 'removed' });
+		}
+		if (reasons.length) {
+			out.push({ key: `planTest:${prev.id}`, change: 'changed', fields, class: 're-approval', reasons: [...new Set(reasons)], recorded: false });
+		}
+	}
+	return out;
+}
+
 /**
  * @param diff     `docent diff <model> --base <approval commit> --only structure --json`
- * @param options  { styles, categories, project, projectPath, dataRelationships: Set, profilePatterns: Set, deviations: Map, changedPaths: string[], outsideModel: string[] }
+ * @param options  { styles, categories, project, projectPath, dataRelationships: Set, profilePatterns: Set, deviations: Map, changedPaths: string[], outsideModel: string[], approvedModel?, currentModel? }
  *                 `categories` is `kindCategories(profile)`; without it no element kind is guarded.
  */
 export function checkApproved(diff, options = {}) {
-	const { styles = DEFAULT_STYLES, categories = {}, project = {}, projectPath, dataRelationships = new Set(DEFAULT_DATA_RELATIONSHIPS), profilePatterns = new Set(), deviations = new Map(), changedPaths = [], outsideModel = [] } = options;
+	const {
+		styles = DEFAULT_STYLES,
+		categories = {},
+		project = {},
+		projectPath,
+		dataRelationships = new Set(DEFAULT_DATA_RELATIONSHIPS),
+		profilePatterns = new Set(),
+		deviations = new Map(),
+		changedPaths = [],
+		outsideModel = [],
+		approvedModel,
+		currentModel
+	} = options;
 	const kindName = (k) => GUARDED[categories[k]];
 	const guarded = (k) => kindName(k) !== undefined;
 	const differences = [];
@@ -537,6 +618,10 @@ export function checkApproved(diff, options = {}) {
 		});
 	}
 
+	for (const reg of checkTestPlanRegression(approvedModel, currentModel, styles)) {
+		differences.push(reg);
+	}
+
 	// catalog, rule and profile files changed that the approved plan does not list
 	const paths = [];
 	for (const p of changedPaths) {
@@ -550,6 +635,134 @@ export function checkApproved(diff, options = {}) {
 	const unrecorded = differences.filter((d) => d.class === 'model-change' && !d.recorded);
 	const verdict = reapproval.length || paths.length ? 're-approval' : unrecorded.length ? 'fail' : 'pass';
 	return { ok: verdict === 'pass', verdict, differences, paths, stale };
+}
+
+/* ------------------------------------------------------------------------- */
+/* Check 4: approved verification tests versus shipped test files & traces     */
+/* ------------------------------------------------------------------------- */
+
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** Check whether a declared test name or workflow ID exists in a spec file's text. */
+export function specHasTestName(text, name) {
+	if (!text || !name) return false;
+	const esc = escapeRe(name);
+	// JSON workflow id or name: "id": "<name>" / "name": "<name>"
+	if (new RegExp(`"(?:id|name|testCaseId)"\\s*:\\s*"${esc}"`).test(text)) return true;
+	// JS/TS test/it/describe('name') or Rust `fn name` or Python `def name`
+	if (new RegExp(`\\b(?:it|test|describe)(?:\\.(?:only|skip|concurrent|each))?\\s*\\(\\s*['"\`]${esc}['"\`]`).test(text)) return true;
+	if (new RegExp(`\\b(?:fn|def)\\s+${esc}\\b`).test(text)) return true;
+	// Fallback: exact quoted string literal (e.g. table-driven test case or parametrized title)
+	if (new RegExp(`['"\`]${esc}['"\`]`).test(text)) return true;
+	return false;
+}
+
+/**
+ * Check 4 (`model-check tests`): verify every approved `plan.tests[]` entry against shipped specs,
+ * declared `testNames[]`, requirement trace annotations, and optional repo `requirementsValidateCommand`.
+ *
+ * @param approvedModel  Model as approved (or working copy in `--no-approval` trial).
+ * @param options        { styles, changedPaths?: string[], exists(path) => boolean, read(path) => string | undefined, validator?: { command: string, ok: boolean, output?: string } }
+ */
+export function checkTests(approvedModel, options = {}) {
+	const { styles = DEFAULT_STYLES, changedPaths, exists = () => false, read = () => undefined, validator } = options;
+	const reqIds = new Set((approvedModel?.requirements ?? []).map((r) => r.id));
+	const changedSet = changedPaths ? new Set(changedPaths.map((p) => p.replace(/^\.\//, ''))) : undefined;
+	const failures = [];
+	const fail = (kind, where, message) => failures.push({ kind, where, message });
+	const tests = [];
+
+	for (const t of approvedModel?.plan?.tests ?? []) {
+		const style = styles[t.change] ?? (t.change ? t.change : 'new');
+		if (style === 'removed') continue;
+		const before = failures.length;
+		const where = `test ${t.id}`;
+		const spec = t.spec?.replace(/^\.\//, '');
+		const specExists = spec ? exists(spec) : undefined;
+		const specText = spec && specExists ? read(spec) : undefined;
+
+		if (spec) {
+			if (!specExists) {
+				fail('missing-spec', where, `approved spec \`${spec}\` does not exist in the repository`);
+			} else if ((style === 'new' || style === 'modified') && changedSet && !changedSet.has(spec)) {
+				fail('untouched-spec', where, `test is ${style}, but \`${spec}\` was not modified since base`);
+			}
+		}
+
+		const missingNames = [];
+		if (specText !== undefined && t.testNames?.length) {
+			for (const name of t.testNames) {
+				if (!specHasTestName(specText, name)) {
+					missingNames.push(name);
+					fail('missing-test-name', where, `expected test/workflow \`${name}\` not found in \`${spec}\``);
+				}
+			}
+		}
+
+		// Requirement trace verification when spec carries JSON trace.requirements or @trace / Requirement: markers
+		const verifiedReqs = (t.verifies ?? []).filter((id) => reqIds.has(id));
+		const missingTraces = [];
+		let traceMode = 'unchecked';
+		if (spec && specText !== undefined && verifiedReqs.length) {
+			if (/\.json$/i.test(spec)) {
+				try {
+					const parsed = JSON.parse(specText);
+					const traced = Array.isArray(parsed?.trace?.requirements)
+						? parsed.trace.requirements
+						: Array.isArray(parsed?.requirements)
+							? parsed.requirements
+							: undefined;
+					if (traced) {
+						traceMode = 'json-trace';
+						const tracedSet = new Set(traced);
+						for (const rid of verifiedReqs) {
+							if (!tracedSet.has(rid)) {
+								missingTraces.push(rid);
+								fail('missing-trace', where, `spec \`${spec}\` trace.requirements does not include approved requirement \`${rid}\``);
+							}
+						}
+					}
+				} catch {
+					/* invalid JSON handled by repo/test gates */
+				}
+			} else if (/@trace\b|\bRequirements?\s*:/i.test(specText)) {
+				traceMode = 'inline-trace';
+				for (const rid of verifiedReqs) {
+					if (!new RegExp(`\\b${escapeRe(rid)}\\b`).test(specText)) {
+						missingTraces.push(rid);
+						fail('missing-trace', where, `spec \`${spec}\` carries trace annotations but omits approved requirement \`${rid}\``);
+					}
+				}
+			}
+		}
+
+		tests.push({
+			id: t.id,
+			...(t.testCaseId && { testCaseId: t.testCaseId }),
+			layer: t.layer ?? 'unspecified',
+			change: style,
+			...(spec && { spec }),
+			verifies: t.verifies ?? [],
+			testNames: t.testNames ?? [],
+			hasScript: (t.steps ?? []).length > 0,
+			evidence: t.evidence ?? [],
+			traceMode,
+			...(missingNames.length && { missingNames }),
+			...(missingTraces.length && { missingTraces }),
+			ok: failures.length === before
+		});
+	}
+
+	if (validator && !validator.ok) {
+		fail('requirements-validator', 'requirementsValidateCommand', `command \`${validator.command}\` failed${validator.output ? `: ${validator.output.trim().split('\n')[0]}` : ''}`);
+	}
+
+	return {
+		ok: failures.length === 0,
+		tests,
+		...(validator && { validator }),
+		failures
+	};
 }
 
 /* ------------------------------------------------------------------------- */
@@ -571,7 +784,7 @@ function parseArgs(argv) {
 			opts[key] = rest[++i];
 		} else throw new UsageError(`unknown option: ${a}`);
 	}
-	if (!['code', 'approved', 'all'].includes(command)) throw new UsageError('give a command: code, approved or all');
+	if (!['code', 'approved', 'tests', 'all'].includes(command)) throw new UsageError('give a command: code, approved, tests or all');
 	if (!opts.model) throw new UsageError('--model is required');
 	return { command, opts };
 }
@@ -778,10 +991,13 @@ function settings(ctx) {
 	if (project.kinds) throw new UsageError('the path file has `kinds`, which this check no longer reads: give each element kind a `category` in the profile instead');
 	const profile = profilePath && existsSync(profilePath) ? readJson(profilePath) : undefined;
 	const judged = ctx.approved && profilePath ? resolvedProfileText(approvedText(ctx, profilePath, 'the profile')) : resolvedProfile(profile && profilePath);
-	const outsideModel = ctx.approved ? parsePlan(approvedText(ctx, ctx.plan, 'the plan')).outsideModel : ctx.outsideModel;
+	const approvedModel = ctx.approved ? approvedJson(ctx, ctx.model, 'the model') : readJson(ctx.model);
+	const planOutside = ctx.approved ? parsePlan(approvedText(ctx, ctx.plan, 'the plan')).outsideModel : ctx.outsideModel;
+	const outsideModel = [...new Set([...planOutside, ...planArtifactPaths(approvedModel)])];
 	return (ctx.settings = {
 		project,
 		projectPath,
+		approvedModel,
 		outsideModel,
 		styles: changeStyles(judged),
 		dataRelationships: dataRelationshipKinds(judged),
@@ -817,7 +1033,8 @@ function runApproved(ctx, opts) {
 	if (!ctx.approved && !given) throw new UsageError('a trial of `approved` (--no-approval) has no commit to compare with: pass --diff-report');
 	// without it nothing says where the catalog, the rules and the profile are, so nothing guards them
 	if (!ctx.projectFile) throw new UsageError('`approved` needs the project path file (--project): it names the profile, the catalog and the rules');
-	const { project, projectPath, styles, categories, dataRelationships, profilePatterns, outsideModel, toolArgs } = settings(ctx);
+	const { project, projectPath, approvedModel, styles, categories, dataRelationships, profilePatterns, outsideModel, toolArgs } = settings(ctx);
+	const currentModel = readJson(ctx.model);
 	const diff = given ? readJson(resolve(given)) : tool(['diff', ctx.model, '--base', ctx.approved.sha, '--only', 'structure', '--json', ...toolArgs]);
 	let changedPaths = [];
 	if (opts['changed-paths']) changedPaths = readText(resolve(opts['changed-paths'])).split(/\r?\n/).filter(Boolean);
@@ -825,7 +1042,45 @@ function runApproved(ctx, opts) {
 	else if (ctx.approved) changedPaths = (codeReportSince(ctx, ctx.approved.sha, toolArgs).files ?? []).map((f) => f.path);
 	const deviations = existsSync(ctx.ledger) ? parseLedger(readFileSync(ctx.ledger, 'utf8')) : new Map();
 	const { sha: _sha, ...against } = ctx.approved ?? {};
-	return { ...(ctx.approved && { against }), ...checkApproved(diff, { styles, categories, project, projectPath, dataRelationships, profilePatterns, deviations, changedPaths, outsideModel }) };
+	return {
+		...(ctx.approved && { against }),
+		...checkApproved(diff, { styles, categories, project, projectPath, dataRelationships, profilePatterns, deviations, changedPaths, outsideModel, approvedModel, currentModel })
+	};
+}
+
+function runTests(ctx, opts) {
+	const first = ctx.approvals.find((a) => a.kind === 'Approved') ?? ctx.approvals[0];
+	const base = opts.base ?? first?.sha;
+	if (first && opts.base && !isAncestor(ctx.root, opts.base, first.sha)) throw new UsageError(`--base ${opts.base} is not the first approval commit (${first.commit}) or an earlier one`);
+	const { project, approvedModel, styles, toolArgs } = settings(ctx);
+	let changedPaths;
+	if (opts['changed-paths']) changedPaths = readText(resolve(opts['changed-paths'])).split(/\r?\n/).filter(Boolean);
+	else if (base) changedPaths = (codeReportSince(ctx, base, toolArgs).files ?? []).map((f) => f.path);
+	const exists = (p) => existsSync(join(ctx.root, p));
+	const read = (p) => {
+		try {
+			return readFileSync(join(ctx.root, p), 'utf8');
+		} catch {
+			return undefined;
+		}
+	};
+	let validator;
+	if (project.requirementsValidateCommand) {
+		try {
+			const out = execFileSync('sh', ['-c', project.requirementsValidateCommand], { cwd: ctx.root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+			validator = { command: project.requirementsValidateCommand, ok: true, output: out.trim() };
+		} catch (e) {
+			validator = { command: project.requirementsValidateCommand, ok: false, output: `${e.stdout ?? ''}${e.stderr ?? ''}`.trim() || e.message };
+		}
+	}
+	return checkTests(approvedModel, { styles, changedPaths, exists, read, validator });
+}
+
+function printTests(r) {
+	const bad = r.tests.filter((t) => !t.ok).length;
+	console.log(`approved tests versus shipped: ${r.ok ? 'pass' : 'FAIL'} — ${r.tests.length} test(s), ${bad} failing`);
+	if (r.validator) console.log(`  validator (${r.validator.command}): ${r.validator.ok ? 'pass' : 'FAIL'}`);
+	for (const f of r.failures) console.log(`  fail  ${f.where}: ${f.message}`);
 }
 
 function printCode(r) {
@@ -861,8 +1116,15 @@ export function main(argv) {
 		parsed = parseArgs(argv);
 		const ctx = context(parsed.opts);
 		const checks = {};
-		if (parsed.command !== 'approved') checks.code = runCode(ctx, parsed.opts);
-		if (parsed.command !== 'code') checks.approved = runApproved(ctx, parsed.opts);
+		if (parsed.command === 'code' || parsed.command === 'all') checks.code = runCode(ctx, parsed.opts);
+		if (parsed.command === 'approved' || parsed.command === 'all') checks.approved = runApproved(ctx, parsed.opts);
+		if (parsed.command === 'tests') checks.tests = runTests(ctx, parsed.opts);
+		else if (parsed.command === 'all') {
+			const s = settings(ctx);
+			if ((s.approvedModel?.plan?.tests ?? []).length > 0 || s.project.requirementsValidateCommand) {
+				checks.tests = runTests(ctx, parsed.opts);
+			}
+		}
 		// the approval lines the verdict rests on: the build must not have written any of them
 		const approvals = ctx.approvals.map(({ kind, date, commit }) => ({ kind, date, commit }));
 		if (parsed.opts.json) console.log(JSON.stringify({ ...(ctx.approved ? { approvals } : { trial: true }), ...checks }, null, 2));
@@ -871,6 +1133,7 @@ export function main(argv) {
 			else console.log('TRIAL (--no-approval): judged by the working copy, not by an approved plan');
 			if (checks.code) printCode(checks.code);
 			if (checks.approved) printApproved(checks.approved);
+			if (checks.tests) printTests(checks.tests);
 		}
 		return Object.values(checks).every((r) => r.ok) ? 0 : 1;
 	} catch (e) {
