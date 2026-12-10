@@ -64,6 +64,9 @@ exclusions to turn a check green. The human merges.
 2. **Generate evidence** per the manifest's `evidence-captures` rows —
    before/after captures for UI diffs; durable URLs only. Tier 2 video only
    on explicit request.
+   - Missing UI captures are a **BLOCKER**: always attempt the repo's capture
+     command locally rather than assuming local env/keys are missing or
+     deferring captures to CI.
    - Prefer embedding images over linking them: `gh pr create`/`gh pr edit`
      support `--attach PATH[#alt text]`, repeatable, combinable with
      `--body-file`. If the body already references the same local path in
@@ -72,6 +75,10 @@ exclusions to turn a check green. The human merges.
      duplicate — write the Markdown with local paths first, then pass
      `--attach` for each referenced file so the posted PR renders the images
      inline rather than as clickable links.
+   - When opening or editing a PR via an MCP/harness PR tool that lacks
+     `--attach`, never omit screenshots: use the repo manifest's
+     committed-asset fallback (for example Git LFS `captures/` linked in the
+     PR body) or run `gh pr edit <n> --attach ...` after opening the PR.
    - **Work that started from a prototype** (`PROTOTYPE.md` in the plan
      directory): every accepted demo behavior is a scenario in the plan, and
      the ledger's deliverables map holds each one's evidence; for a UI

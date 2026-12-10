@@ -151,8 +151,10 @@ Rules for the body:
 | 1 — UI diff | Any PR touching user-visible UI | Before/after captures per the repo's evidence-captures method |
 | 2 — opt-in | Requested by the human, or large feature work | Narrated demo video (captured scenes + TTS narration stitched to MP4), built by a background subagent; linked in the PR |
 
-Tier 2 is never a default. Proof artifacts never substitute for the tests
-named in the testing table.
+Tier 1 captures on a UI diff are mandatory (missing UI evidence is a
+BLOCKER; never defer captures to CI or skip running the repo's capture
+command). Tier 2 is never a default. Proof artifacts never substitute for the
+tests named in the testing table.
 
 ---
 
