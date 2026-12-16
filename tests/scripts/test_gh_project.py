@@ -116,10 +116,14 @@ class Names(unittest.TestCase):
 
     def test_contract_status_board_names(self):
         self.assertEqual([gp.board_value('Status', s) for s in gp.REQUIRED['Status']],
-                         ['🧑 Backlog', '🤖 Inbox', '🧑 📋 Ready to schedule', '🤖 Up next', '🤖 In progress',
-                          '🧑 Your turn', '🤖 In review', 'Later', 'Done', 'Canceled'])
+                         ['Inbox', 'Backlog', 'Ready', 'Up next', 'In progress',
+                          'In review', 'Your turn', 'Later', 'Done', 'Canceled'])
+        self.assertEqual(gp.REQUIRED['Driver'], ['Human', 'Bot'])
         for gone in ('Clarification needed', 'Awaiting approval', 'Blocked'):
             self.assertNotIn(gone, gp.REQUIRED['Status'])
+        # Legacy emoji board names still map cleanly to internal Status names on read.
+        self.assertEqual(gp.internal_value('Status', '🧑 Your turn'), 'Your turn')
+        self.assertEqual(gp.internal_value('Status', '🧑 📋 Ready to schedule'), 'Ready')
 
     def test_waiting_for_accepts_kinds_and_values(self):
         self.assertEqual(gp.internal_value('Waiting for', 'approve'), '👍 approve')
@@ -152,18 +156,30 @@ class Normalize(unittest.TestCase):
         self.assertEqual(issue['state'], 'CLOSED')
 
     def test_pr_cards_in_no_bot_statuses_are_invisible(self):
-        for status in ('Later', '🧑 Backlog', 'Done', 'Canceled'):
+        for status in ('Later', 'Inbox', 'Done', 'Canceled'):
             card = {'id': 'x', 'content': {'__typename': 'PullRequest', 'number': 7, 'state': 'OPEN',
                     'repository': {'nameWithOwner': 'o/r'}},
                     'fieldValues': {'nodes': [{'__typename': 'ProjectV2ItemFieldSingleSelectValue', 'name': status,
                                                'field': {'name': 'Status'}}]}}
             self.assertEqual(gp.normalize(card, 'o/r'), (None, set()), status)
 
+    def test_driver_defaults_to_human_and_hierarchy_is_normalized(self):
+        raw = self.item('Backlog', links=[(5, 'OPEN')])
+        raw['content']['issueType'] = {'name': 'Epic'}
+        raw['content']['subIssuesSummary'] = {'total': 3, 'completed': 1, 'percentCompleted': 33}
+        raw['content']['parent'] = {'number': 1, 'title': 'Root', 'state': 'OPEN', 'repository': {'nameWithOwner': 'o/r'}}
+        issue, _ = gp.normalize(raw, 'o/r')
+        self.assertEqual(issue['driver'], 'Human')
+        self.assertEqual(issue['issue_type'], 'Epic')
+        self.assertEqual(issue['sub_issues'], {'total': 3, 'completed': 1, 'percent_completed': 33})
+        self.assertEqual(issue['parent'], {'number': 1, 'title': 'Root', 'state': 'OPEN', 'repo': 'o/r'})
+        self.assertTrue(issue['is_container'])
+
 
 class BranchLinks(Board):
     def test_item_branch_pr_is_linked_and_others_are_not(self):
-        self.board.add_issue(7, '🤖 In review')
-        self.board.add_issue(8, '🧑 Backlog')
+        self.board.add_issue(7, 'In review')
+        self.board.add_issue(8, 'Inbox')
         self.board.open_prs = [
             {'number': 70, 'headRefName': 'item/7', 'isCrossRepository': False, 'headRepositoryOwner': {'login': 'o'}},
             {'number': 71, 'headRefName': 'item/7', 'isCrossRepository': True, 'headRepositoryOwner': {'login': 'fork'}},
@@ -174,7 +190,7 @@ class BranchLinks(Board):
         self.assertEqual({i['number']: i['prs'] for i in issues}, {7: [70], 8: []})
 
     def test_branch_template_is_configurable(self):
-        self.board.add_issue(7, '🧑 Your turn')
+        self.board.add_issue(7, 'Your turn')
         self.board.open_prs = [{'number': 70, 'headRefName': 'feature/item-7', 'isCrossRepository': False,
                                 'headRepositoryOwner': {'login': 'o'}}]
         issues, prs, _ = gp.snapshot({**self.config, 'branch_template': 'feature/item-{n}'})
@@ -185,6 +201,10 @@ class Guards(unittest.TestCase):
     def test_field_write_guards(self):
         with self.assertRaisesRegex(ValueError, 'owner-controlled'):
             gp.validate_change('Autonomy', '', 'auto', '')
+        with self.assertRaisesRegex(ValueError, 'owner-controlled'):
+            gp.validate_change('Driver', 'Human', 'Bot', '')
+        with self.assertRaisesRegex(ValueError, 'Inbox -> Backlog'):
+            gp.validate_change('Status', 'Inbox', 'Backlog', '')
         with self.assertRaisesRegex(ValueError, 'owner-controlled'):
             gp.validate_change('Status', 'Ready', 'Up next', '')
         with self.assertRaisesRegex(ValueError, 'owner-controlled'):
@@ -200,29 +220,41 @@ class Guards(unittest.TestCase):
 
 class Move(Board):
     def test_compare_and_set_refuses_when_the_card_moved(self):
-        self.board.add_issue(5, '🤖 In progress')
+        self.board.add_issue(5, 'In progress')
         with self.assertRaisesRegex(ValueError, 'is no longer'):
             gp.mutate_field(self.config, 5, 'Status', 'Your turn', 'why', expect='Inbox')
         self.assertEqual(self.board.writes, [])
 
     def test_move_into_your_turn_needs_a_comment_and_posts_it_first_with_the_bot_prefix(self):
-        self.board.add_issue(5, '🤖 In progress')
+        self.board.add_issue(5, 'In progress')
         with self.assertRaisesRegex(ValueError, 'audit comment'):
             gp.mutate_field(self.config, 5, 'Status', 'Your turn', '', expect='In progress')
-        result = gp.mutate_field(self.config, 5, 'Status', '🧑 Your turn', 'Needs your approval',
-                                 expect='🤖 In progress')
+        result = gp.mutate_field(self.config, 5, 'Status', 'Your turn', 'Needs your approval',
+                                 expect='In progress')
         self.assertEqual(result, {'ok': True, 'number': 5, 'field': 'Status', 'value': 'Your turn'})
-        self.assertEqual(self.board.value(5, 'Status'), '🧑 Your turn')
+        self.assertEqual(self.board.value(5, 'Status'), 'Your turn')
         self.assertEqual(self.board.writes[0][0], 'comment')
         self.assertEqual(self.board.bodies(5), ['🤖 Needs your approval'])
 
-    def test_empty_status_reads_as_inbox_for_expect(self):
+    def test_empty_status_reads_as_inbox_for_expect_and_blocks_inbox_promotion(self):
         self.board.add_issue(5)
-        gp.mutate_field(self.config, 5, 'Status', 'Ready', '', expect='Inbox')
-        self.assertEqual(self.board.value(5, 'Status'), '🧑 📋 Ready to schedule')
+        with self.assertRaisesRegex(ValueError, 'Inbox -> Backlog'):
+            gp.mutate_field(self.config, 5, 'Status', 'Ready', '', expect='Inbox')
+        # Closing/canceling an Inbox item is allowed.
+        self.board.add_issue(6, 'Inbox', state='CLOSED')
+        gp.mutate_field(self.config, 6, 'Status', 'Done', 'Closed', expect='Inbox')
+        self.assertEqual(self.board.value(6, 'Status'), 'Done')
+
+    def test_container_guard_blocks_bot_execution(self):
+        self.board.add_issue(10, 'Backlog', driver='Bot', issue_type='Epic')
+        with self.assertRaisesRegex(ValueError, 'Container issues'):
+            gp.mutate_field(self.config, 10, 'Status', 'Ready', '')
+        self.board.add_issue(11, 'Backlog', driver='Bot', sub_issues={'total': 2, 'completed': 1, 'percentCompleted': 50})
+        with self.assertRaisesRegex(ValueError, 'Container issues'):
+            gp.mutate_field(self.config, 11, 'Status', 'In progress', '')
 
     def test_waiting_for_is_set_by_kind_or_value_and_cleared(self):
-        self.board.add_issue(5, '🧑 Your turn')
+        self.board.add_issue(5, 'Your turn')
         gp.mutate_field(self.config, 5, 'Waiting for', 'approve', '')
         self.assertEqual(self.board.value(5, 'Waiting for'), '👍 approve')
         gp.mutate_field(self.config, 5, 'Waiting for', "⏳ Bot's turn", '')
@@ -232,14 +264,14 @@ class Move(Board):
 
     def test_waiting_for_needs_the_field(self):
         self.board = FakeBoard(waiting=False)
-        self.board.add_issue(5, '🧑 Your turn')
+        self.board.add_issue(5, 'Your turn')
         with patch.object(gp, 'gh', self.board.gh), patch.object(gp, 'graphql', self.board.graphql), \
                 self.assertRaisesRegex(ValueError, 'gh-project.py fields'):
             gp.mutate_field(self.config, 5, 'Waiting for', 'approve', '')
 
     def test_up_next_needs_a_verified_reply(self):
-        self.board.add_issue(5, '🧑 Your turn', assignees=['dev'])
-        self.board.add_issue(6, '🧑 Your turn')
+        self.board.add_issue(5, 'Your turn', assignees=['dev'])
+        self.board.add_issue(6, 'Your turn')
         gate = self.board.comment(5, 'bot', '🤖 gate\n<!-- gate stage=Plan head=a branch=b plan=p -->')
         with self.assertRaisesRegex(ValueError, 'owner-controlled'):
             gp.mutate_field(self.config, 5, 'Status', 'Up next', '')
@@ -264,10 +296,10 @@ class Move(Board):
                         gp.verify_ack_reply(self.config, 5, reply['id'])
         self.assertTrue(gate)
         gp.mutate_field(self.config, 5, 'Status', 'Up next', '', expect='Your turn', ack_reply=reply['id'])
-        self.assertEqual(self.board.value(5, 'Status'), '🤖 Up next')
+        self.assertEqual(self.board.value(5, 'Status'), 'Up next')
 
     def test_canceled_needs_a_reject_reply_or_closed_not_planned(self):
-        self.board.add_issue(5, '🧑 Your turn', assignees=['dev'])
+        self.board.add_issue(5, 'Your turn', assignees=['dev'])
         self.board.comment(5, OWNER, '/devbot approve')
         with self.assertRaisesRegex(ValueError, 'explicit reject'):
             gp.mutate_field(self.config, 5, 'Status', 'Canceled', 'why')
@@ -277,17 +309,17 @@ class Move(Board):
         self.board.comment(5, OWNER, '/devbot rejected')
         gp.mutate_field(self.config, 5, 'Status', 'Canceled', 'Rejected')
         self.assertEqual(self.board.value(5, 'Status'), 'Canceled')
-        self.board.add_issue(6, '🤖 Inbox', state='CLOSED', state_reason='not_planned')
+        self.board.add_issue(6, 'Backlog', state='CLOSED', state_reason='not_planned')
         gp.mutate_field(self.config, 6, 'Status', 'Canceled', 'closed as not planned')
         self.assertEqual(self.board.value(6, 'Status'), 'Canceled')
 
     def test_done_from_the_pr_stage_needs_a_merged_pr(self):
-        self.board.add_issue(5, '🤖 In review', links=[(9, 'OPEN')])
+        self.board.add_issue(5, 'In review', links=[(9, 'OPEN')])
         with self.assertRaisesRegex(ValueError, 'merged linked PR'):
             gp.mutate_field(self.config, 5, 'Status', 'Done', 'done')
 
     def test_readback_retries_index_lag_without_repeating_the_write(self):
-        self.board.add_issue(5, '🤖 Inbox')
+        self.board.add_issue(5, 'Backlog', driver='Bot')
         real = gp.current_item
         calls = []
 
@@ -297,7 +329,8 @@ class Move(Board):
             if len(calls) == 2:  # first read-back still shows the old value
                 raw = json.loads(json.dumps(raw))
                 for v in raw['fieldValues']['nodes']:
-                    v['name'] = '🤖 Inbox'
+                    if (v.get('field') or {}).get('name') == 'Status':
+                        v['name'] = 'Backlog'
             return item, raw
         with patch.object(gp, 'current_item', lagging):
             gp.mutate_field(self.config, 5, 'Status', 'Ready', '')
@@ -313,24 +346,43 @@ class Cli(Board):
         return code, out.getvalue()
 
     def test_list_prints_internal_names(self):
-        self.board.add_issue(5, '🧑 Your turn', values={'Size': 'small fix', 'Priority': 'P1', 'Bot approvals': 'proceed alone',
-                                                        'Waiting for': '👍 approve'})
+        self.board.add_issue(5, 'Your turn', driver='Bot',
+                             values={'Size': 'small fix', 'Priority': 'P1', 'Bot approvals': 'proceed alone',
+                                     'Waiting for': '👍 approve'})
         code, out = self.run_main('list')
         item = json.loads(out)[0]
         self.assertEqual(code, 0)
-        for key in ('number', 'title', 'status', 'stage', 'track', 'priority', 'autonomy', 'updatedAt', 'state'):
+        for key in ('number', 'title', 'status', 'driver', 'issue_type', 'parent', 'sub_issues', 'is_container',
+                    'stage', 'track', 'priority', 'autonomy', 'updatedAt', 'state'):
             self.assertIn(key, item)
-        self.assertEqual((item['status'], item['track'], item['autonomy'], item['waiting_for']),
-                         ('Your turn', 'fast-path', 'auto', '👍 approve'))
+        self.assertEqual((item['status'], item['driver'], item['track'], item['autonomy'], item['waiting_for']),
+                         ('Your turn', 'Bot', 'fast-path', 'auto', '👍 approve'))
 
     def test_move_and_set_subcommands(self):
-        self.board.add_issue(5, '🤖 In progress')
+        self.board.add_issue(5, 'In progress', driver='Bot')
         code, out = self.run_main('move', '5', 'Your turn', '--comment', 'why', '--expect', 'In progress')
         self.assertEqual((code, json.loads(out)['value']), (0, 'Your turn'))
         code, out = self.run_main('set', '5', 'Waiting for', 'unblock')
         self.assertEqual(self.board.value(5, 'Waiting for'), '🛠️ unblock')
         code, out = self.run_main('set', '5', 'Size', 'needs design')
         self.assertEqual(self.board.value(5, 'Size'), 'needs design')
+
+    def test_link_subissue_and_views_subcommands(self):
+        self.board.add_issue(10, 'Backlog', issue_type='Epic')
+        self.board.add_issue(25, 'Backlog')
+        code, out = self.run_main('link-subissue', '10', 'o/r#25')
+        self.assertEqual(code, 0)
+        res = json.loads(out)
+        self.assertEqual((res['parent'], res['child'], res['sub_issue_id']), ('o/r#10', 'o/r#25', 10025))
+        self.assertEqual(self.board.sub_issues, [('o/r', 10, 10025)])
+        self.board.views = [{'id': 'PVTV1', 'number': 1, 'name': 'Board', 'layout': 'BOARD_LAYOUT', 'filter': '',
+                             'groupByFields': {'nodes': []}, 'verticalGroupByFields': {'nodes': [{'name': 'Status'}]},
+                             'sortByFields': {'nodes': []}, 'visibleFields': {'nodes': [{'name': 'Title'}]}}]
+        code, out = self.run_main('views')
+        self.assertEqual(code, 0)
+        vdata = json.loads(out)
+        self.assertEqual(vdata['views'][0]['name'], 'Board')
+        self.assertTrue(any(f['name'] == 'Driver' and isinstance(f['databaseId'], int) for f in vdata['fields']))
 
 
 class WaitKind(unittest.TestCase):
@@ -432,9 +484,9 @@ class Fields(Board):
         changes = gp.ensure_fields(self.config, dry=True)
         self.assertEqual(self.board.writes, [])
         text = '\n'.join(changes)
-        for needle in ('add field Kind', 'add field Stage', 'add field Waiting for', 'Track -> Size',
-                       'Origin -> Source', 'Autonomy -> Bot approvals', 'add 🧑 Your turn', 'add 🧑 Backlog',
-                       'Icebox -> Later', 'remove 🧑 👍 Approve step (no cards)', 'kept 🧑 💬 Clarify'):
+        for needle in ('add field Driver', 'add field Kind', 'add field Stage', 'add field Waiting for',
+                       'Track -> Size', 'Origin -> Source', 'Autonomy -> Bot approvals', 'add Your turn',
+                       'add Backlog', 'Icebox -> Later', 'remove 🧑 👍 Approve step (no cards)', 'kept 🧑 💬 Clarify'):
             self.assertIn(needle, text)
 
     def test_apply_keeps_ids_and_values_orders_status_and_is_idempotent(self):
@@ -442,16 +494,18 @@ class Fields(Board):
         changes = gp.ensure_fields(self.config)
         self.assertEqual(changes[-1], 'read back: OK')
         names = [o['name'] for o in self.board.field('Status')['options']]
-        self.assertEqual(names, ['🧑 Backlog', '🤖 Inbox', '🧑 📋 Ready to schedule', '🤖 Up next', '🤖 In progress',
-                                 '🧑 Your turn', '🤖 In review', 'Later', 'Done', 'Canceled', '🧑 💬 Clarify'])
+        self.assertEqual(names, ['Inbox', 'Backlog', 'Ready', 'Up next', 'In progress',
+                                 'In review', 'Your turn', 'Later', 'Done', 'Canceled', '🧑 💬 Clarify'])
         after = {o['name']: o['id'] for o in self.board.field('Status')['options']}
         self.assertEqual(after['Later'], before['Icebox'])
+        self.assertEqual(after['Inbox'], before['🤖 Inbox'])
         self.assertEqual(after['🧑 💬 Clarify'], before['🧑 💬 Clarify'])
         self.assertEqual(self.board.value(1, 'Status'), '🧑 💬 Clarify')   # card kept its value
         self.assertEqual(self.board.value(2, 'Status'), 'Later')
         self.assertEqual(self.board.value(1, 'Size'), 'small fix')
         colors = {o['name']: o['color'] for o in self.board.field('Status')['options']}
-        self.assertEqual((colors['🧑 Your turn'], colors['Done']), ('ORANGE', 'GREEN'))
+        self.assertEqual((colors['Your turn'], colors['Done']), ('ORANGE', 'GREEN'))
+        self.assertEqual([o['name'] for o in self.board.field('Driver')['options']], ['Human', 'Bot'])
         self.assertEqual([o['name'] for o in self.board.field('Waiting for')['options']],
                          ['💬 answer', '👍 approve', '🛠️ unblock', '⚖️ decide on PR', '🔀 merge PR', "⏳ Bot's turn"])
         self.board.writes.clear()

@@ -11,6 +11,8 @@ Script-only (no LLM). It prints JSON on success; on failure it prints `gh-projec
     gh-project.py set N FIELD VALUE [--comment TEXT]      (FIELD may be `Waiting for`; VALUE "" clears it)
     gh-project.py fields [--dry]               create/refresh the board fields and Status options
     gh-project.py labels [--dry]               create/rename/refresh the workflow labels on the repository
+    gh-project.py link-subissue PARENT CHILD   link CHILD as a GitHub Sub-issue of PARENT (N or owner/repo#N)
+    gh-project.py views                        list project views and field databaseIds (read-only JSON)
     gh-project.py migrate-your-turn [--dry] [--state PATH]   one-off: old person statuses -> Your turn
 
 Statuses, fields and options have an internal name (used by the dispatcher, skills and markers) and a board name
@@ -65,11 +67,12 @@ import pipeline_runtime  # noqa: E402  (the repositories one board serves: scrip
 # ---------------------------------------------------------------- vocabulary (internal names)
 
 REQUIRED = {
-    # Board column order. `Your turn` is the one column for every card that waits on a person; the display-only
-    # `Waiting for` field says what the person does. Bots never read `Waiting for`. `Backlog` holds open issues
-    # that nobody put on the board for a bot: no bot reads or moves it; a person moves a card to Inbox.
-    'Status': ['Backlog', 'Inbox', 'Ready', 'Up next', 'In progress', 'Your turn', 'In review', 'Icebox', 'Done',
+    # Board column order. `Status` is shared by humans and bots; `Driver` (`Human` default | `Bot`) says who is
+    # driving the card. `Inbox` is open intake (anyone; bots never touch). `Backlog` is lead-accepted work (triage
+    # reads accepted `Driver = Bot` leaf cards here). `Your turn` is the bot pause bucket; `Waiting for` says what.
+    'Status': ['Inbox', 'Backlog', 'Ready', 'Up next', 'In progress', 'In review', 'Your turn', 'Icebox', 'Done',
                'Canceled'],
+    'Driver': ['Human', 'Bot'],
     'Priority': ['P0', 'P1', 'P2', 'P3'],
     'Track': ['fast-path', 'standard-implementation', 'analysis-spike', 'docs-process'],
     'Kind': ['bug', 'feature', 'chore', 'docs', 'hardening', 'research', 'debt', 'idea'],
@@ -80,26 +83,30 @@ REQUIRED = {
 # Board names. The adapter translates at the GitHub boundary and accepts either name.
 BOARD_FIELD = {'Track': 'Size', 'Origin': 'Source', 'Autonomy': 'Bot approvals'}
 BOARD_OPTION = {
-    # Prefix = who acts next: 🧑 a person, 🤖 a bot, none = nobody (Later, Done, Canceled).
-    'Status': {'Backlog': '🧑 Backlog', 'Inbox': '🤖 Inbox', 'Ready': '🧑 📋 Ready to schedule', 'Up next': '🤖 Up next',
-               'In progress': '🤖 In progress', 'Your turn': '🧑 Your turn', 'In review': '🤖 In review',
-               'Icebox': 'Later'},
+    'Status': {'Icebox': 'Later'},
     'Track': {'fast-path': 'small fix', 'standard-implementation': 'needs design',
               'analysis-spike': 'investigation', 'docs-process': 'docs'},
     'Origin': {'human-request': 'requested', 'plan-follow-up': 'from a plan', 'review-finding': 'from a review',
                'agent-observation': 'bot noticed', 'external-issue': 'external'},
     'Autonomy': {'gated': 'ask at each step', 'auto': 'proceed alone'},
 }
+# Legacy emoji-prefixed Status option names accepted on read so `gh-project.py fields` renames them in place.
+LEGACY_STATUS_OPTION = {
+    '🧑 Backlog': 'Backlog', '🤖 Inbox': 'Inbox', '🧑 📋 Ready to schedule': 'Ready',
+    '🤖 Up next': 'Up next', '🤖 In progress': 'In progress', '🧑 Your turn': 'Your turn',
+    '🤖 In review': 'In review',
+}
 _FIELD_FROM_BOARD = {board: old for old, board in BOARD_FIELD.items()}
 _OPTION_FROM_BOARD = {field: {board: old for old, board in options.items()} for field, options in BOARD_OPTION.items()}
+_OPTION_FROM_BOARD['Status'].update(LEGACY_STATUS_OPTION)
 HUMAN_STATUSES = ('Your turn',)
-BOT_STATUSES = ('Inbox', 'Up next', 'In progress', 'In review')
-STATUS_COLORS = {'Backlog': 'GRAY', 'Inbox': 'BLUE', 'Ready': 'YELLOW', 'Up next': 'BLUE', 'In progress': 'BLUE',
-                 'Your turn': 'ORANGE', 'In review': 'BLUE', 'Icebox': 'GRAY', 'Done': 'GREEN', 'Canceled': 'GRAY'}
-OPTION_COLORS = {'P0': 'RED', 'P1': 'ORANGE', 'P2': 'YELLOW', 'P3': 'GRAY'}
+BOT_STATUSES = ('Backlog', 'Up next', 'In progress', 'In review')
+STATUS_COLORS = {'Inbox': 'GRAY', 'Backlog': 'GRAY', 'Ready': 'YELLOW', 'Up next': 'BLUE', 'In progress': 'BLUE',
+                 'In review': 'BLUE', 'Your turn': 'ORANGE', 'Icebox': 'GRAY', 'Done': 'GREEN', 'Canceled': 'GRAY'}
+OPTION_COLORS = {'Human': 'GREEN', 'Bot': 'BLUE', 'P0': 'RED', 'P1': 'ORANGE', 'P2': 'YELLOW', 'P3': 'GRAY'}
 PARKED_STATUS = 'Icebox'  # internal name of the board's `Later` column
 # No bot acts on a card in these statuses, nor on the PRs it carries or links.
-NO_BOT_STATUSES = frozenset({'Backlog', PARKED_STATUS, 'Done', 'Canceled'})
+NO_BOT_STATUSES = frozenset({'Inbox', PARKED_STATUS, 'Done', 'Canceled'})
 
 # Display-only single-select `Waiting for`: what the person in `Your turn` does. kind -> board option.
 WAITING_FIELD = 'Waiting for'
@@ -119,6 +126,9 @@ WAITING_FOR_DESCRIPTIONS = {
 }
 
 BOARD_DESCRIPTIONS = {
+    'Driver': 'Who is driving this card (Human default; Bot for automated leaf issues)',
+    'Human': 'Developer-driven (default for human issues and all Epics/containers); bots stay out unless invited on a PR',
+    'Bot': 'Bot-driven leaf issue: autonomous triage, build, and PR review/fix pipeline',
     'Size': 'How much process the item needs',
     'small fix': 'Clear, local change; no design step',
     'needs design': 'Design and plan, approved by you, before coding',
@@ -134,17 +144,16 @@ BOARD_DESCRIPTIONS = {
     'ask at each step': 'The bot waits for your approval after design and plan (default)',
     'proceed alone': 'The bot continues without approval, except for safety, scope or merge decisions',
 }
-# Status descriptions show as the column's hover text; the first words say who acts next.
+# Status descriptions show as the column's hover text.
 STATUS_DESCRIPTIONS = {
-    'Backlog': 'Not picked up by any bot. Move it to 🤖 Inbox when you want a bot to triage it.',
-    'Inbox': 'A bot triages new items on its next run. No action needed.',
-    'Ready': 'Triaged and clear. When you want it done, move it to 🤖 Up next (or to Later).',
-    'Up next': 'Queued: a bot starts as soon as one is free ({wip} run at once). No action needed.',
-    'In progress': 'A bot is working on it. No action needed.',
-    'Your turn': 'Your turn. "Waiting for" on the card says what: answer the questions, approve the step, '
-                 'unblock the bot, decide on the PR, or merge it. The latest bot comment has the exact reply.',
-    'In review': 'A PR is open; the review bot and the fix bot are working on it. No action needed.',
-    'Icebox': 'Parked; the bots leave it alone.',
+    'Inbox': 'Open intake (anyone can file). Leads close non-work, park in Later, or accept real work into Backlog. Bots never touch Inbox.',
+    'Backlog': 'Lead-accepted work (leads/owners only). Driver = Bot leaf cards are triaged here to Ready; Driver = Human cards are scoped by devs.',
+    'Ready': 'Shaped & actionable pool (not yet committed). Leads/owners choose from Ready into Up next.',
+    'Up next': 'Committed short queue (leads/owners only). Human: pull next. Bot: owner-approved go queue ({wip} run at once).',
+    'In progress': 'Actively being worked on by a developer or a bot (and active Epics). Bot WIP limit counts Driver = Bot only.',
+    'In review': 'Non-draft PR is open and under review (auto-moved by board sync for Human cards too).',
+    'Your turn': 'Bot pause bucket ("Needs You"): strictly for items where a bot waits on a person (answer, approve, unblock, decide on PR, merge PR).',
+    'Icebox': 'Intentionally deferred / parked.',
     'Done': 'Completed: merged PR, or closed as completed.',
     'Canceled': 'Will not be done: an explicit reject, or the issue was closed as not planned.',
 }
@@ -303,6 +312,14 @@ def board_value(field, value):
     return BOARD_OPTION.get(internal_field(field), {}).get(value, value)
 
 
+def is_container(item):
+    """True for Epics (Type: Epic) or issues with any open sub-issues. Containers stay Driver = Human."""
+    if (item.get('issue_type') or '').strip().lower() == 'epic':
+        return True
+    sub = item.get('sub_issues') or {}
+    return int(sub.get('total') or 0) - int(sub.get('completed') or 0) > 0
+
+
 def in_pr_stage(item):
     """The PR stage: In review, or Your turn with a linked open PR (a merged PR moves it to Done)."""
     return item.get('status') == 'In review' or (
@@ -395,8 +412,11 @@ QUERY = '''query($id:ID!, $after:String) {node(id:$id) {
    }}
    content {__typename
     ... on Issue {number title state updatedAt repository {nameWithOwner}
+     issueType {name}
+     parent {number title state repository {nameWithOwner}}
+     subIssuesSummary {total completed percentCompleted}
      closedByPullRequestsReferences(first:100, includeClosedPrs:true) {
-      pageInfo {hasNextPage} nodes {number state repository {nameWithOwner}}
+      pageInfo {hasNextPage} nodes {number state isDraft repository {nameWithOwner}}
      }}
     ... on PullRequest {number state repository {nameWithOwner}}
    }
@@ -405,11 +425,19 @@ QUERY = '''query($id:ID!, $after:String) {node(id:$id) {
 
 OPEN_PRS_QUERY = '''query($owner:String!, $name:String!) {repository(owner:$owner, name:$name) {
  pullRequests(states:OPEN, first:100) {pageInfo {hasNextPage}
-  nodes {number headRefName isCrossRepository headRepositoryOwner {login}}}}}'''
+  nodes {number headRefName isDraft isCrossRepository headRepositoryOwner {login}}}}}'''
 
 FIELDS_QUERY = '''query($id:ID!) {node(id:$id) {... on ProjectV2 {id fields(first:100) {totalCount nodes {
- ... on ProjectV2FieldCommon {id name dataType}
+ ... on ProjectV2FieldCommon {id databaseId name dataType}
  ... on ProjectV2SingleSelectField {options {id name color description}}}}}}}'''
+
+VIEWS_QUERY = '''query($id:ID!) {node(id:$id) {... on ProjectV2 {id number title
+ fields(first:100) {nodes {... on ProjectV2FieldCommon {id databaseId name dataType}}}
+ views(first:50) {nodes {id number name layout filter
+  groupByFields(first:5) {nodes {... on ProjectV2FieldCommon {id databaseId name}}}
+  verticalGroupByFields(first:5) {nodes {... on ProjectV2FieldCommon {id databaseId name}}}
+  sortByFields(first:5) {nodes {direction field {... on ProjectV2FieldCommon {id databaseId name}}}}
+  visibleFields(first:30) {nodes {... on ProjectV2FieldCommon {id databaseId name}}}}}}}}'''
 
 
 def project_fields(config):
@@ -489,6 +517,8 @@ def link_branch_prs(config, issues):
                 or ((pr.get('headRepositoryOwner') or {}).get('login') or '').lower() != owner.lower()):
             continue
         issue['prs'] = sorted(set(issue['prs']) | {pr['number']})
+        if not pr.get('isDraft'):
+            issue['non_draft_prs'] = sorted(set(issue.get('non_draft_prs') or ()) | {pr['number']})
         issue['pr_stage'] = in_pr_stage(issue)
         linked.add(pr['number'])
     workspace = config.get('workspace')
@@ -503,6 +533,8 @@ def link_branch_prs(config, issues):
                     or ((pr.get('headRepositoryOwner') or {}).get('login') or '').lower() != ws_owner.lower()):
                 continue
             issue['workspace_prs'] = sorted(set(issue.get('workspace_prs') or ()) | {pr['number']})
+            if not pr.get('isDraft'):
+                issue['non_draft_prs'] = sorted(set(issue.get('non_draft_prs') or ()) | {pr['number']})
             issue['pr_stage'] = in_pr_stage(issue)
     return linked
 
@@ -542,19 +574,35 @@ def normalize(item, repo, workspace=None):
     links = [pr for pr in links if (pr.get('repository') or {}).get('nameWithOwner') in allowed_repos]
     same_repo_open = sorted(pr['number'] for pr in links
                             if pr.get('state') == 'OPEN' and (pr.get('repository') or {}).get('nameWithOwner') == repo)
+    non_draft_open = sorted(pr['number'] for pr in links
+                            if pr.get('state') == 'OPEN' and not pr.get('isDraft'))
+    parent_node = content.get('parent')
+    parent = ({'number': parent_node['number'], 'title': parent_node.get('title') or '',
+               'state': parent_node.get('state') or '',
+               'repo': (parent_node.get('repository') or {}).get('nameWithOwner') or ''}
+              if parent_node else None)
+    sub_node = content.get('subIssuesSummary') or {}
+    sub_issues = {'total': int(sub_node.get('total') or 0),
+                  'completed': int(sub_node.get('completed') or 0),
+                  'percent_completed': int(sub_node.get('percentCompleted') or 0)}
+    issue_type = (content.get('issueType') or {}).get('name') or ''
     result = {'number': content['number'], 'title': content['title'],
               'updatedAt': content.get('updatedAt'), 'state': content.get('state'),
               'item_id': item['id'], 'status': fields.get('status', 'Inbox'),
+              'driver': fields.get('driver') or 'Human',
+              'issue_type': issue_type, 'parent': parent, 'sub_issues': sub_issues,
               'stage': fields.get('stage', ''), 'track': fields.get('track', ''),
               'priority': fields.get('priority', ''), 'autonomy': fields.get('autonomy', 'gated'),
               'waiting_for': fields.get('waiting for', ''),
-              'prs': same_repo_open}
+              'prs': same_repo_open, 'non_draft_prs': non_draft_open}
+    result['is_container'] = is_container(result)
     if workspace:
         result['workspace_prs'] = sorted(
             pr['number'] for pr in links
             if pr.get('state') == 'OPEN' and (pr.get('repository') or {}).get('nameWithOwner') == workspace)
     if result['status'] in NO_BOT_STATUSES:
         result['prs'] = []
+        result['non_draft_prs'] = []
         if workspace:
             result['workspace_prs'] = []
         return result, set()
@@ -687,8 +735,12 @@ def cancel_allowed(config, number):
 
 
 def validate_change(field, current, value, comment, ack=False):
-    if field == 'Autonomy' or (field == 'Status' and value == PARKED_STATUS) or (field == 'Status' and value == 'Up next' and not ack):
+    if (field in ('Autonomy', 'Driver')
+            or (field == 'Status' and value == PARKED_STATUS)
+            or (field == 'Status' and value == 'Up next' and not ack)):
         raise ValueError(f'{field}/{value} is owner-controlled')
+    if field == 'Status' and current == 'Inbox' and value in ('Backlog', 'Ready', 'Up next', 'In progress', 'In review'):
+        raise ValueError('Inbox -> Backlog (accepting unvetted intake) is lead/owner-controlled')
     if field == 'Status' and value in ('Your turn', 'Done', 'Canceled') and not comment:
         raise ValueError(f'{value} requires an audit comment (--comment)')
     if field not in ('Status', 'Stage', WAITING_FIELD) and current and current != value:
@@ -733,9 +785,14 @@ def mutate_field(config, number, field, value, comment, expect=None, ack_reply=N
         raise ValueError(f'{field} is no longer {internal_value(field, expect)!r}; not changed')
     if ack_reply is not None and field == 'Status' and value == 'Up next':
         verify_ack_reply(config, number, ack_reply)
-    validate_change(field, values.get(field, ''), value, comment, ack=ack_reply is not None)
+    current_val = values.get(field, 'Inbox' if field == 'Status' else '')
+    if (field == 'Status' and value in ('Ready', 'Up next', 'In progress', 'In review')
+            and item.get('driver') == 'Bot' and is_container(item)):
+        raise ValueError('Container issues (Type: Epic or issues with open sub-issues) stay Driver = Human and '
+                         'cannot enter bot execution')
+    validate_change(field, current_val, value, comment, ack=ack_reply is not None)
     clear = value == ''
-    if clear and field in ('Status', 'Priority', 'Track', 'Origin', 'Autonomy'):
+    if clear and field in ('Status', 'Driver', 'Priority', 'Track', 'Origin', 'Autonomy'):
         raise ValueError(f'{field} cannot be cleared')
     option = None if clear else next((opt for opt in fields[field]['options']
                                       if opt.get('internal', opt['name']) == value), None)
@@ -1114,13 +1171,65 @@ def migrate_your_turn(config, dry=False, state=None, say=print):
     return 0
 
 
+def parse_issue_ref(ref, default_repo):
+    """Parse `N`, `#N`, or `owner/repo#N` into (repo, number)."""
+    text = str(ref or '').strip()
+    m = re.fullmatch(r'(?:([\w.-]+/[\w.-]+))?#?(\d+)', text)
+    if not m:
+        raise ValueError(f'Issue reference must be N or owner/repo#N, got {ref!r}')
+    return m.group(1) or default_repo, int(m.group(2))
+
+
+def link_subissue(config, parent_ref, child_ref):
+    """Link child issue as a native GitHub Sub-issue of parent issue (supports cross-repo within the org)."""
+    parent_repo, parent_num = parse_issue_ref(parent_ref, config['repo'])
+    child_repo, child_num = parse_issue_ref(child_ref, config['repo'])
+    if (parent_repo.lower(), parent_num) == (child_repo.lower(), child_num):
+        raise ValueError('Cannot link an issue as a sub-issue of itself')
+    child = gh(config, 'api', f'repos/{child_repo}/issues/{child_num}') or {}
+    sub_id = child.get('id')
+    if not isinstance(sub_id, int):
+        raise RuntimeError(f'Could not resolve integer issue id for {child_repo}#{child_num}')
+    gh(config, 'api', '-X', 'POST', f'repos/{parent_repo}/issues/{parent_num}/sub_issues',
+       '-H', 'Accept: application/vnd.github+json', '-F', f'sub_issue_id={sub_id}')
+    return {'ok': True, 'parent': f'{parent_repo}#{parent_num}', 'child': f'{child_repo}#{child_num}',
+            'sub_issue_id': sub_id}
+
+
+def list_views(config):
+    """Read project views and field databaseIds (for CLI view scripts via REST POST / GraphQL updateProjectV2View)."""
+    project = (graphql(config, VIEWS_QUERY, id=config['project_id']) or {}).get('node') or {}
+    if not project or project.get('id') != config['project_id']:
+        raise RuntimeError('Unexpected or inaccessible project identity')
+    fields = [{'id': f['id'], 'databaseId': f.get('databaseId'), 'name': f['name'], 'dataType': f.get('dataType')}
+              for f in (project.get('fields') or {}).get('nodes') or [] if f]
+    views = []
+    for v in (project.get('views') or {}).get('nodes') or []:
+        if not v:
+            continue
+        views.append({
+            'id': v['id'], 'number': v.get('number'), 'name': v.get('name'), 'layout': v.get('layout'),
+            'filter': v.get('filter') or '',
+            'group_by': [x['name'] for x in (v.get('groupByFields') or {}).get('nodes') or [] if x],
+            'vertical_group_by': [x['name'] for x in (v.get('verticalGroupByFields') or {}).get('nodes') or [] if x],
+            'sort_by': [{'field': x['field']['name'], 'direction': x['direction']}
+                        for x in (v.get('sortByFields') or {}).get('nodes') or [] if x and x.get('field')],
+            'visible_fields': [x['name'] for x in (v.get('visibleFields') or {}).get('nodes') or [] if x],
+        })
+    return {'project_id': project['id'], 'number': project.get('number'), 'title': project.get('title'),
+            'fields': fields, 'views': views}
+
+
 # ---------------------------------------------------------------- CLI
 
 def build_parser():
     parser = argparse.ArgumentParser(prog='gh-project.py', description=(__doc__ or '').split('\n')[0])
     sub = parser.add_subparsers(dest='action', required=True)
-    for action in ('check', 'list', 'prs'):
+    for action in ('check', 'list', 'prs', 'views'):
         sub.add_parser(action)
+    link = sub.add_parser('link-subissue')
+    link.add_argument('parent', help='Parent Epic/Story issue (N or owner/repo#N)')
+    link.add_argument('child', help='Child sub-issue (N or owner/repo#N)')
     move = sub.add_parser('move')
     move.add_argument('number', type=int)
     move.add_argument('value')
@@ -1130,7 +1239,7 @@ def build_parser():
     change = sub.add_parser('set')
     change.add_argument('number', type=int)
     change.add_argument('field', type=internal_field,
-                        choices=[field for field in REQUIRED if field != 'Autonomy'] + [WAITING_FIELD],
+                        choices=[field for field in REQUIRED if field not in ('Autonomy', 'Driver')] + [WAITING_FIELD],
                         help='Field, by board name (Size, Source) or internal name (Track, Origin)')
     change.add_argument('value')
     change.add_argument('--comment', default='')
@@ -1160,6 +1269,10 @@ def main(argv=None, config=None):
         changes = ensure_labels(config, args.dry)
         print(f"[{config['repo']}] labels: " + (', '.join(changes) if changes else 'up to date') + (' (DRY)' if args.dry else ''))
         return 0
+    elif args.action == 'link-subissue':
+        result = link_subissue(config, args.parent, args.child)
+    elif args.action == 'views':
+        result = list_views(config)
     elif args.action == 'migrate-your-turn':
         try:
             with file_lock(lock_path(config), wait=0 if args.dry else 120):

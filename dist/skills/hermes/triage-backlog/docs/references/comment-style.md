@@ -129,12 +129,13 @@ The board shows these names; the tools and markers use the internal ones and acc
 | Track | **Size**: `fast-path` → `small fix`, `standard-implementation` → `needs design`, `analysis-spike` → `investigation`, `docs-process` → `docs` |
 | Origin | **Source**: `human-request` → `requested`, `plan-follow-up` → `from a plan`, `review-finding` → `from a review`, `agent-observation` → `bot noticed`, `external-issue` → `external` |
 | Autonomy | **Bot approvals**: `gated` → `ask at each step`, `auto` → `proceed alone` |
-| Status | `Backlog` → `🧑 Backlog`, `Inbox` → `🤖 Inbox`, `Ready` → `🧑 📋 Ready to schedule`, `Up next` → `🤖 Up next`, `In progress` → `🤖 In progress`, `Your turn` → `🧑 Your turn`, `In review` → `🤖 In review`, `Icebox` → `Later`; `Done` and `Canceled` unchanged |
+| Driver | `Human` (default; human-driven), `Bot` (unattended bot pipeline on leaf items) |
+| Status | `Inbox`, `Backlog`, `Ready`, `Up next`, `In progress`, `In review`, `Your turn`, `Icebox` → `Later`, `Done`, `Canceled` (emoji-free; legacy emoji prefixes and `Ready to schedule` remain accepted as read aliases) |
 | Waiting for | `💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`, `⏳ Bot's turn` |
 
-The Status prefix says who acts next: 🧑 a person, 🤖 a bot, none = nobody. Your turn is the one person column; the
-card's Waiting for field names the action. In comments, write board names without the emoji ("moved to Your turn,
-waiting for your approval").
+`Status` tracks where an item sits in the lifecycle and `Driver` (`Human` or `Bot`) says who drives it. `Your turn` is
+the bot pause bucket; the card's `Waiting for` field names the action. In comments, write plain status names ("moved to
+Your turn, waiting for your approval", "moved to Ready").
 
 ## Commands
 

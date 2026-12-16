@@ -98,20 +98,44 @@ Repos do not have to store these as literal fields, but they should map their tr
 
 ### Status / queue state
 
+![Backlog workflow](assets/backlog_process.svg)
+
 | Status | Meaning |
 |--------|---------|
-| `Backlog` | Optional parking for issues nobody has asked to work on; no bot acts on it, a person moves an item to `Inbox` |
-| `Inbox` | Captured item; not yet triaged or shaped |
-| `Ready` | Clear enough to start discovery/design/planning or direct implementation |
-| `Up next` | Human-approved queue; eligible for agent execution |
-| `In progress` | Actively being worked |
-| `In review` | Implementation is ready for human or final review |
-| `Your turn` | A person has to act: answer questions, approve a gate (design, plan, findings; see [Delivery Pipeline](delivery-pipeline.md#3-gate-protocol)), unblock a bot, decide on a PR or merge it. The display-only `Waiting for` field says which (`💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`; `⏳ Bot's turn` once a valid reply waits for the dispatcher); bots never read it |
+| `Inbox` | Open intake — anyone can file here; defaults to `Driver = Human`; no bot acts on it until a lead accepts it into `Backlog` |
+| `Backlog` | Lead-accepted work waiting to be shaped. `Driver = Bot` leaf issues here are triaged automatically; `Driver = Human` items are refined by developers |
+| `Ready` | **Shaped & actionable pool** — meets the Definition of Ready (clear problem, scope, acceptance criteria). Not yet committed to active work; bots stop here and never pull directly from `Ready` |
+| `Up next` | **Committed / prioritized short queue** — team lead or owner selects from `Ready`. Pull-next queue for `Driver = Human`; explicit "go" switch for `Driver = Bot` |
+| `In progress` | Actively being worked. `Driver = Human` cards are tracked for visibility only (never consume bot WIP slots or trigger bot orphan detection); `Driver = Bot` cards run under the dispatcher's WIP limit |
+| `In review` | PR is open for review. For `Driver = Human` leaf items, `board-sync` auto-moves `In progress → In review` when a linked non-draft PR opens (draft PRs stay `In progress`) |
+| `Your turn` | **Bot pause bucket** — a bot needs a person to answer questions, approve a gate (plan, findings, escalation; see [Delivery Pipeline](delivery-pipeline.md#3-gate-protocol)), unblock a bot, decide on a PR, or merge it. The display-only `Waiting for` field says which (`💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`; `⏳ Bot's turn` once a valid reply waits for the dispatcher); bots never read it. Human-driven blocked items stay in `In progress` with the `blocked` label instead |
+| `Later` (`Icebox` internally) | Intentionally deferred; inactive for both humans and bots |
 | `Done` | Completed |
 | `Canceled` | Explicitly closed without implementation |
-| `Icebox` | Intentionally captured but not active for agent processing |
 
-`Up next` should usually be human-controlled. Agents may recommend readiness, but should not start arbitrary backlog work without approval.
+`Ready` and `Up next` are intentionally distinct:
+
+- **`Ready`** answers *"Is this clear enough to work on?"* — developers and the triage bot move shaped items here and stop.
+- **`Up next`** answers *"Are we committing to build this next?"* — only the team lead or owner moves items from `Ready` to `Up next`.
+
+### Driver (dual-mode execution)
+
+`Driver` is an orthogonal single-select field on the board that separates **who drives the card** from **where it sits in the lifecycle**:
+
+| Driver | Meaning |
+|--------|---------|
+| `Human` (default) | Driven by a developer (including with interactive AI tools). Unattended pipeline bots never triage, pick up, count toward bot WIP, or flag `In progress` cards as orphans. Developers can still opt any PR into bot review/fix via labels (`review-bot:queued`, `fix-bot:queued`) or comments (`/devbot review`, `/devbot fix`) |
+| `Bot` | Driven by unattended pipeline bots (`triage`, `work`, `pr-sweep`). Only owner-controlled transitions set `Driver = Bot`, and only on leaf issues (never containers/Epics) |
+
+### Epics and Sub-issues
+
+Use native **GitHub Sub-issues** (`Epic → optional Story/Feature → leaf Sub-issue`; 2 levels default, 3 levels max) instead of epic labels or single-select fields. Native Sub-issues work across repositories inside the same GitHub organization and provide built-in rollups and completion percentages.
+
+- **Epic marker:** Organization Issue Type `Epic` (always `Driver = Human`).
+- **Container rule:** Any issue with `Type: Epic` or one or more open sub-issues is a **container**. Unattended bots never execute containers, never set `Driver = Bot` on them, and never auto-close them from child PRs.
+- **PR linking:** Child PRs write `Closes #<leaf>` (or `Closes <owner/repo>#<leaf>` across repos) and `Part of #<epic>` — never `Closes #<epic>`.
+- **Parent context:** Agents triaging or planning a sub-issue read its parent Epic and sibling titles first.
+- **Splitting an oversized item:** Keep or promote the parent issue as a `Type: Epic` (`Driver = Human`) container and link owner-approved child leaf issues under it via `scripts/gh-project.py link-subissue <parent> <child>`.
 
 How items move between these states, and which transitions a human, an agent, or a scheduled job makes, is defined in [Delivery Pipeline](delivery-pipeline.md).
 
@@ -542,19 +566,23 @@ This repo uses GitHub Issues as canonical backlog items and the `<Project Name>`
 
 | Field | Purpose |
 |-------|---------|
-| `Status` | Workflow state: Backlog, Inbox, Ready, Up next, In progress, Your turn, In review, Done, Canceled, Icebox (board name `Later`) |
+| `Status` | Workflow state: `Inbox`, `Backlog`, `Ready`, `Up next`, `In progress`, `In review`, `Your turn`, `Later` (internal `Icebox`), `Done`, `Canceled` |
+| `Driver` | Execution mode (owner-controlled): `Human` (default) or `Bot`. Separates human-driven cards from unattended bot automation and WIP limits |
 | `Waiting for` | Display only, on cards in `Your turn`: `💬 answer`, `👍 approve`, `🛠️ unblock`, `⚖️ decide on PR`, `🔀 merge PR`, or `⏳ Bot's turn` once a valid reply waits for the dispatcher. Set best-effort when a card enters `Your turn`, cleared when it leaves, corrected by board sync. Never an input to any decision |
-| `Stage` | Pipeline repos: `Design`, `Plan`, `Execute`, `Research`, `PR` (see [Delivery Pipeline](delivery-pipeline.md#item-fields)) |
-| `Autonomy` | Optional; `gated` (default; one Design gate, Plan gate only when the plan departs from the design) or `auto` (never a Plan gate) |
-| `Track` | Process depth: `fast-path`, `standard-implementation`, `analysis-spike`, `docs-process` (use these exact values; routers match on them) |
+| `Stage` | Pipeline repos: `Plan`, `Execute`, `Research`, `PR` (legacy `Design` still read for historical markers; see [Delivery Pipeline](delivery-pipeline.md#item-fields)) |
+| `Autonomy` | Optional (`Bot approvals` on board); `gated` (default) or `auto` (skip Plan gate unless pattern catalog changes or a STOP-class decision arises) |
+| `Track` | Process depth (`Size` on board): `fast-path`, `standard-implementation`, `analysis-spike`, `docs-process` (use these exact values; routers match on them) |
 | `Priority` | P0–P3 |
-| `Area` | Optional; use only if useful for project views |
+| `Fix version` / `Area` | Optional release-target or subsystem single-select fields for board views and rollups |
 
-`scripts/gh-project.py fields` creates these fields and the Status options on a
-GitHub Project with their board names and descriptions, and
-`scripts/gh-project.py labels` creates the workflow labels; both accept
-`--dry`. Use the adapter's `move` and `set` for every change so its guards
-apply (see [Delivery Pipeline](delivery-pipeline.md#5-scheduled-jobs)).
+`scripts/gh-project.py fields` creates these fields (including `Driver`) and
+reconciles the emoji-free `Status` options in place (preserving option IDs when
+renaming legacy emoji-prefixed boards), `scripts/gh-project.py labels` creates
+the workflow labels, `scripts/gh-project.py link-subissue <parent> <child>`
+attaches native GitHub Sub-issues across repos in the org, and
+`scripts/gh-project.py views` inspects existing views and integer field
+`databaseId`s for CLI view management. Use the adapter's `move` and `set` for
+every change so its guards apply (see [Delivery Pipeline](delivery-pipeline.md#5-scheduled-jobs)).
 
 ### Recommended labels
 
@@ -860,3 +888,61 @@ gh api graphql -f query='{organization(login:"<owner>"){projectV2(number:<n>){id
 Then drive `updateProjectV2Field` (replace an existing single-select field's options — this is the only way to rename/add/remove Status options, since `field-create` only makes new fields), `createProjectV2Field` (new single-select fields), `addProjectV2ItemById`, `updateProjectV2ItemFieldValue`, and `linkProjectV2ToRepository` directly. Write the mutations to a `.py` file calling `gh api graphql --input -` with a JSON-encoded body (piped via stdin, not `-f`/heredoc flags — `-f` treats structured values as strings and fails with "Expected ... to be a key-value object"), then run that file with `terminal`, not `execute_code` — the `execute_code` sandbox does not inherit the shell's `gh` auth/token and every `gh` call there fails with "please run gh auth login" even when `gh auth status` succeeds in `terminal`.
 
 Before wiring the real backlog migration into a live project, run one smoke-test cycle end to end: create a throwaway issue, add it to the project, set two fields, list items to confirm the value stuck, then remove the project item and close the issue (`--reason "not planned"`). Org repos often restrict `gh issue delete` to org owners even for an admin-permission viewer, so closing (not deleting) is the reliable cleanup step.
+
+### Managing GitHub Projects v2 views via CLI
+
+GitHub Projects v2 views can be inspected, created, updated, and deleted from the CLI by combining two complementary APIs:
+
+1. **Discover existing views and field IDs** (both GraphQL node `id`s and REST integer `databaseId`s):
+
+   ```bash
+   python3 scripts/gh-project.py views
+   ```
+
+   This prints every view's `number`, `name`, `layout`, `filter`, and node `id`, plus every project field's `name`, GraphQL `id`, and integer `databaseId`.
+
+2. **Create new views with full configuration** (`filter`, `visible_fields`, `group_by`, `vertical_group_by`, `sort_by`) using the Projects v2 REST API (requires the `2026-03-10` API version header and integer `databaseId`s from step 1):
+
+   ```bash
+   # Org-owned project (for user-owned projects, use /users/<user>/projectsV2/<n>/views)
+   gh api --method POST "/orgs/<org>/projectsV2/<project-number>/views" \
+     -H "Accept: application/vnd.github+json" \
+     -H "X-GitHub-Api-Version: 2026-03-10" \
+     --input - <<'EOF'
+   {
+     "name": "Human Board",
+     "layout": "board",
+     "filter": "driver:Human -type:Epic",
+     "vertical_group_by": [<status-field-database-id>],
+     "visible_fields": [<priority-db-id>, <track-db-id>, <fix-version-db-id>]
+   }
+   EOF
+   ```
+
+   **Known REST API quirks:**
+   - `GET /orgs/<org>/projectsV2/<n>/views` returns `404` — always read views via GraphQL (`gh-project.py views`).
+   - Built-in timestamp fields such as `Updated` return `400 unsupported_ids` when passed in `visible_fields` — omit them from REST calls.
+   - `layout` takes lowercase `"table"`, `"board"`, or `"roadmap"`; `sort_by` entries are `[[<field-database-id>, "asc"|"desc"]]`.
+
+3. **Update or delete existing views in place** using GraphQL mutations (`updateProjectV2View` and `deleteProjectV2View`, using GraphQL node IDs):
+
+   ```bash
+   gh api graphql --input - <<'EOF'
+   {
+     "query": "mutation($projectId:ID!,$viewId:ID!,$name:String,$filter:String,$visible:[ID!]){updateProjectV2View(input:{projectId:$projectId,viewId:$viewId,name:$name,filter:$filter,configuration:{visibleFieldIds:$visible}}){projectV2View{number name filter}}}",
+     "variables": {
+       "projectId": "<project-node-id>",
+       "viewId": "<view-node-id>",
+       "name": "Your turn",
+       "filter": "status:\"Your turn\"",
+       "visible": ["<field-node-id-1>", "<field-node-id-2>"]
+     }
+   }
+   EOF
+   ```
+
+   Use `deleteProjectV2View(input:{projectId:$projectId,viewId:$viewId})` to remove obsolete views.
+
+4. **UI-only view settings (API limitations):**
+   - **Hierarchy / nested sub-issues toggle** (`View → Show hierarchy` on a table view) is not exposed by either REST or GraphQL and must be flipped once in the GitHub UI.
+   - `updateProjectV2View` updates `name`, `layout`, `filter`, and `visibleFieldIds` in place, but changing `group_by` / `vertical_group_by` / `sort_by` on an existing view requires recreating it via REST `POST` or toggling it in the UI.

@@ -11,16 +11,18 @@ Without Hermes: docs/t3/README.md (systemd timers, PIPELINE_LAUNCHER=t3).
 Configuration and board access come from gh-project.py beside it (same environment / GH_PROJECT_CONFIG; owners are required here).
 
 Steps, in this order (`--only` runs one):
-  intake     open issues not on the board: issues whose body carries `<!-- bot-created source=... -->` go to Inbox,
-             every other one to Backlog (no bot reads Backlog; a person moves a card to Inbox). A card a person
-             added without a Status is set to Inbox. BOARD_SYNC_INTAKE=all sends every off-board issue to Inbox.
+  intake     open issues not on the board: owner-approved leaf issues whose body carries
+             `<!-- bot-created source=... -->` go to Backlog with Driver = Bot; every other issue (and every
+             Epic/container) goes to Inbox with Driver = Human (no bot touches Inbox). A card a person added
+             without a Status is set to Inbox (and Driver = Human if blank). BOARD_SYNC_INTAKE=all sends every
+             off-board leaf issue to Backlog with Driver = Bot.
   reconcile  PR cards a person put on the board follow the PR (merged -> Done, closed -> Canceled, open -> In review,
              or Your turn when its labels wait on a person); merged/closed PRs lose their workflow labels;
-             closed issues -> Done (Canceled when closed as not planned); close proposals: closed after an owner
-             `close` (or `approve`) reply, or after `auto_close_after=<UTC>` with no reply from a person; `keep`
-             dismisses; related PRs are linked on the issue, an open unassigned PR that closes an issue is assigned
-             to that issue's assignees (else the first owner), and a merged PR that closes or names an open issue
-             gets a close proposal (closing keyword: auto-closes after 48 h).
+             Driver = Human leaf cards in In progress auto-advance to In review once a linked open PR is out of
+             draft; closed issues -> Done (Canceled when closed as not planned); close proposals: closed after an
+             owner `close` (or `approve`) reply, or after `auto_close_after=<UTC>` with no reply from a person;
+             `keep` dismisses; related PRs are linked on open accepted issues (close proposals skip containers/Epics),
+             and an open unassigned PR that closes an issue is assigned to that issue's assignees (else the first owner).
   waiting    `Waiting for` follows the card: in Your turn it shows the kind of wait (newest bot marker or PR
              labels), or `⏳ Bot's turn` once a valid reply waits for the dispatcher; it is cleared everywhere else.
   jira       only with JIRA_BASE_URL + JIRA_PROJECTS (or "jira" in GH_PROJECT_CONFIG) and JIRA_PAT (Jira Server /
@@ -239,17 +241,30 @@ def move(ctx, number, status, body, moved):
 # ---------------------------------------------------------------- intake
 
 ADD_ITEM = ('mutation($p:ID!,$c:ID!){addProjectV2ItemById(input:{projectId:$p,contentId:$c}){item{id '
+            'content{... on Issue{issueType{name} subIssuesSummary{total completed}}} '
             'fieldValues(first:20){nodes{__typename ... on ProjectV2ItemFieldSingleSelectValue{name '
             'field{... on ProjectV2FieldCommon{name}}}}}}}}')
 
 
+def _item_is_container(item):
+    content = (item or {}).get('content') or {}
+    sub = content.get('subIssuesSummary') or {}
+    return gp.is_container({'issue_type': (content.get('issueType') or {}).get('name') or '',
+                            'sub_issues': {'total': sub.get('total') or 0, 'completed': sub.get('completed') or 0}})
+
+
 def ingest(ctx, limit=None, only=None):
-    """Add off-board open issues; `only`: None (both), 'inbox' (also sets a blank Status) or 'backlog'.
-    Returns (inbox added, backlog added)."""
+    """Add off-board open issues: `<!-- bot-created -->` leaf issues -> Backlog + Driver=Bot; all other issues (and
+    all Epics/containers) -> Inbox + Driver=Human. `only`: None (both), 'inbox' (also sets blank Status -> Inbox +
+    Driver=Human) or 'backlog'. Returns (inbox added, backlog added)."""
     repo, config = ctx.repo, ctx.config
-    status = gp.read_fields(config)['Status']
+    fields = gp.read_fields(config)
+    status = fields['Status']
+    driver = fields.get('Driver')
     inbox = next(o['id'] for o in status['options'] if o['internal'] == 'Inbox')
     backlog = next((o['id'] for o in status['options'] if o['internal'] == 'Backlog'), None)
+    human_opt = next((o['id'] for o in driver['options'] if o['internal'] == 'Human'), None) if driver else None
+    bot_opt = next((o['id'] for o in driver['options'] if o['internal'] == 'Bot'), None) if driver else None
     issues, _, nodes = gp.snapshot(config)
     # Archived cards are skipped by the issue list but are still on the board: never re-add them.
     have = {i['number'] for i in issues} | {
@@ -257,15 +272,15 @@ def ingest(ctx, limit=None, only=None):
         if ((n.get('content') or {}).get('repository') or {}).get('nameWithOwner') == repo}
     everything = config.get('intake') == 'all'
     open_issues = ctx.gh('issue', 'list', '-R', repo, '--state', 'open', '--limit', '1000', '--json', 'id,number,body') or []
-    todo = sorted(((i, inbox if everything or BOT_CREATED.search(i.get('body') or '') else backlog)
+    todo = sorted(((i, backlog if (everything or BOT_CREATED.search(i.get('body') or '')) and backlog else inbox,
+                    bool(everything or BOT_CREATED.search(i.get('body') or '')))
                    for i in open_issues if i['number'] not in have),
-                  key=lambda pair: (pair[1] != inbox, pair[0]['number']))
-    todo = [(i, o) for i, o in todo if o]  # no Backlog option yet (`fields` not run): only Inbox intake
+                  key=lambda triple: (not triple[2], triple[0]['number']))
     if only:
-        todo = [(i, o) for i, o in todo if (o == inbox) == (only == 'inbox')]
+        todo = [(i, o, is_bot) for i, o, is_bot in todo if (o == inbox) == (only == 'inbox')]
     if limit is not None:
         todo = todo[:max(0, limit)]
-    # A card a person added shows "No Status" while the bots read it as Inbox: make the board say so.
+    # A card a person added without a Status lands in Inbox + Driver = Human (never auto-routed to bot triage).
     blank = [] if only == 'backlog' else [
         n for n in nodes if not n.get('isArchived') and not gp.stored_value(n, 'Status')
         and ((n.get('content') or {}).get('repository') or {}).get('nameWithOwner') == repo
@@ -274,10 +289,12 @@ def ingest(ctx, limit=None, only=None):
         ctx.say(f"#{n['content']['number']}: no status on the board -> {gp.board_value('Status', 'Inbox')}")
         if not ctx.dry:
             gp.set_item_option(config, n['id'], status, inbox)
+            if driver and human_opt and not gp.stored_value(n, 'Driver'):
+                gp.set_item_option(config, n['id'], driver, human_opt)
     if ctx.dry:
-        return sum(1 for _, o in todo if o == inbox), sum(1 for _, o in todo if o != inbox)
+        return sum(1 for _, o, _ in todo if o == inbox), sum(1 for _, o, _ in todo if o != inbox)
     added = [0, 0]
-    for i, option in todo:
+    for i, option, is_bot in todo:
         # addProjectV2ItemById returns the EXISTING card when the issue is already on the board (the item list can
         # omit cards): never overwrite a Status somebody already set.
         item = ctx.gql(ADD_ITEM, p=config['project_id'], c=i['id'])['addProjectV2ItemById']['item']
@@ -285,7 +302,14 @@ def ingest(ctx, limit=None, only=None):
         if current:
             ctx.say(f"#{i['number']}: already on the board as {current}; left as is")
             continue
+        # Epics and containers always stay Driver = Human and land in Inbox.
+        if is_bot and _item_is_container(item):
+            option, is_bot = inbox, False
         gp.set_item_option(config, item['id'], status, option)
+        if driver and not gp.stored_value(item, 'Driver'):
+            d_opt = bot_opt if is_bot else human_opt
+            if d_opt:
+                gp.set_item_option(config, item['id'], driver, d_opt)
         added[0 if option == inbox else 1] += 1
     return tuple(added)
 
@@ -296,8 +320,8 @@ def intake(ctx, only=None):
         return
     inbox_n, backlog_n = ingest(ctx, limit=room, only=only)
     if inbox_n or backlog_n:
-        ctx.say(f'intake added {inbox_n + backlog_n} open issue(s): {inbox_n} to {gp.board_value("Status", "Inbox")}, '
-                f'{backlog_n} to {gp.board_value("Status", "Backlog")}', loud=bool(inbox_n))
+        ctx.say(f'intake added {inbox_n + backlog_n} open issue(s): {inbox_n} to {gp.board_value("Status", "Inbox")} '
+                f'(Human), {backlog_n} to {gp.board_value("Status", "Backlog")} (Bot)', loud=bool(backlog_n))
         ctx.intake_added += inbox_n + backlog_n
 
 
@@ -334,9 +358,10 @@ def pages(ctx, query, path, limit=3, repo=None):
 
 def closed_issues(ctx, issues, moved):
     """Closed on GitHub but not Done/Canceled on the board: completed -> Done, not planned -> Canceled.
-    In progress is left to its work session."""
+    Bot-driven In progress is left to its work session; Human-driven In progress syncs immediately."""
     closed = [i for i in issues if i['state'] in ('CLOSED', 'CLOSED_WITHOUT_MERGE')
-              and i['status'] not in ('Done', 'Canceled', 'In progress')]
+              and i['status'] not in ('Done', 'Canceled')
+              and not (i['status'] == 'In progress' and i.get('driver') == 'Bot')]
     if not closed:
         return
     details = {c['number']: c for c in pages(ctx, CLOSED, ('issues',))}
@@ -536,13 +561,36 @@ def closed_pr_labels(ctx):
         removed += 1
 
 
+def human_pr_review(ctx, issues, moved):
+    """Auto-advance Driver = Human leaf cards from In progress -> In review once a linked open PR is out of draft.
+    Draft PRs keep the card in In progress; container/Epic cards are never auto-moved."""
+    for i in issues:
+        if (i['state'] != 'OPEN' or i['status'] != 'In progress' or i.get('driver', 'Human') != 'Human'
+                or i.get('is_container') or not i.get('non_draft_prs')):
+            continue
+        if ctx.moves >= MAX_MOVES:
+            return
+        n = i['number']
+        prs = ', '.join(f'#{p}' for p in i['non_draft_prs'])
+        ctx.say(f"#{n}: {gp.board_value('Status', 'In progress')} -> {gp.board_value('Status', 'In review')} "
+                f'(non-draft PR {prs})')
+        if not ctx.dry:
+            try:
+                gp.mutate_field(ctx.config, n, 'Status', 'In review', '', expect='In progress')
+            except (RuntimeError, ValueError) as exc:
+                ctx.say(f'#{n}: auto-move to {gp.board_value("Status", "In review")} FAILED: {exc}', loud=True)
+                continue
+            moved[n] = 'In review'
+        ctx.moves += 1
+
+
 def link_prs(ctx, issues):
-    """Link related PRs on open issues; propose closing an open issue a merged PR closes or names in its title.
-    Backlog cards are never touched. When a workspace repository is configured, its PRs are also scanned for
-    explicit cross-repository references to `ctx.repo`."""
+    """Link related PRs on open accepted issues; propose closing an open leaf issue a merged PR closes or names in
+    its title. Inbox cards are never touched, and close proposals skip Epics/containers. When a workspace repository
+    is configured, its PRs are also scanned for explicit cross-repository references to `ctx.repo`."""
     repo = ctx.repo
     candidates = {i['number']: i for i in issues
-                  if i['state'] == 'OPEN' and i['status'] not in ('Done', 'Canceled', 'Backlog')}
+                  if i['state'] == 'OPEN' and i['status'] not in ('Done', 'Canceled', 'Inbox')}
     if not candidates:
         return
     seen = ctx.state.setdefault('links', {})
@@ -579,7 +627,8 @@ def link_prs(ctx, issues):
                 kind = 'closing' if n in closing else 'title' if n in in_title else 'mention'
                 merged = pr['state'] == 'MERGED'
                 state_word = 'merged' if merged else 'draft' if pr.get('isDraft') else 'open'
-                if merged and kind in ('closing', 'title') and issue['status'] not in ('In progress', 'Your turn'):
+                if (merged and kind in ('closing', 'title') and not issue.get('is_container')
+                        and issue['status'] not in ('In progress', 'Your turn')):
                     auto = kind == 'closing'  # a closing keyword is high confidence: closes after 48 h unanswered
                     deadline = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + AUTO_CLOSE_HOURS * 3600))
                     ask = (f'it closes by itself after {AUTO_CLOSE_HOURS} h ({deadline[:16].replace("T", " ")} UTC) '
@@ -622,6 +671,7 @@ def reconcile(ctx):
             ctx.failures.append(f'[{ctx.repo}] reconcile ({name}) FAILED: {exc}')
             ctx.log(ctx.failures[-1])
     closed_issues(ctx, issues, moved)
+    human_pr_review(ctx, [i for i in issues if i['number'] not in moved], moved)
     close_replies(ctx, issues, by_number, moved)
     link_prs(ctx, [i for i in issues if i['number'] not in moved])
     return moved
@@ -737,17 +787,28 @@ def digest(ctx, weekly=None):
                 continue
             seen.add(pr['number'])
             waiting[key].append(f'PR #{pr["number"]} {pr["title"][:70]} ({age_days(pr.get("updatedAt"))}d) {pr["url"]}')
+    ready_epics = [
+        f'#{i["number"]} {i["title"][:70]} ({i["sub_issues"]["completed"]}/{i["sub_issues"]["total"]} sub-issues done) '
+        f'https://github.com/{ctx.repo}/issues/{i["number"]}'
+        for i in issues
+        if i['state'] == 'OPEN' and (i.get('issue_type') or '').lower() == 'epic'
+        and (i.get('sub_issues') or {}).get('total', 0) > 0
+        and i['sub_issues']['completed'] == i['sub_issues']['total']
+    ]
     total = sum(len(v) for v in waiting.values())
     trend = backlog_trend(ctx)
     weekly = time.localtime().tm_wday == 0 if weekly is None else weekly
     lines = []
-    if total or (weekly and (trend or offboard)):
+    if total or ready_epics or (weekly and (trend or offboard)):
         lines.append(f'[{ctx.repo}] ' + (f'{total} item(s) waiting on you' if total else 'nothing waiting on you'))
         if trend:
             lines += ['', trend]
+        if ready_epics:
+            lines += ['', f'Epics ready to close ({len(ready_epics)}): all sub-issues are closed'] + [
+                '- ' + x for x in ready_epics[:10]]
         if offboard:
-            lines += ['', f'Not on the board ({len(offboard)}, opened in the last 7 days): add the ones you want a bot '
-                      'to handle'] + ['- ' + x for x in offboard[:10]]
+            lines += ['', f'Not on the board ({len(offboard)}, opened in the last 7 days): add the ones you want on '
+                      'the board'] + ['- ' + x for x in offboard[:10]]
             if len(offboard) > 10:
                 lines.append(f'- ...and {len(offboard) - 10} more')
     hints = {'approve': f'reply `{handle} approve`, `revise: ...`, `discuss` or `reject` (owners only)',
@@ -977,7 +1038,7 @@ def run(ctx, only=None):
     """All steps (or one); returns (steps run, failure lines). A failure is logged here and printed by main."""
     failures, ran = [], 0
     moved = {}
-    plan = [('intake', lambda: intake(ctx, only='inbox')), ('intake', lambda: intake(ctx, only='backlog')),
+    plan = [('intake', lambda: intake(ctx, only='backlog')), ('intake', lambda: intake(ctx, only='inbox')),
             ('reconcile', lambda: moved.update(reconcile(ctx) or {})), ('waiting', lambda: waiting_for(ctx, moved))]
     if ctx.config.get('jira'):  # an optional step only counts (for the stopped alert) where it is configured
         plan.append(('jira', lambda: jira_sync(ctx)))

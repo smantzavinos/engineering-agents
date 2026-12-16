@@ -137,40 +137,46 @@ class Sync(unittest.TestCase):
 class Intake(Sync):
     def setUp(self):
         super().setUp()
-        self.board.add_issue(1, '🤖 Inbox')
-        self.board.add_issue(2, '🤖 Inbox', archived=True)
+        self.board.add_issue(1, 'Inbox')
+        self.board.add_issue(2, 'Inbox', archived=True)
         self.board.add_issue(3, on_board=False, body='from a review\n<!-- bot-created source=o/r#1 -->')
         self.board.add_issue(4, on_board=False, body='a colleague filed this')
         self.board.add_issue(5, on_board=False, body='')
         self.board.add_issue(6)  # a person added it without a Status
 
-    def test_bot_created_go_to_inbox_every_other_off_board_issue_to_backlog(self):
-        self.run_step(lambda ctx: (bs.intake(ctx, 'inbox'), bs.intake(ctx, 'backlog')))
-        self.assertEqual(self.board.value(3, 'Status'), '🤖 Inbox')
-        self.assertEqual((self.board.value(4, 'Status'), self.board.value(5, 'Status')), ('🧑 Backlog', '🧑 Backlog'))
-        self.assertEqual(self.board.value(6, 'Status'), '🤖 Inbox')
+    def test_bot_created_go_to_backlog_bot_and_human_issues_go_to_inbox_human(self):
+        self.board.add_issue(7, on_board=False, issue_type='Epic',
+                             body='epic\n<!-- bot-created source=o/r#1 -->')
+        self.run_step(lambda ctx: (bs.intake(ctx, 'backlog'), bs.intake(ctx, 'inbox')))
+        self.assertEqual((self.board.value(3, 'Status'), self.board.value(3, 'Driver')), ('Backlog', 'Bot'))
+        self.assertEqual((self.board.value(4, 'Status'), self.board.value(4, 'Driver')), ('Inbox', 'Human'))
+        self.assertEqual((self.board.value(5, 'Status'), self.board.value(5, 'Driver')), ('Inbox', 'Human'))
+        self.assertEqual((self.board.value(6, 'Status'), self.board.value(6, 'Driver')), ('Inbox', 'Human'))
+        # Epics stay Driver = Human in Inbox even if tagged bot-created.
+        self.assertEqual((self.board.value(7, 'Status'), self.board.value(7, 'Driver')), ('Inbox', 'Human'))
         self.assertNotIn(('add', 1), self.board.writes)
         self.assertNotIn(('add', 2), self.board.writes)  # archived: still on the board
 
     def test_dry_run_writes_nothing_and_reports_the_split(self):
-        _, out, _ = self.run_step(lambda ctx: (bs.intake(ctx, 'inbox'), bs.intake(ctx, 'backlog')), True)
+        _, out, _ = self.run_step(lambda ctx: (bs.intake(ctx, 'backlog'), bs.intake(ctx, 'inbox')), True)
         self.assertEqual(self.board.writes, [])
-        self.assertIn('1 to 🤖 Inbox, 0 to 🧑 Backlog', out)
-        self.assertIn('0 to 🤖 Inbox, 2 to 🧑 Backlog', out)
+        self.assertIn('0 to Inbox (Human), 1 to Backlog (Bot)', out)
+        self.assertIn('2 to Inbox (Human), 0 to Backlog (Bot)', out)
         self.assertIn('#6: no status on the board', out)
 
-    def test_cap_is_shared_and_inbox_goes_first(self):
+    def test_cap_is_shared_and_backlog_bot_goes_first(self):
         with patch.object(bs, 'MAX_INTAKE', 2):
-            self.run_step(lambda ctx: (bs.intake(ctx, 'inbox'), bs.intake(ctx, 'backlog')))
+            self.run_step(lambda ctx: (bs.intake(ctx, 'backlog'), bs.intake(ctx, 'inbox')))
         self.assertEqual([w for w in self.board.writes if w[0] == 'add'], [('add', 3), ('add', 4)])
 
-    def test_intake_all_sends_everything_to_inbox(self):
+    def test_intake_all_sends_everything_to_backlog_bot(self):
         self.config['intake'] = 'all'
-        self.run_step(lambda ctx: bs.intake(ctx, 'inbox'))
-        self.assertEqual({self.board.value(n, 'Status') for n in (3, 4, 5)}, {'🤖 Inbox'})
+        self.run_step(lambda ctx: bs.intake(ctx, 'backlog'))
+        self.assertEqual({self.board.value(n, 'Status') for n in (3, 4, 5)}, {'Backlog'})
+        self.assertEqual({self.board.value(n, 'Driver') for n in (3, 4, 5)}, {'Bot'})
 
     def test_a_card_the_list_omitted_keeps_its_status(self):
-        omitted = self.board.add_issue(4, '🤖 In progress')
+        omitted = self.board.add_issue(4, 'In progress', driver='Bot')
         real = self.board.graphql
 
         def hide(cfg, query, **v):  # the item list omits #4 (GitHub incident); add returns the existing card
@@ -180,34 +186,51 @@ class Intake(Sync):
                 result['node']['items'].update(nodes=nodes, totalCount=len(nodes))
             return result
         with patch.object(gp, 'graphql', hide):
-            ctx, _, _ = self.run_step(lambda ctx: bs.intake(ctx, 'backlog'))
-        self.assertEqual(self.board.value(4, 'Status'), '🤖 In progress')
+            ctx, _, _ = self.run_step(lambda ctx: bs.intake(ctx, 'inbox'))
+        self.assertEqual(self.board.value(4, 'Status'), 'In progress')
         self.assertTrue(any('already on the board' in line for line in ctx.lines))
 
 
 class Closed(Sync):
-    def test_completed_to_done_not_planned_to_canceled_in_progress_left(self):
-        self.board.add_issue(1, '🧑 📋 Ready to schedule', state='CLOSED')
-        self.board.add_issue(2, '🤖 Inbox', state='CLOSED', state_reason='not_planned')
-        self.board.add_issue(3, '🤖 In progress', state='CLOSED')
+    def test_completed_to_done_not_planned_to_canceled_bot_in_progress_left_human_synced(self):
+        self.board.add_issue(1, 'Ready', state='CLOSED')
+        self.board.add_issue(2, 'Inbox', state='CLOSED', state_reason='not_planned')
+        self.board.add_issue(3, 'In progress', driver='Bot', state='CLOSED')
+        self.board.add_issue(4, 'In progress', driver='Human', state='CLOSED')
         self.board.closed = [
             {'number': 1, 'stateReason': 'COMPLETED', 'closedAt': '2026-01-02T00:00:00Z',
              'timelineItems': {'nodes': [{'closer': {'__typename': 'PullRequest', 'number': 9}}]}},
             {'number': 2, 'stateReason': 'NOT_PLANNED', 'closedAt': '2026-01-03T00:00:00Z', 'timelineItems': {'nodes': []}},
-            {'number': 3, 'stateReason': 'COMPLETED', 'closedAt': '2026-01-03T00:00:00Z', 'timelineItems': {'nodes': []}}]
+            {'number': 3, 'stateReason': 'COMPLETED', 'closedAt': '2026-01-03T00:00:00Z', 'timelineItems': {'nodes': []}},
+            {'number': 4, 'stateReason': 'COMPLETED', 'closedAt': '2026-01-03T00:00:00Z', 'timelineItems': {'nodes': []}}]
         self.run_step(bs.reconcile)
-        self.assertEqual((self.board.value(1, 'Status'), self.board.value(2, 'Status'), self.board.value(3, 'Status')),
-                         ('Done', 'Canceled', '🤖 In progress'))
+        self.assertEqual((self.board.value(1, 'Status'), self.board.value(2, 'Status'),
+                          self.board.value(3, 'Status'), self.board.value(4, 'Status')),
+                         ('Done', 'Canceled', 'In progress', 'Done'))
         self.assertIn('by merged PR #9', self.board.bodies(1)[0])
         self.assertIn('<!-- sync closed reason=not_planned -->', self.board.bodies(2)[0])
         self.assert_bot_comments()
 
     def test_dry_run_writes_nothing(self):
-        self.board.add_issue(1, '🤖 Inbox', state='CLOSED')
+        self.board.add_issue(1, 'Inbox', state='CLOSED')
         self.board.closed = [{'number': 1, 'stateReason': 'COMPLETED', 'closedAt': '2026-01-02', 'timelineItems': {'nodes': []}}]
         _, out, _ = self.run_step(bs.reconcile, True)
         self.assertEqual(self.board.writes, [])
-        self.assertIn('#1: 🤖 Inbox -> Done', out)
+        self.assertIn('#1: Inbox -> Done', out)
+
+
+class HumanAutoReview(Sync):
+    def test_non_draft_pr_moves_human_leaf_card_to_in_review_draft_and_epic_stay(self):
+        self.board.add_issue(1, 'In progress', driver='Human', links=[(10, 'OPEN', False)])
+        self.board.add_issue(2, 'In progress', driver='Human', links=[(11, 'OPEN', True)])  # draft PR
+        self.board.add_issue(3, 'In progress', driver='Bot', links=[(12, 'OPEN', False)])   # bot-driven
+        self.board.add_issue(4, 'In progress', driver='Human', issue_type='Epic', links=[(13, 'OPEN', False)])
+        self.run_step(bs.reconcile)
+        self.assertEqual(self.board.value(1, 'Status'), 'In review')
+        self.assertEqual(self.board.value(2, 'Status'), 'In progress')
+        self.assertEqual(self.board.value(3, 'Status'), 'In progress')
+        self.assertEqual(self.board.value(4, 'Status'), 'In progress')
+        self.assertEqual(self.board.bodies(1), [])  # silent move, no comment spam
 
 
 class CloseProposals(Sync):
@@ -216,7 +239,7 @@ class CloseProposals(Sync):
         return self.board.comment(n, 'bot', f'🤖 **Possibly done: close this issue?**\n\n<!-- close-proposal {attrs} -->')
 
     def test_close_reply_closes_completed_to_done(self):
-        self.board.add_issue(1, '🧑 📋 Ready to schedule', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Ready', labels=[gp.PROPOSE_LABEL])
         self.proposal(1)
         self.board.comment(1, OWNER, '/devbot close')
         _, out, _ = self.run_step(bs.reconcile)
@@ -227,7 +250,7 @@ class CloseProposals(Sync):
         self.assert_bot_comments()
 
     def test_keep_dismisses_and_a_stranger_is_ignored(self):
-        self.board.add_issue(1, '🤖 Inbox', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Backlog', labels=[gp.PROPOSE_LABEL])
         self.proposal(1)
         self.board.comment(1, 'mallory', '/devbot close')
         self.run_step(bs.reconcile)
@@ -241,7 +264,7 @@ class CloseProposals(Sync):
         self.assertEqual(len(self.board.bodies(1)), 2, 'a dismissed proposal is not handled again')
 
     def test_auto_close_duplicate_after_the_deadline_is_not_planned_and_canceled(self):
-        self.board.add_issue(1, '🧑 Your turn')  # unlabelled triage proposal on a Your turn card
+        self.board.add_issue(1, 'Your turn')  # unlabelled triage proposal on a Your turn card
         self.proposal(1, deadline=PAST, reason='duplicate', dup='3', pr='-')
         _, out, _ = self.run_step(bs.reconcile)
         self.assertIn(('issue', 1, 'closed', 'not_planned'), self.board.writes)
@@ -250,23 +273,23 @@ class CloseProposals(Sync):
         self.assertIn('<!-- sync closed auto=1 -->', self.board.bodies(1)[-1])
 
     def test_no_auto_close_before_the_deadline_or_after_a_plain_reply(self):
-        self.board.add_issue(1, '🤖 Inbox', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Backlog', labels=[gp.PROPOSE_LABEL])
         self.proposal(1, deadline=FUTURE)
-        self.board.add_issue(2, '🤖 Inbox', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(2, 'Backlog', labels=[gp.PROPOSE_LABEL])
         self.proposal(2, deadline=PAST)
         self.board.comment(2, OWNER, 'hm, let me check first')
         self.run_step(bs.reconcile)
         self.assertEqual((self.board.issues['1']['state'], self.board.issues['2']['state']), ('open', 'open'))
 
     def test_approve_on_a_your_turn_card_belongs_to_its_gate(self):
-        self.board.add_issue(1, '🧑 Your turn', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Your turn', labels=[gp.PROPOSE_LABEL])
         self.proposal(1)
         self.board.comment(1, OWNER, '/devbot approve')
         self.run_step(bs.reconcile)
         self.assertEqual(self.board.issues['1']['state'], 'open')
 
     def test_a_newer_marker_removes_a_stale_label(self):
-        self.board.add_issue(1, '🤖 Inbox', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Backlog', labels=[gp.PROPOSE_LABEL])
         self.proposal(1)
         self.board.comment(1, 'bot', '<!-- triage outcome=ready -->')
         self.run_step(bs.reconcile)
@@ -280,7 +303,7 @@ class LinkPrs(Sync):
                 'author': {'login': author, '__typename': 'User'}, 'closingIssuesReferences': {'nodes': []}}
 
     def test_open_pr_is_linked_once(self):
-        self.board.add_issue(1, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', driver='Bot')
         self.board.prs = [self.pr(9, body='see #1')]
         self.run_step(bs.reconcile)
         self.assertIn('<!-- pr-link pr=9 -->', self.board.bodies(1)[0])
@@ -288,9 +311,10 @@ class LinkPrs(Sync):
         self.assertEqual(len(self.board.bodies(1)), 1)
         self.assert_bot_comments()
 
-    def test_merged_closing_pr_proposes_closing_with_a_deadline(self):
-        self.board.add_issue(1, '🧑 📋 Ready to schedule')
-        self.board.prs = [self.pr(9, state='MERGED', body='Fixes #1')]
+    def test_merged_closing_pr_proposes_closing_with_a_deadline_and_skips_epics(self):
+        self.board.add_issue(1, 'Ready')
+        self.board.add_issue(2, 'Backlog', issue_type='Epic')
+        self.board.prs = [self.pr(9, state='MERGED', body='Fixes #1 and Fixes #2')]
         _, out, _ = self.run_step(bs.reconcile)
         body = self.board.bodies(1)[0]
         self.assertRegex(body, r'<!-- close-proposal reason=fixed dup=- pr=9 auto_close_after=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ -->')
@@ -298,13 +322,16 @@ class LinkPrs(Sync):
         self.assertIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues['1']['labels']})
         self.assertIn(gp.PROPOSE_LABEL, self.board.labels)
         self.assertIn('proposed closing it', out)
+        # Epic gets only a plain pr-link, never a close proposal.
+        self.assertIn('<!-- pr-link pr=9 -->', self.board.bodies(2)[0])
+        self.assertNotIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues['2']['labels']})
         marker = self.board.comments['1'][0]
         self.assertGreater(time.mktime(time.strptime(bs.AUTO_CLOSE.search(marker['body']).group(1), '%Y-%m-%dT%H:%M:%SZ')),
                            time.time() + 47 * 3600 - 86400)  # roughly 48 h out (timezone-insensitive bound)
 
-    def test_title_mention_proposal_has_no_deadline_and_backlog_bots_and_closed_prs_are_ignored(self):
-        self.board.add_issue(1, '🤖 Inbox')
-        self.board.add_issue(2, '🧑 Backlog')
+    def test_title_mention_proposal_has_no_deadline_and_inbox_bots_and_closed_prs_are_ignored(self):
+        self.board.add_issue(1, 'Backlog')
+        self.board.add_issue(2, 'Inbox')
         self.board.prs = [self.pr(9, state='MERGED', title='part of #1 and #2'), self.pr(10, body='#1', author='dependabot[bot]'),
                           self.pr(11, state='CLOSED', body='#1')]
         self.run_step(bs.reconcile)
@@ -313,8 +340,8 @@ class LinkPrs(Sync):
         self.assertEqual(self.board.bodies(2), [])
 
     def test_an_unassigned_open_pr_gets_the_assignees_of_the_issues_it_closes_else_the_owner(self):
-        self.board.add_issue(1, '🤖 In progress', assignees=('dev',))
-        self.board.add_issue(2, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', assignees=('dev',))
+        self.board.add_issue(2, 'In progress')
         self.board.add_pr(9)
         self.board.add_pr(10)
         self.board.add_pr(11, assignees=('someone',))
@@ -327,7 +354,7 @@ class LinkPrs(Sync):
         self.assertEqual(assigned, [('assign', 9, ('dev',)), ('assign', 10, (OWNER,))])
 
     def test_assigning_in_a_dry_run_writes_nothing(self):
-        self.board.add_issue(1, '🤖 In progress', assignees=('dev',))
+        self.board.add_issue(1, 'In progress', assignees=('dev',))
         self.board.prs = [dict(self.pr(9, body='Fixes #1'), assignees={'nodes': []})]
         _, out, _ = self.run_step(bs.reconcile, True)
         self.assertIn('PR #9: assigned to @dev', out)
@@ -336,17 +363,17 @@ class LinkPrs(Sync):
 
 class PrCards(Sync):
     def test_pr_cards_follow_the_pr(self):
-        self.board.add_pr_card(20, '🤖 In progress', state='MERGED')
-        self.board.add_pr_card(21, '🧑 Your turn', state='CLOSED', waiting='🔀 merge PR')
+        self.board.add_pr_card(20, 'In progress', state='MERGED')
+        self.board.add_pr_card(21, 'Your turn', state='CLOSED', waiting='🔀 merge PR')
         self.board.add_pr_card(22, None, labels=('review-bot:queued',))
-        self.board.add_pr_card(23, '🤖 In review', labels=('needs-human:merge',))
-        self.board.add_pr_card(24, '🤖 In review', labels=('needs-human:decision', 'needs-human:merge'))
+        self.board.add_pr_card(23, 'In review', labels=('needs-human:merge',))
+        self.board.add_pr_card(24, 'In review', labels=('needs-human:decision', 'needs-human:merge'))
         self.board.add_pr_card(25, 'Later', labels=('needs-human:merge',))
-        self.board.add_pr_card(26, '🤖 In review', labels=('review-bot:running',))
+        self.board.add_pr_card(26, 'In review', labels=('review-bot:running',))
         self.run_step(bs.reconcile)
         status = {n: self.board.value(n, 'Status') for n in range(20, 27)}
-        self.assertEqual(status, {20: 'Done', 21: 'Canceled', 22: '🤖 In review', 23: '🧑 Your turn',
-                                  24: '🧑 Your turn', 25: 'Later', 26: '🤖 In review'})
+        self.assertEqual(status, {20: 'Done', 21: 'Canceled', 22: 'In review', 23: 'Your turn',
+                                  24: 'Your turn', 25: 'Later', 26: 'In review'})
         waiting = {n: self.board.value(n, 'Waiting for') for n in (21, 23, 24)}
         self.assertEqual(waiting, {21: '', 23: gp.WAITING_FOR['merge'], 24: gp.WAITING_FOR['decide']})
         self.assertEqual(self.board.bodies(), [])  # PR cards move silently
@@ -356,14 +383,14 @@ class PrCards(Sync):
 
     def test_pr_card_moves_respect_the_cap_and_dry_runs(self):
         for n in range(20, 24):
-            self.board.add_pr_card(n, '🤖 In progress', state='MERGED')
+            self.board.add_pr_card(n, 'In progress', state='MERGED')
         _, out, _ = self.run_step(bs.reconcile, True)
-        self.assertIn('PR #20 card: 🤖 In progress -> Done (merged)', out)
+        self.assertIn('PR #20 card: In progress -> Done (merged)', out)
         self.assertEqual(self.board.writes, [])
         with patch.object(bs, 'MAX_MOVES', 2):
             self.run_step(bs.reconcile)
         self.assertEqual([self.board.value(n, 'Status') for n in range(20, 24)],
-                         ['Done', 'Done', '🤖 In progress', '🤖 In progress'])
+                         ['Done', 'Done', 'In progress', 'In progress'])
 
     def test_a_waiting_value_the_board_cannot_show_is_not_a_move(self):
         self.board = FakeBoard(waiting=False)
@@ -371,14 +398,14 @@ class PrCards(Sync):
             p = patch.object(target, name, fake)
             p.start()
             self.addCleanup(p.stop)
-        self.board.add_pr_card(23, '🧑 Your turn', labels=('needs-human:merge',))
+        self.board.add_pr_card(23, 'Your turn', labels=('needs-human:merge',))
         ctx, out, _ = self.run_step(bs.reconcile, True)
         self.assertEqual((ctx.moves, out), (0, ''))
         self.run_step(bs.reconcile)
         self.assertEqual(self.board.writes, [])
 
     def test_a_failing_pr_feature_is_reported_and_issue_cards_still_move(self):
-        self.board.add_issue(1, '🧑 📋 Ready to schedule', state='CLOSED')
+        self.board.add_issue(1, 'Ready', state='CLOSED')
         self.board.closed = [{'number': 1, 'stateReason': 'COMPLETED', 'closedAt': '2026-01-02T00:00:00Z',
                               'timelineItems': {'nodes': []}}]
         with patch.object(bs, 'pr_cards', side_effect=RuntimeError('HTTP 502')):
@@ -437,7 +464,7 @@ class Jira(Sync):
         self.assertEqual(bs.jira_keys(['ABC'], 'ABC-\u0661\u0662 is not a key'), [])
 
     def test_issues_and_prs_naming_a_key_are_linked_once_both_ways(self):
-        self.board.add_issue(1, '🤖 In progress', title='ABC-1: fix the login')
+        self.board.add_issue(1, 'In progress', title='ABC-1: fix the login')
         pr = self.board.add_pr(9)
         pr['body'] = 'Implements abc-2'
         self.run_step(bs.jira_sync)
@@ -455,7 +482,7 @@ class Jira(Sync):
         self.assertEqual((len(self.board.bodies(1)), len(self.board.bodies(9))), (1, 1))
 
     def test_keys_in_an_issue_body_count_and_only_the_bots_own_marker_blocks_a_comment(self):
-        self.board.add_issue(1, '🤖 In progress', title='login', body='Tracked in ABC-1.')
+        self.board.add_issue(1, 'In progress', title='login', body='Tracked in ABC-1.')
         self.board.comment(1, 'stranger', 'copied: <!-- jira-link ABC-1 -->')
         self.board.comment(1, 'bot', '🤖 linked\n<!-- jira-link ABC-12 -->')
         self.run_step(bs.jira_sync)
@@ -463,7 +490,7 @@ class Jira(Sync):
         self.assertIn('<!-- jira-link ABC-1 -->', self.board.bodies(1)[-1])
 
     def test_a_jira_outage_fails_the_step_and_marks_nothing(self):
-        self.board.add_issue(1, '🤖 In progress', title='ABC-1')
+        self.board.add_issue(1, 'In progress', title='ABC-1')
         self.jira.down = True
         with self.assertRaisesRegex(bs.JiraError, 'HTTP 503'):
             bs.jira_sync(self.ctx())
@@ -487,14 +514,14 @@ class Jira(Sync):
         self.assertIsNone(bs._NoRedirect().redirect_request(None, None, 302, '', {}, 'https://elsewhere'))
 
     def test_an_existing_link_or_comment_is_not_repeated(self):
-        self.board.add_issue(1, '🤖 In progress', title='ABC-1 login')
+        self.board.add_issue(1, 'In progress', title='ABC-1 login')
         self.jira.links['ABC-1'] = [{'object': {'url': 'https://github.com/o/r/issues/1'}}]
         self.board.comment(1, 'bot', '🤖 linked\n<!-- jira-link ABC-1 -->')
         self.run_step(bs.jira_sync)
         self.assertEqual((self.jira.writes, len(self.board.bodies(1))), ([], 1))
 
     def test_unknown_keys_are_reported_once_and_dry_runs_write_nothing(self):
-        self.board.add_issue(1, '🤖 In progress', title='ABC-404 and ABC-1')
+        self.board.add_issue(1, 'In progress', title='ABC-404 and ABC-1')
         _, out, _ = self.run_step(bs.jira_sync, True)
         self.assertIn('issue #1 <-> ABC-1', out)
         self.assertIn('ABC-404 not usable (Jira GET /rest/api/2/issue/ABC-404 -> HTTP 404)', out)
@@ -505,13 +532,13 @@ class Jira(Sync):
 
     def test_links_are_capped_per_run(self):
         for n in range(1, 5):
-            self.board.add_issue(n, '🤖 In progress', title=f'ABC-1 part {n}')
+            self.board.add_issue(n, 'In progress', title=f'ABC-1 part {n}')
         with patch.object(bs, 'MAX_JIRA', 3):
             self.run_step(bs.jira_sync)
         self.assertEqual(len(self.jira.writes), 3)
 
     def test_title_matching_is_opt_in_and_needs_one_unique_summary(self):
-        self.board.add_issue(1, '🤖 In progress', title='Fix the login')
+        self.board.add_issue(1, 'In progress', title='Fix the login')
         self.run_step(bs.jira_sync)
         self.assertEqual((self.jira.writes, self.jira.searches), ([], 0))
         self.config['jira']['match_titles'] = True
@@ -520,16 +547,16 @@ class Jira(Sync):
         self.assertEqual(self.jira.writes, [('ABC-1', 'https://github.com/o/r/issues/1')])
         self.assertEqual(self.jira.searches, 1)
         self.jira.issues['ABC-3'] = ('Fix the login', 'Open')  # now ambiguous
-        self.board.add_issue(2, '🤖 In progress', title='fix the LOGIN')
+        self.board.add_issue(2, 'In progress', title='fix the LOGIN')
         bs.jira_sync(ctx)
         self.assertEqual((len(self.jira.writes), self.jira.searches), (2, 1))  # the cached summaries still match
         ctx.state['jira_titles']['at'] = 0  # an hour later the summaries are read again
-        self.board.add_issue(3, '🤖 In progress', title='Fix the login')
+        self.board.add_issue(3, 'In progress', title='Fix the login')
         bs.jira_sync(ctx)
         self.assertEqual((len(self.jira.writes), self.jira.searches), (2, 2))
 
     def test_off_without_settings_and_said_once_without_a_token(self):
-        self.board.add_issue(1, '🤖 In progress', title='ABC-1')
+        self.board.add_issue(1, 'In progress', title='ABC-1')
         del self.config['jira']
         self.run_step(bs.jira_sync)
         self.config['jira'] = dict(self.JIRA)
@@ -575,13 +602,13 @@ class ClosedPrLabels(Sync):
 
 class Waiting(Sync):
     def test_your_turn_shows_the_kind_then_bots_turn_and_other_cards_are_cleared(self):
-        self.board.add_issue(1, '🧑 Your turn')
+        self.board.add_issue(1, 'Your turn', driver='Bot')
         self.board.comment(1, 'bot', '<!-- gate stage=Plan head=a branch=b plan=p -->')
-        self.board.add_issue(2, '🧑 Your turn', links=[(20, 'OPEN')])
+        self.board.add_issue(2, 'Your turn', driver='Bot', links=[(20, 'OPEN')])
         self.board.issues['20'] = {'number': 20, 'node_id': 'x', 'state': 'open', 'state_reason': None, 'body': '',
                                    'title': 'pr', 'labels': [{'name': 'needs-human:merge'}], 'assignees': []}
-        self.board.add_issue(3, '🤖 In progress', values={'Waiting for': '👍 approve'})
-        self.board.add_issue(4, '🧑 Your turn', values={'Waiting for': '💬 answer'})  # no marker: nothing to show
+        self.board.add_issue(3, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'})
+        self.board.add_issue(4, 'Your turn', driver='Bot', values={'Waiting for': '💬 answer'})  # no marker: nothing to show
         self.run_step(bs.waiting_for)
         self.assertEqual([self.board.value(n, 'Waiting for') for n in (1, 2, 3, 4)], ['👍 approve', '🔀 merge PR', '', ''])
         self.board.comment(1, OWNER, '/devbot approve')
@@ -592,18 +619,20 @@ class Waiting(Sync):
         self.assertEqual(self.board.writes, [], 'a second run changes nothing')
 
     def test_close_proposals_never_count_as_a_wait(self):
-        self.board.add_issue(1, '🧑 Your turn')
+        self.board.add_issue(1, 'Your turn', driver='Bot')
         self.board.comment(1, 'bot', '<!-- close-proposal reason=fixed dup=- pr=4 -->')
         self.run_step(bs.waiting_for)
         self.assertEqual(self.board.value(1, 'Waiting for'), '')
 
 
 class Digest(Sync):
-    def test_lists_everything_waiting_on_a_person_by_kind(self):
-        self.board.add_issue(1, '🧑 Your turn', title='plan it')
+    def test_lists_everything_waiting_on_a_person_by_kind_and_ready_epics(self):
+        self.board.add_issue(1, 'Your turn', driver='Bot', title='plan it')
         self.board.comment(1, 'bot', '🤖 **Your turn**\n<!-- gate stage=Plan head=a branch=b plan=p -->')
-        self.board.add_issue(2, '🧑 Your turn', title='no request')
-        self.board.add_issue(3, '🤖 In progress')
+        self.board.add_issue(2, 'Your turn', driver='Bot', title='no request')
+        self.board.add_issue(3, 'In progress', driver='Bot')
+        self.board.add_issue(8, 'In progress', driver='Human', issue_type='Epic', title='Finish streaming',
+                             sub_issues={'total': 3, 'completed': 3, 'percentCompleted': 100})
         self.board.add_pr(20, labels=('needs-human:merge',))
         self.board.add_pr(21, labels=('needs-human:decision', 'needs-human:merge'))
         self.board.add_issue(9, on_board=False, title='fresh bug')
@@ -612,6 +641,8 @@ class Digest(Sync):
         ctx, out, lines = self.run_step(bs.digest, False, False)
         self.assertIn('[o/r] 4 item(s) waiting on you', out)
         self.assertIn('Backlog, last 7 days: 3 opened, 5 closed (net -2, shrinking)', out)
+        self.assertIn('Epics ready to close (1)', out)
+        self.assertIn('#8 Finish streaming (3/3 sub-issues done)', out)
         self.assertIn('#9 fresh bug', out)
         self.assertIn(f'{gp.WAITING_FOR["approve"]} (1)', out)
         self.assertIn('#2 no request', out)
@@ -621,7 +652,7 @@ class Digest(Sync):
         self.assertEqual(self.board.writes, [])
 
     def test_silent_when_nothing_waits_except_the_weekly_backlog_lines(self):
-        self.board.add_issue(3, '🤖 In progress')
+        self.board.add_issue(3, 'In progress', driver='Bot')
         self.board.search_counts.update(created=1, closed=1)
         _, out, _ = self.run_step(bs.digest, False, False)
         self.assertEqual(out, '')
@@ -630,7 +661,7 @@ class Digest(Sync):
         self.assertIn('(net +0, flat)', out)
 
     def test_digest_flag_runs_only_the_digest(self):
-        self.board.add_issue(1, '🤖 In progress', values={'Waiting for': '👍 approve'})
+        self.board.add_issue(1, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'})
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(bs.main(['--digest'], config=self.config), 0)
         self.assertEqual(self.board.writes, [])
@@ -638,22 +669,22 @@ class Digest(Sync):
 
 class Main(Sync):
     def test_dry_run_prints_and_writes_nothing(self):
-        self.board.add_issue(1, '🤖 In progress', values={'Waiting for': '👍 approve'})
+        self.board.add_issue(1, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'})
         self.board.add_issue(2, on_board=False, body='<!-- bot-created source=o/r#1 -->')
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             code = bs.main(['--dry'], config=self.config)
         self.assertEqual((code, self.board.writes), (0, []))
         self.assertIn('Waiting for 👍 approve -> empty (DRY)', out.getvalue())
-        self.assertIn('1 to 🤖 Inbox', out.getvalue())
+        self.assertIn('1 to Backlog (Bot)', out.getvalue())
 
     def test_only_runs_one_step(self):
-        self.board.add_issue(1, '🤖 In progress', values={'Waiting for': '👍 approve'})
+        self.board.add_issue(1, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'})
         self.board.add_issue(2, on_board=False, body='<!-- bot-created source=o/r#1 -->')
         with contextlib.redirect_stdout(io.StringIO()):
             bs.main(['--only', 'intake'], config=self.config)
         self.assertEqual(self.board.value(1, 'Waiting for'), '👍 approve')
-        self.assertEqual(self.board.value(2, 'Status'), '🤖 Inbox')
+        self.assertEqual((self.board.value(2, 'Status'), self.board.value(2, 'Driver')), ('Backlog', 'Bot'))
 
     def test_a_held_lock_is_reported_and_nothing_runs(self):
         out = io.StringIO()
@@ -666,8 +697,8 @@ class Main(Sync):
 
     def test_each_repository_of_the_board_syncs_with_its_own_state(self):
         self.config = {**self.config, 'primary': 'o/r', 'repositories': {'o/r': {}, 'o/s': {}}}
-        self.board.add_issue(1, '🤖 In progress', values={'Waiting for': '👍 approve'})
-        self.board.add_issue(5, '🤖 In progress', values={'Waiting for': '👍 approve'}, repo='o/s')
+        self.board.add_issue(1, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'})
+        self.board.add_issue(5, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'}, repo='o/s')
         with contextlib.redirect_stdout(io.StringIO()):
             code = bs.main([], config=self.config)
         self.assertEqual((code, self.board.value(1, 'Waiting for'), self.board.value(5, 'Waiting for')), (0, '', ''))
@@ -678,7 +709,7 @@ class Main(Sync):
                                         'o/s')['branch_template'], 'x/{n}')
 
     def test_cards_from_a_repository_nobody_serves_are_reported_once_a_day(self):
-        self.board.add_issue(1, '🤖 In progress', repo='o/x')
+        self.board.add_issue(1, 'In progress', driver='Bot', repo='o/x')
         outs = []
         for _ in range(2):
             out = io.StringIO()
@@ -693,7 +724,7 @@ class Main(Sync):
             bs.main([], config=config(owners=()))
 
     def test_a_failing_step_is_loud_and_the_others_still_run(self):
-        self.board.add_issue(1, '🤖 In progress', values={'Waiting for': '👍 approve'})
+        self.board.add_issue(1, 'In progress', driver='Bot', values={'Waiting for': '👍 approve'})
         out = io.StringIO()
         with patch.object(bs, 'reconcile', side_effect=RuntimeError('boom')), contextlib.redirect_stdout(out):
             code = bs.main([], config=self.config)

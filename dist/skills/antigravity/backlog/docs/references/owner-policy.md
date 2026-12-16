@@ -67,13 +67,15 @@ gaps found by the design scan and the review findings of every severity.
 - **New backlog items: zero without the owner's explicit approval.** Propose
   one only for (a) a genuine defect outside this item's problem that cannot
   be fixed in this PR without changing an unrelated module's behaviour, or
-  (b) an epic-sized item, where the Design gate proposes a split into 2–3
-  items with one-line goals (more than three means an umbrella; recommend
-  closing it after the split). Before proposing, search open issues
-  (`gh issue list --search <key words>`) and propose extending a matching
-  one instead. Proposals go in the next gate, or in the PR body under
-  `## Proposed new issues (need your OK)`; nothing is filed until the
-  owner approves.
+  (b) an epic-sized item, where the Plan/Escalation gate proposes a split into
+  2–3 child leaf items with one-line goals and recommends keeping or promoting
+  the parent issue as a `Type: Epic` (`Driver = Human`) container, linking the
+  approved child issues under it as native GitHub Sub-issues (`gh-project.py
+  link-subissue`). Never create an Epic with `<!-- bot-created -->`. Before
+  proposing, search open issues (`gh issue list --search <key words>`) and
+  propose extending a matching one instead. Proposals go in the next gate, or
+  in the PR body under `## Proposed new issues (need your OK)`; nothing is
+  filed until the owner approves.
 - **Review Minors** are fixed in the same round when small (rename, doc,
   test, roughly under 30 lines); otherwise dropped with one line under
   `## Considered and not done` in the PR body. Minors are never filed and

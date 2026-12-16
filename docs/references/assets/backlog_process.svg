@@ -1,0 +1,246 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="spine-flow" viewBox="0 0 728 1840" width="728" height="1840" role="img" aria-labelledby="flow-title flow-desc">
+<title id="flow-title">Spine backlog: from intake to merge</title>
+<desc id="flow-desc">Leads accept work. Developers drive by default. Bots can drive leaf issues, pausing in Your turn for answers, approval or a merge. The triage bot stops at Ready. Only the owner moves work to Up next for the work bot and merges its pull request.</desc>
+<style>
+.spine-flow{
+ display:block;width:100%;max-width:728px;height:auto;
+ --fg:var(--foreground,#f3f6ff);--mut:var(--muted-foreground,#bdc7da);
+ --panel:var(--card,#171e2a);--tile:var(--secondary,#222d3e);
+ --rule:var(--border,#394659);--blue:var(--info,#83caff);
+ --teal:var(--success,#68deb2);--gold:var(--warning,#ffc469);
+ --warm:var(--warning-surface,#362b1e);--base:var(--code-background,#111827);
+ --ink:var(--primary,var(--fg));--violet:var(--accent,#b5a6ff);
+ --wash:var(--accent-surface,#292742);--red:var(--destructive,#ff9d99);
+ --rose:var(--destructive-surface,#40272c);
+ font-family:var(--font-sans,"Noto Sans",Arial,sans-serif);
+}
+@media(prefers-color-scheme:light){
+ .spine-flow{--fg:var(--foreground,#152437);--mut:var(--muted-foreground,#475971);
+ --panel:var(--card,#fff);--tile:var(--secondary,#f3f6fb);--rule:var(--border,#cfdae7);
+ --blue:var(--info,#075fa8);--teal:var(--success,#007255);--gold:var(--warning,#965000);
+ --warm:var(--warning-surface,#fff3da);--base:var(--code-background,#f2f5fa);
+ --violet:var(--accent,#5742b6);--wash:var(--accent-surface,#f0edff);
+ --red:var(--destructive,#a63535);--rose:var(--destructive-surface,#ffeded)}
+}
+.spine-flow text{fill:var(--fg);font-size:12px}
+.spine-flow .sub{fill:var(--mut);font-size:11.5px}
+.spine-flow .head{font-size:14px;font-weight:720}
+.spine-flow .bold{font-weight:680}
+.spine-flow .status{font-size:16px;font-weight:740}
+.spine-flow .tag{font-size:10.5px;font-weight:730;letter-spacing:.7px}
+.spine-flow .label{font-size:10.5px;font-weight:660}
+.spine-flow .code{font-family:var(--font-mono,"DejaVu Sans Mono",monospace);font-size:11px}
+.spine-flow .sm{font-size:11px}
+.spine-flow .blue{fill:var(--blue)} .spine-flow .teal{fill:var(--teal)}
+.spine-flow .gold{fill:var(--gold)} .spine-flow .mut{fill:var(--mut)}
+.spine-flow .red{fill:var(--red)} .spine-flow .ink{fill:var(--ink)}
+.spine-flow .frame{rx:var(--radius,14px)}
+</style>
+<g aria-label="Epics and sub-issues">
+<rect x="1" y="1" width="357" height="243" rx="14" fill="var(--panel)" stroke="var(--rule)" class="frame"/>
+<text x="18" y="30" class="head" text-anchor="start">Epics &amp; sub-issues</text>
+<rect x="255" y="13" width="85" height="23" rx="11.5" fill="var(--tile)" stroke="none" />
+<text x="297.5" y="28" class="label mut" text-anchor="middle">Type: Epic</text>
+<path d="M26 65V131Q26 138 33 138H43M26 87Q26 94 33 94H43" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="20" y="53" width="12" height="12" rx="3" fill="var(--blue)" stroke="none" />
+<text x="43" y="63" class="bold" text-anchor="start">Epic</text>
+<text x="83" y="63" class="sub" text-anchor="start">proj-spine  ·  Always Driver = Human</text>
+<text x="51" y="98" class="bold" text-anchor="start">Leaf issue</text>
+<text x="130" y="98" class="sub" text-anchor="start">Human or Bot</text>
+<text x="51" y="116" class="sub" text-anchor="start">proj-spine or spine-web-frontend</text>
+<text x="51" y="142" class="bold" text-anchor="start">Story</text>
+<text x="96" y="142" class="sub" text-anchor="start">Optional · Human</text>
+<path d="M203 138H222m-5 -5 5 5-5 5" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+<text x="232" y="142" class="bold" text-anchor="start">Sub-issue</text>
+<text x="298" y="142" class="sub" text-anchor="start">Leaf</text>
+<path d="M18 166H341" fill="none" stroke="var(--rule)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="18" y="191" class="bold" text-anchor="start">Bots only work on leaf issues.</text>
+<text x="18" y="218" class="sub" text-anchor="start">Root PR:</text>
+<text x="77" y="218" class="code blue" text-anchor="start">Closes #&lt;leaf></text>
+<text x="185" y="218" class="sub" text-anchor="start">+</text>
+<text x="203" y="218" class="code blue" text-anchor="start">Part of #&lt;epic></text>
+</g>
+<g aria-label="Open intake and lead review">
+<rect x="370" y="1" width="357" height="243" rx="14" fill="var(--panel)" stroke="var(--rule)" class="frame"/>
+<text x="388" y="30" class="head" text-anchor="start">Open intake</text>
+<path d="M490 25H513m-5 -5 5 5-5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="526" y="30" class="head" text-anchor="start">Lead review</text>
+<rect x="387" y="45" width="323" height="51" rx="9" fill="var(--tile)" stroke="none" />
+<text x="399" y="65" class="bold" text-anchor="start">Inbox</text>
+<text x="449" y="65" class="sub" text-anchor="start">Anyone can file bugs or ideas.</text>
+<text x="399" y="83" class="sub" text-anchor="start">Driver = Human by default</text>
+<path d="M407 96V178Q407 186 415 186H423M407 114Q407 121 415 121H423M407 146Q407 153 415 153H423" fill="none" stroke="var(--mut)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+<text x="432" y="125" class="sub" text-anchor="start">Junk or duplicate</text>
+<path d="M551 121H585m-5 -5 5 5-5 5" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="600" y="109" width="110" height="23" rx="11.5" fill="var(--rose)" stroke="none" />
+<text x="655" y="124" class="label red" text-anchor="middle">Canceled</text>
+<text x="432" y="157" class="sub" text-anchor="start">Someday</text>
+<path d="M551 153H585m-5 -5 5 5-5 5" fill="none" stroke="var(--mut)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="600" y="141" width="110" height="23" rx="11.5" fill="var(--tile)" stroke="none" />
+<text x="655" y="156" class="label mut" text-anchor="middle">Later</text>
+<text x="432" y="189" class="bold" text-anchor="start">Accepted</text>
+<path d="M551 185H585m-5 -5 5 5-5 5" fill="none" stroke="var(--blue)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="600" y="173" width="110" height="23" rx="11.5" fill="var(--tile)" stroke="none" />
+<text x="655" y="188" class="label blue" text-anchor="middle">Backlog</text>
+<text x="388" y="223" class="bold" text-anchor="start">Choose a driver:</text>
+<text x="503" y="223" class="sub" text-anchor="start">Human or Bot (leaf issues only)</text>
+</g>
+<g aria-label="Path A: Human">
+<rect x="1" y="260" width="726" height="409" rx="14" fill="var(--panel)" stroke="var(--rule)" class="frame"/>
+<rect x="18" y="274" width="26" height="26" rx="7" fill="var(--tile)" stroke="none" />
+<text x="31" y="293" class="head blue" text-anchor="middle">A</text>
+<text x="56" y="292" class="head" text-anchor="start">Human-driven</text>
+<rect x="192" y="276" width="155" height="23" rx="11.5" fill="var(--tile)" stroke="none" />
+<text x="269.5" y="291" class="label blue" text-anchor="middle">Driver = Human · default</text>
+<text x="708" y="292" class="sub" text-anchor="end">Developers own every step.</text>
+<rect x="18" y="319" width="212" height="106" rx="9" fill="var(--tile)" stroke="none" />
+<text x="124" y="344" class="head ink" text-anchor="middle">Backlog</text>
+<text x="124" y="368" class="bold" text-anchor="middle">Lead accepted.</text>
+<text x="124" y="389" class="sub" text-anchor="middle">Needs scoping.</text>
+<path d="M236 368h16m-5 -5 5 5-5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="258" y="319" width="212" height="106" rx="9" fill="var(--tile)" stroke="none" />
+<text x="364" y="344" class="head ink" text-anchor="middle">Ready</text>
+<text x="364" y="368" class="bold blue" text-anchor="middle">Shaped, not yet committed.</text>
+<text x="364" y="389" class="sub" text-anchor="middle">Clear scope, acceptance</text>
+<text x="364" y="407" class="sub" text-anchor="middle">criteria, Priority &amp; Fix version.</text>
+<path d="M476 368h16m-5 -5 5 5-5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="498" y="319" width="212" height="106" rx="9" fill="var(--tile)" stroke="none" />
+<text x="604" y="344" class="head ink" text-anchor="middle">Up next</text>
+<text x="604" y="368" class="bold gold" text-anchor="middle">Committed short queue.</text>
+<text x="604" y="389" class="sub" text-anchor="middle">The lead or owner decides</text>
+<text x="604" y="407" class="sub" text-anchor="middle">what gets pulled next.</text>
+<path d="M604 426v7q0 8-8 8H132q-8 0-8 8v6m-5 -5 5 5 5-5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="18" y="459" width="212" height="98" rx="9" fill="var(--tile)" stroke="none" />
+<text x="124" y="484" class="head ink" text-anchor="middle">In progress</text>
+<text x="124" y="506" class="sub" text-anchor="middle">Dev pulls and builds solo or</text>
+<text x="124" y="524" class="sub" text-anchor="middle">with AI. Draft PRs stay here.</text>
+<text x="124" y="542" class="sub" text-anchor="middle">Bots stay out.</text>
+<path d="M236 508h16m-5 -5 5 5-5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="258" y="459" width="212" height="98" rx="9" fill="var(--tile)" stroke="none" />
+<text x="364" y="484" class="head ink" text-anchor="middle">In review</text>
+<text x="364" y="506" class="sub" text-anchor="middle">A non-draft PR moves the</text>
+<text x="364" y="524" class="sub" text-anchor="middle">issue here automatically.</text>
+<path d="M476 508h16m-5 -5 5 5-5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="498" y="459" width="212" height="98" rx="9" fill="var(--tile)" stroke="none" />
+<text x="604" y="484" class="head teal" text-anchor="middle">Done</text>
+<text x="604" y="506" class="sub" text-anchor="middle">Dev merges the PR.</text>
+<text x="604" y="524" class="sub" text-anchor="middle">The issue auto-closes.</text>
+<path d="M364 557v14" fill="none" stroke="var(--blue)" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="58" y="571" width="612" height="49" rx="21" fill="none" stroke="var(--blue)" stroke-dasharray="4 4"/>
+<text x="81" y="599" class="bold blue" text-anchor="start">Optional bot assist</text>
+<text x="238" y="591" class="sub" text-anchor="start">Add review-bot:queued or comment on the PR:</text>
+<text x="238" y="609" class="code" text-anchor="start">/devbot review   or   /devbot fix</text>
+<text x="364" y="649" class="sub" text-anchor="middle">Blocked on someone? Add the blocked label — don’t use Your turn.</text>
+</g>
+<g aria-label="Path B: Bot" transform="translate(0 136)">
+<rect x="1" y="549" width="726" height="1059" rx="14" fill="var(--panel)" stroke="var(--rule)" class="frame"/>
+<rect x="18" y="563" width="26" height="26" rx="7" fill="var(--tile)" stroke="none" />
+<text x="31" y="582" class="head blue" text-anchor="middle">B</text>
+<text x="56" y="581" class="head" text-anchor="start">Bot-driven</text>
+<rect x="192" y="565" width="155" height="23" rx="11.5" fill="var(--tile)" stroke="none" />
+<text x="269.5" y="580" class="label blue" text-anchor="middle">Driver = Bot · leaf issues</text>
+<text x="708" y="581" class="sub" text-anchor="end">Bots drive. You answer, approve and merge.</text>
+<rect x="438" y="606" width="272" height="891" rx="14" fill="var(--warm)" stroke="var(--gold)" stroke-opacity=".55"/>
+<rect x="456" y="625" width="6" height="19" rx="2" fill="var(--gold)" stroke="none" />
+<rect x="466" y="625" width="6" height="19" rx="2" fill="var(--gold)" stroke="none" />
+<text x="482" y="641" class="status gold" text-anchor="start">Your turn</text>
+<text x="595" y="640" class="tag gold" text-anchor="start">PAUSE BUCKET</text>
+<text x="456" y="665" class="sub" text-anchor="start">The bot stops and frees its slot.</text>
+<text x="35" y="639" class="status" text-anchor="start">Main track</text>
+<text x="35" y="664" class="sub" text-anchor="start">Follow the card down the board.</text>
+<rect x="18" y="688" width="352" height="134" rx="11" fill="var(--tile)" stroke="var(--rule)" />
+<text x="36" y="714" class="tag blue" text-anchor="start">PHASE 1   ·   TRIAGE</text>
+<text x="36" y="742" class="status" text-anchor="start">Backlog</text>
+<text x="36" y="766" class="sub" text-anchor="start">The triage bot reads the parent Epic, checks for</text>
+<text x="36" y="786" class="sub" text-anchor="start">duplicates and fills in missing fields.</text>
+<text x="36" y="806" class="sub" text-anchor="start">It checks whether the issue is ready for work.</text>
+<path d="M99 824v31m-5 -5 5 5 5-5" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="119" y="845" class="bold blue" text-anchor="start">Bot moves clear item</text>
+<rect x="18" y="860" width="352" height="98" rx="11" fill="var(--tile)" stroke="var(--rule)" />
+<text x="36" y="883" class="tag blue" text-anchor="start">SHAPED POOL</text>
+<text x="36" y="909" class="status" text-anchor="start">Ready</text>
+<text x="36" y="930" class="bold blue" text-anchor="start">Bot stops here.</text>
+<text x="36" y="947" class="sub" text-anchor="start">Actionable issues wait in the Ready list.</text>
+<path d="M99 960v39m-5 -5 5 5 5-5" fill="none" stroke="var(--gold)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="112" y="968" width="194" height="26" rx="13" fill="var(--warm)" stroke="none" />
+<text x="209" y="985" class="bold gold" text-anchor="middle">Owner chooses from Ready</text>
+<rect x="18" y="1004" width="352" height="102" rx="11" fill="var(--tile)" stroke="var(--rule)" />
+<text x="36" y="1027" class="tag blue" text-anchor="start">PHASE 2   ·   QUEUED</text>
+<text x="36" y="1053" class="status" text-anchor="start">Up next</text>
+<text x="36" y="1075" class="bold" text-anchor="start">Only the owner can move an issue here.</text>
+<text x="36" y="1094" class="sub" text-anchor="start">Work bot pulls by priority when WIP &lt; 2.</text>
+<path d="M194 1108v24m-5 -5 5 5 5-5" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+<g transform="translate(0 160)">
+<rect x="18" y="976" width="352" height="174" rx="11" fill="var(--tile)" stroke="var(--rule)" />
+<text x="36" y="1002" class="tag blue" text-anchor="start">PHASE 3   ·   BUILD</text>
+<text x="36" y="1030" class="status" text-anchor="start">In progress</text>
+<path d="M194 1152v24m-5 -5 5 5 5-5" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+<rect x="268" y="989" width="85" height="23" rx="11.5" fill="var(--panel)" stroke="none" />
+<text x="310.5" y="1004" class="label blue" text-anchor="middle">WIP ≤ 2</text>
+<text x="36" y="1056" class="bold" text-anchor="start">Bot plans, codes, tests and opens a PR.</text>
+<path d="M36 1073H352" fill="none" stroke="var(--rule)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="36" y="1097" class="sub" text-anchor="start">Small fix: skip plan approval.</text>
+<text x="36" y="1120" class="sub" text-anchor="start">Investigation: no PR.</text>
+<text x="36" y="1138" class="sub" text-anchor="start">Approved findings go straight to Done.</text>
+<rect x="18" y="1180" width="352" height="138" rx="11" fill="var(--tile)" stroke="var(--rule)" />
+<text x="36" y="1206" class="tag blue" text-anchor="start">PHASE 4   ·   REVIEW</text>
+<text x="36" y="1234" class="status" text-anchor="start">In review</text>
+<text x="36" y="1261" class="bold" text-anchor="start">Review bot ↔ Fix bot</text>
+<text x="36" y="1282" class="sub" text-anchor="start">Up to five rounds of changes.</text>
+<text x="36" y="1303" class="sub" text-anchor="start">The owner makes the final call.</text>
+</g>
+<rect x="453" y="688" width="242" height="134" rx="11" fill="var(--panel)" stroke="var(--gold)" stroke-opacity=".4"/>
+<text x="468" y="716" class="head gold" text-anchor="start">💬  Answer</text>
+<path d="M371 728H450m-5 -5 5 5-5 5" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="407" y="718" class="label gold" text-anchor="middle">Ask</text>
+<path d="M452 792H373m5 -5 -5 5 5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="409" y="782" class="label blue" text-anchor="middle">Reply</text>
+<text x="468" y="740" class="sub" text-anchor="start">Missing details?</text>
+<text x="468" y="759" class="code" text-anchor="start">/devbot answer: …</text>
+<text x="468" y="785" class="sub" text-anchor="start">48h close check: keep it open?</text>
+<text x="468" y="804" class="code" text-anchor="start">/devbot keep  or  /devbot close</text>
+<path d="M464 943H682" fill="none" stroke="var(--gold)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".35"/>
+<text x="574" y="974" class="sub" text-anchor="middle">Reply on the issue or PR.</text>
+<text x="574" y="995" class="bold gold" text-anchor="middle">Follow the arrow back to resume.</text>
+<path d="M464 1020H682" fill="none" stroke="var(--gold)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".35"/>
+<g transform="translate(0 160)">
+<rect x="453" y="976" width="242" height="174" rx="11" fill="var(--panel)" stroke="var(--gold)" stroke-opacity=".4"/>
+<text x="468" y="1004" class="head gold" text-anchor="start">👍  Approve  /  🛠️  Unblock</text>
+<path d="M371 1016H450m-5 -5 5 5-5 5" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="407" y="1006" class="label gold" text-anchor="middle">Pause</text>
+<path d="M452 1120H373m5 -5 -5 5 5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="409" y="1110" class="label blue" text-anchor="middle">Resume</text>
+<text x="468" y="1027" class="sub" text-anchor="start">Review a plan, split or blocker.</text>
+<text x="468" y="1053" class="code" text-anchor="start">/devbot approve</text>
+<text x="468" y="1074" class="code" text-anchor="start">/devbot revise: …</text>
+<text x="468" y="1095" class="code" text-anchor="start">/devbot unblock: …</text>
+<path d="M468 1110H679" fill="none" stroke="var(--rule)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="468" y="1134" class="code" text-anchor="start">/devbot discuss</text>
+<text x="587" y="1134" class="sub" text-anchor="start">to pause</text>
+<rect x="453" y="1180" width="242" height="138" rx="11" fill="var(--panel)" stroke="var(--gold)" stroke-opacity=".4"/>
+<text x="468" y="1208" class="head gold" text-anchor="start">🔀  Merge PR  /  ⚖️  Decide</text>
+<path d="M371 1220H450m-5 -5 5 5-5 5" fill="none" stroke="var(--gold)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="407" y="1210" class="label gold" text-anchor="middle">Decide</text>
+<path d="M452 1288H373m5 -5 -5 5 5 5" fill="none" stroke="var(--blue)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+<text x="409" y="1278" class="label blue" text-anchor="middle">Retry</text>
+<text x="468" y="1234" class="sub" text-anchor="start">Decision needed? Request fixes.</text>
+<text x="468" y="1254" class="code" text-anchor="start">/devbot fix</text>
+<text x="468" y="1284" class="bold teal" text-anchor="start">Owner merges the ready PR.</text>
+<text x="468" y="1303" class="sub" text-anchor="start">Bots never merge.</text>
+<rect x="18" y="1360" width="352" height="71" rx="11" fill="var(--tile)" stroke="var(--teal)" />
+<text x="36" y="1389" class="status teal" text-anchor="start">Done</text>
+<text x="36" y="1414" class="sub" text-anchor="start">Merge closes the issue. The board updates.</text>
+<path d="M574 1319V1384Q574 1396 562 1396H373m6 -6 -6 6 6 6" fill="none" stroke="var(--teal)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+<text x="470" y="1383" class="bold teal" text-anchor="middle">Owner merges</text>
+</g>
+</g>
+<g aria-label="Switching drivers and views" transform="translate(0 296)">
+<rect x="1" y="1464" width="726" height="79" rx="12" fill="var(--panel)" stroke="var(--rule)" />
+<text x="17" y="1490" class="bold" text-anchor="start">Switch anytime</text>
+<text x="148" y="1490" class="sub" text-anchor="start">Driver: Human ↔ Bot. Taking over a bot PR? Remove the label</text>
+<text x="501" y="1490" class="code" text-anchor="start">fix-bot:owns-branch</text>
+<path d="M17 1503H711" fill="none" stroke="var(--rule)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
+<text x="17" y="1528" class="bold" text-anchor="start">Same columns</text>
+<text x="148" y="1528" class="sub" text-anchor="start">GitHub &amp; Enzyme:  Inbox  ·  Human Board  ·  Bot Pipeline  ·  Your Turn  ·  Epics</text>
+</g>
+</svg>

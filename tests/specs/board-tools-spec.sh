@@ -39,10 +39,11 @@ import json, sys
 sys.path.insert(0, sys.argv[1])
 from fake_github import FakeBoard
 b = FakeBoard()
-b.add_issue(5, '🤖 In progress', title='five')
-b.add_issue(6, '🧑 Your turn', title='six')
+b.add_issue(5, 'In progress', driver='Bot', title='five')
+b.add_issue(6, 'Your turn', driver='Bot', title='six')
 b.comment(6, 'bot', '🤖 **Needs your approval: plan**\n<!-- gate stage=Plan head=a branch=b plan=p -->')
 b.add_issue(7, on_board=False, body='<!-- bot-created source=o/r#1 -->')
+b.add_issue(8, 'Backlog', driver='Human', issue_type='Epic', title='parent epic')
 json.dump(b.__dict__, open(sys.argv[2], 'w'), ensure_ascii=False)
 PYEOF
 printf '#!/usr/bin/env bash\nexec %q %q "$@"\n' "$PY" "$ROOT/tests/scripts/fake_github.py" > "$TMP/gh"
@@ -70,7 +71,11 @@ else
   check "$OUT" "owner-controlled" "Up next needs --ack-reply"
 fi
 OUT="$(gp gh-project.py move 5 '🧑 Your turn' --comment 'Needs your help: blocked' --expect '🤖 In progress')"
-check "$OUT" '"value": "Your turn"' "move accepts board names for the status and --expect"
+check "$OUT" '"value": "Your turn"' "move accepts legacy board names for the status and --expect"
+OUT="$(gp gh-project.py views)"
+check "$OUT" '"views":' "views prints project views and field databaseIds"
+OUT="$(gp gh-project.py link-subissue 8 5)"
+check "$OUT" '"ok": true' "link-subissue attaches child issue under parent Epic"
 gp gh-project.py set 5 'Waiting for' unblock >/dev/null
 OUT="$(gp gh-project.py list)"
 check "$OUT" '"waiting_for": "🛠️ unblock"' "set N 'Waiting for' VALUE writes the display field"
@@ -88,7 +93,7 @@ OUT="$(gp gh-project.py labels --dry)"
 check "$OUT" "create review-bot:queued" "labels --dry plans the workflow labels"
 
 OUT="$(gp board-sync.py --dry)"
-check "$OUT" "1 to 🤖 Inbox" "board-sync --dry: a bot-created issue goes to Inbox"
+check "$OUT" "1 to Backlog (Bot)" "board-sync --dry: a bot-created leaf issue goes to Backlog (Bot)"
 check "$OUT" "#6: Waiting for empty -> 👍 approve" "board-sync --dry: Waiting for follows the newest bot marker"
 gp board-sync.py >/dev/null
 OUT="$(gp gh-project.py list)"

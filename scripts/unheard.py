@@ -176,6 +176,7 @@ def issue_reason(c, item, owners, listened, handles, labels=(), kind=None, propo
     ('answer' | 'approve' | 'unblock' | None, gh-project.py wait_kind): triage reads `answer`, the work dispatcher
     the other kinds. Gate replies (approve, revise, discuss, reject) count from owners only."""
     status, prs, h = item['status'], item.get('prs') or [], handles[0]
+    driver = item.get('driver') or 'Human'
     board = lambda s: gp.board_value('Status', s)  # noqa: E731
     who = login(c)
     cmd = command_of(c.get('body'), handles, ISSUE_VERBS)
@@ -188,8 +189,18 @@ def issue_reason(c, item, owners, listened, handles, labels=(), kind=None, propo
             return None  # people talking to each other
         return (f'I only take instructions on this item from the owners ({names(owners)}), its assignees and '
                 "the board's listed responders.", 'Ask one of them to make the request here.')
+    if driver != 'Bot' and status not in ('In review', 'Your turn'):
+        if not addressed:
+            return None  # developers collaborate freely on Human-driven cards
+        return ('This card has `Driver = Human`, so no bot acts on it.',
+                f'Set `Driver = Bot` on an accepted leaf issue in {board("Backlog")} to hand it to the pipeline.')
+    if status == 'Backlog' and driver == 'Bot':
+        return None  # triage reads the whole thread of an untriaged Driver = Bot card in Backlog
     if status == 'Inbox':
-        return None  # triage reads the whole thread of an untriaged card
+        if not addressed:
+            return None
+        return (f'This card is in {board("Inbox")} (open intake); no bot reads or acts on it.',
+                f'A lead must accept it into {board("Backlog")} and set `Driver = Bot` to have it triaged.')
     if status == 'Your turn' and kind == 'answer':
         if cmd and cmd[2] and cmd[1] == 'answer':
             return None  # triage acts on it
@@ -214,26 +225,23 @@ def issue_reason(c, item, owners, listened, handles, labels=(), kind=None, propo
     if status in ('Ready', 'Up next'):
         return (wrong + f'No bot reads comments on cards in {board(status)}. A later design step sees them only '
                 'as background; it does not carry out requests in them.',
-                f'To change what triage agreed, move the card back to {board("Inbox")}; triage re-reads the thread '
+                f'To change what triage agreed, move the card back to {board("Backlog")}; triage re-reads the thread '
                 'within a few minutes.')
     if status == 'In review' or (status == 'Your turn' and prs):
         where = ', '.join(f'#{p}' for p in prs) or 'its pull request'
         return (wrong + f'Work on this item continues on {where}, so comments here are not read.',
                 f'Comment on the pull request instead: start a comment there with `{h} fix` and your instructions '
                 f'below it to have the fix bot change code, or `{h} review` to re-run the review.')
-    if status == 'Backlog':
-        return (wrong + f'This card is in {board("Backlog")}; no bot reads or acts on it.',
-                f'Move it to {board("Inbox")} to have it triaged.')
     if status == gp.PARKED_STATUS:
         return (wrong + f'This card is parked in {board(gp.PARKED_STATUS)}; bots leave it alone.',
-                f'Move it to {board("Inbox")} to have it triaged again.')
+                f'Move it to {board("Backlog")} with `Driver = Bot` to have it triaged again.')
     if status in ('Done', 'Canceled'):
         if not addressed:
             return None  # remarks and closing notes on finished items are not requests
         return (wrong + 'This item is finished, so comments here are not read.',
                 'Open a new issue for anything still needed.')
     return (wrong + f'No bot reads comments on cards in {board(status)}.',
-            f'Move the card to {board("Inbox")} to have it triaged again.')
+            f'Move the card to {board("Backlog")} with `Driver = Bot` to have it triaged again.')
 
 
 def pr_reason(c, label, owners, handles, allowed, fork=False):

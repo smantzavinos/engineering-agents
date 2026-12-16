@@ -39,12 +39,12 @@ def c(i, body, who='dev', at='2026-01-01T00:30:00Z', eyes=0):
             'html_url': f'https://github.com/o/r/issues/1#issuecomment-{i}'}
 
 
-def item(status, prs=()):
-    return {'number': 1, 'status': status, 'prs': list(prs)}
+def item(status, prs=(), driver='Bot'):
+    return {'number': 1, 'status': status, 'driver': driver, 'prs': list(prs)}
 
 
-def reason(comment, status, kind=None, prs=(), listened=(OWNER, 'dev'), proposal=False, labels=()):
-    return uh.issue_reason(comment, item(status, prs), OWNERS, set(listened), H, labels, kind, proposal)
+def reason(comment, status, kind=None, prs=(), listened=(OWNER, 'dev'), proposal=False, labels=(), driver='Bot'):
+    return uh.issue_reason(comment, item(status, prs, driver=driver), OWNERS, set(listened), H, labels, kind, proposal)
 
 
 class Pending(unittest.TestCase):
@@ -76,8 +76,14 @@ class IssueReasons(unittest.TestCase):
         why, todo = reason(c(1, 'please also handle y'), 'In progress')
         self.assertIn('in the middle of a step', why)
         self.assertIn('/devbot revise', todo)
-        self.assertIsNone(reason(c(1, 'more context'), 'Inbox'))
+        self.assertIsNone(reason(c(1, 'more context'), 'Backlog', driver='Bot'))
         self.assertIsNone(reason(c(1, '/devbot answer: 1 yes'), 'Your turn', kind='answer'))
+
+    def test_human_driven_cards_stay_silent_unless_addressed(self):
+        self.assertIsNone(reason(c(1, 'working on this now'), 'In progress', driver='Human'))
+        why, todo = reason(c(1, '/devbot approve', OWNER), 'In progress', driver='Human')
+        self.assertIn('Driver = Human', why)
+        self.assertIn('Driver = Bot', todo)
 
     def test_answers_without_the_command_are_explained(self):
         why, todo = reason(c(1, 'yes to all'), 'Your turn', kind='answer')
@@ -115,8 +121,9 @@ class IssueReasons(unittest.TestCase):
         self.assertIsNone(reason(c(1, 'thanks!'), 'Done'))
         self.assertIn('finished', reason(c(1, '/devbot revise: more'), 'Done')[0])
 
-    def test_backlog_and_later_say_how_to_get_triage(self):
-        self.assertIn(gp.board_value('Status', 'Inbox'), reason(c(1, 'x'), 'Backlog')[1])
+    def test_inbox_and_later_say_how_to_get_triage(self):
+        self.assertIsNone(reason(c(1, 'raw thought'), 'Inbox', driver='Bot'))
+        self.assertIn(gp.board_value('Status', 'Backlog'), reason(c(1, '/devbot answer: hi'), 'Inbox', driver='Bot')[1])
         self.assertIn('parked', reason(c(1, 'x'), gp.PARKED_STATUS)[0])
 
 
@@ -182,7 +189,7 @@ class Runs(unittest.TestCase):
         return out.getvalue()
 
     def test_one_reply_per_batch_with_marker_and_new_issue_tip_then_silence(self):
-        self.board.add_issue(1, '🤖 In progress', assignees=('dev',))
+        self.board.add_issue(1, 'In progress', driver='Bot', assignees=('dev',))
         self.board.comment(1, 'dev', 'please also handle y', created='2026-01-01T00:30:00Z')
         self.board.comment(1, OWNER, 'and open an issue for the crash', created='2026-01-01T00:31:00Z')
         self.run_unheard()
@@ -197,14 +204,14 @@ class Runs(unittest.TestCase):
         self.assertEqual(len(self.board.bodies(1)), 1)  # answered comments are never answered again
 
     def test_dry_runs_write_nothing(self):
-        self.board.add_issue(1, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', driver='Bot')
         self.board.comment(1, OWNER, 'please also handle y', created='2026-01-01T00:30:00Z')
         out = self.run_unheard(dry=True)
         self.assertIn('would reply on #1', out)
         self.assertEqual(self.board.writes, [])
 
     def test_an_unprefixed_bot_comment_gets_the_emoji_and_a_person_s_does_not(self):
-        self.board.add_issue(1, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', driver='Bot')
         mine = self.board.comment(1, 'bot', '**Your turn**\n<!-- gate stage=Plan -->', created='2026-01-01T00:30:00Z')
         theirs = self.board.comment(1, OWNER, 'note <!-- mine -->', created='2026-01-01T00:31:00Z')
         self.run_unheard()
@@ -212,7 +219,7 @@ class Runs(unittest.TestCase):
         self.assertFalse(theirs['body'].startswith('🤖'))
 
     def test_style_problems_of_bot_comments_are_logged_once(self):
-        self.board.add_issue(1, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', driver='Bot')
         self.board.comment(1, 'bot', '🤖 hello\n<!-- gate stage=Plan -->', created='2026-01-01T00:30:00Z')
         style = types.SimpleNamespace(lint=lambda body: ['no headline'], infer_kind=lambda body: 'gate')
         with patch.dict(sys.modules, {'comment_style': style}):
@@ -224,7 +231,7 @@ class Runs(unittest.TestCase):
         self.assertIn('no headline', log[0])
 
     def test_pr_commands_from_assignees_are_left_to_the_sweep_and_strangers_are_told(self):
-        self.board.add_issue(5, '🤖 In progress', assignees=('dev',))
+        self.board.add_issue(5, 'In progress', driver='Bot', assignees=('dev',))
         self.board.add_pr(9, closes=(5,))
         self.board.comment(9, 'dev', '/devbot fix', created='2026-01-01T00:30:00Z')
         self.board.comment(9, 'mallory', '/devbot review', created='2026-01-01T00:31:00Z')
@@ -235,7 +242,7 @@ class Runs(unittest.TestCase):
         self.assertIn('the people working on it (@dev, @helper)', bodies[0])
 
     def test_assignees_of_an_issue_in_another_repository_are_not_people_of_the_pr(self):
-        self.board.add_issue(5, '🤖 In progress', assignees=('dev',))
+        self.board.add_issue(5, 'In progress', driver='Bot', assignees=('dev',))
         self.board.add_pr(9, closes=('someone/else#5',))
         self.board.comment(9, 'dev', '/devbot fix', created='2026-01-01T00:30:00Z')
         self.run_unheard(only='prs')
@@ -245,7 +252,7 @@ class Runs(unittest.TestCase):
 
     def test_one_failing_item_does_not_stop_the_others_and_is_read_again(self):
         for n in (1, 2):
-            self.board.add_issue(n, '🤖 In progress')
+            self.board.add_issue(n, 'In progress', driver='Bot')
             self.board.comment(n, OWNER, 'please', created='2026-01-01T00:30:00Z')
         real = gp.post_comment
 
@@ -264,7 +271,7 @@ class Runs(unittest.TestCase):
 
     def test_malformed_api_data_fails_only_its_item(self):
         for n in (1, 2):
-            self.board.add_issue(n, '🤖 In progress')
+            self.board.add_issue(n, 'In progress', driver='Bot')
             self.board.comment(n, OWNER, 'please', created='2026-01-01T00:30:00Z')
         real = gp.comments_of
         run = uh.Run(self.config, False, NOW)
@@ -275,14 +282,14 @@ class Runs(unittest.TestCase):
         self.assertIn('unheard #1 FAILED', run.failures[0])
 
     def test_only_comments_of_its_own_login_get_the_emoji(self):
-        self.board.add_issue(1, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', driver='Bot')
         other = self.board.comment(1, 'devbot', '**Your turn**\n<!-- gate stage=Plan -->', created='2026-01-01T00:30:00Z')
         with patch.dict(self.config, {'bot_logins': ('bot', 'devbot')}):
             self.run_unheard()
         self.assertFalse(other['body'].startswith('🤖'))
 
     def test_unchanged_items_are_not_read_again(self):
-        self.board.add_issue(1, '🤖 In progress')
+        self.board.add_issue(1, 'In progress', driver='Bot')
         self.run_unheard()
         self.board.comment(1, OWNER, 'late', created='2026-01-01T00:30:00Z')  # updatedAt unchanged
         self.run_unheard()
@@ -290,7 +297,7 @@ class Runs(unittest.TestCase):
 
     def test_replies_are_capped_per_run_and_the_rest_wait_for_the_next(self):
         for n in (1, 2, 3):
-            self.board.add_issue(n, '🤖 In progress')
+            self.board.add_issue(n, 'In progress', driver='Bot')
             self.board.comment(n, OWNER, 'please', created='2026-01-01T00:30:00Z')
         with patch.object(uh, 'MAX_REPLIES', 2):
             self.run_unheard()

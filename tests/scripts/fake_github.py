@@ -15,9 +15,10 @@ from urllib.parse import unquote
 SINGLE = 'ProjectV2ItemFieldSingleSelectValue'
 OPTION_LITERAL = re.compile(r'\{(?:id:("[^"]*"),)?name:("(?:[^"\\]|\\.)*"),color:(\w+),description:("(?:[^"\\]|\\.)*")\}')
 
-BOARD_STATUS = ['🧑 Backlog', '🤖 Inbox', '🧑 📋 Ready to schedule', '🤖 Up next', '🤖 In progress', '🧑 Your turn',
-                '🤖 In review', 'Later', 'Done', 'Canceled']
+BOARD_STATUS = ['Inbox', 'Backlog', 'Ready', 'Up next', 'In progress', 'In review', 'Your turn',
+                'Later', 'Done', 'Canceled']
 OTHER_FIELDS = {
+    'Driver': ['Human', 'Bot'],
     'Priority': ['P0', 'P1', 'P2', 'P3'],
     'Size': ['small fix', 'needs design', 'investigation', 'docs'],
     'Kind': ['bug', 'feature', 'chore', 'docs', 'hardening', 'research', 'debt', 'idea'],
@@ -42,6 +43,7 @@ class FakeBoard:
             self.add_field('Waiting for', WAITING)
         self.items, self.comments, self.issues = [], {}, {}
         self.open_prs, self.prs, self.closed, self.labels, self.writes = [], [], [], {}, []
+        self.views, self.sub_issues = [], []
         self.search_counts = {}  # search/issues total_count by 'created' / 'closed'
         self.closed_prs = []  # merged/closed PRs with labels: {'number', 'labels': {'nodes': [{'name'}]}}
 
@@ -51,7 +53,7 @@ class FakeBoard:
         return f'{prefix}{self.seq}'
 
     def add_field(self, name, options, color='GRAY'):
-        field = {'id': self.new_id('F'), 'name': name, 'dataType': 'SINGLE_SELECT',
+        field = {'id': self.new_id('F'), 'databaseId': self.new_seq(), 'name': name, 'dataType': 'SINGLE_SELECT',
                  'options': [{'id': self.new_id('O'), 'name': n, 'color': color, 'description': ''} for n in options]}
         self.fields.append(field)
         return field
@@ -63,11 +65,15 @@ class FakeBoard:
         return next(o['id'] for o in self.field(field)['options'] if o['name'] == name)
 
     def add_issue(self, number, status=None, title='t', state='OPEN', body='', links=(), values=None, archived=False,
-                  labels=(), assignees=(), on_board=True, state_reason=None, repo=None) -> Any:
+                  labels=(), assignees=(), on_board=True, state_reason=None, repo=None,
+                  driver=None, issue_type=None, parent=None, sub_issues=None) -> Any:
         repo = repo or self.repo
         node_id = f'I_{repo}_{number}'
-        self.issues[str(number)] = {'number': number, 'node_id': node_id, 'state': state.lower() if state != 'CLOSED_WITHOUT_MERGE' else 'closed',
+        issue_db_id = 10000 + int(number)
+        self.issues[str(number)] = {'id': issue_db_id, 'number': number, 'node_id': node_id,
+                                    'state': state.lower() if state != 'CLOSED_WITHOUT_MERGE' else 'closed',
                                     'state_reason': state_reason, 'body': body, 'title': title,
+                                    'issue_type': issue_type, 'sub_issues': sub_issues,
                                     'labels': [{'name': name} for name in labels],
                                     'assignees': [{'login': a} for a in assignees]}
         self.comments.setdefault(str(number), [])
@@ -75,12 +81,21 @@ class FakeBoard:
             vals = dict(values or {})
             if status is not None:
                 vals['Status'] = status
-            item = {'id': self.new_id('PVTI'), 'isArchived': archived, 'values': {},
-                    'content': {'__typename': 'Issue', 'number': number, 'title': title, 'state': state,
-                                'updatedAt': '2026-01-01T00:00:00Z', 'repository': {'nameWithOwner': repo},
-                                'id': node_id,
-                                'closedByPullRequestsReferences': {'pageInfo': {'hasNextPage': False}, 'nodes': [
-                                    {'number': n, 'state': s, 'repository': {'nameWithOwner': repo}} for n, s in links]}}}
+            if driver is not None:
+                vals['Driver'] = driver
+            link_nodes = []
+            for entry in links:
+                n, s = entry[0], entry[1]
+                draft = entry[2] if len(entry) > 2 else False
+                link_nodes.append({'number': n, 'state': s, 'isDraft': draft, 'repository': {'nameWithOwner': repo}})
+            content = {'__typename': 'Issue', 'number': number, 'title': title, 'state': state,
+                       'updatedAt': '2026-01-01T00:00:00Z', 'repository': {'nameWithOwner': repo},
+                       'id': node_id,
+                       'issueType': {'name': issue_type} if issue_type else None,
+                       'parent': parent,
+                       'subIssuesSummary': sub_issues or {'total': 0, 'completed': 0, 'percentCompleted': 0},
+                       'closedByPullRequestsReferences': {'pageInfo': {'hasNextPage': False}, 'nodes': link_nodes}}
+            item = {'id': self.new_id('PVTI'), 'isArchived': archived, 'values': {}, 'content': content}
             for name, value in vals.items():
                 item['values'][self.field(name)['id']] = self.option_id(name, value)
             self.items.append(item)
@@ -150,6 +165,10 @@ class FakeBoard:
             return {**self.mutate(query, v)}
         if 'repositoryOwner' in query:
             return {'repositoryOwner': {'projectV2': {'id': self.project_id, 'title': self.title}}}
+        if 'views(first:50)' in query:
+            return {'node': {'id': self.project_id, 'number': 1, 'title': self.title,
+                             'fields': {'nodes': json.loads(json.dumps(self.fields))},
+                             'views': {'nodes': json.loads(json.dumps(getattr(self, 'views', [])))}}}
         if 'fields(first:100)' in query:
             return {'node': {'id': self.project_id, 'fields': {'totalCount': len(self.fields), 'nodes': json.loads(json.dumps(self.fields))}}}
         if 'items(first:100' in query:
@@ -217,6 +236,8 @@ class FakeBoard:
                 item = {'id': self.new_id('PVTI'), 'isArchived': False, 'values': {},
                         'content': {'__typename': 'Issue', 'number': issue['number'], 'title': issue['title'],
                                     'state': 'OPEN', 'updatedAt': '2026-01-01T00:00:00Z', 'id': v['c'],
+                                    'issueType': {'name': issue['issue_type']} if issue.get('issue_type') else None,
+                                    'subIssuesSummary': issue.get('sub_issues') or {'total': 0, 'completed': 0},
                                     'repository': {'nameWithOwner': self.repo},
                                     'closedByPullRequestsReferences': {'pageInfo': {'hasNextPage': False}, 'nodes': []}}}
                 self.items.append(item)
@@ -231,13 +252,13 @@ class FakeBoard:
         rest = []
         i = 0
         while i < len(args):
-            if args[i] in ('-f', '-F', '-X', '-R', '--json', '--limit', '--state', '--label', '--color', '--description'):
+            if args[i] in ('-f', '-F', '-X', '-R', '-H', '--json', '--limit', '--state', '--label', '--color', '--description'):
                 flags.setdefault(args[i], []).append(args[i + 1])
                 i += 2
             else:
                 rest.append(args[i])
                 i += 1
-        fields = dict(f.split('=', 1) for f in flags.get('-f', []))
+        fields = dict(f.split('=', 1) for f in flags.get('-f', []) + flags.get('-F', []))
         method = (flags.get('-X') or ['GET'])[0]
         if rest[:2] == ['issue', 'list'] and '--search' in rest:
             return [{'number': i['number'], 'title': i['title'], 'url': f'https://github.com/{self.repo}/issues/{i["number"]}'}
@@ -315,6 +336,12 @@ class FakeBoard:
                 issue['labels'] = [lab for lab in issue['labels'] if lab['name'] != name]
                 self.writes.append(('label-', int(m.group(1)), name))
             return issue['labels']
+        m = re.fullmatch(r'repos/([^/]+/[^/]+)/issues/(\d+)/sub_issues', path)
+        if m and method == 'POST':
+            sub_id = int(fields['sub_issue_id'])
+            self.sub_issues.append((m.group(1), int(m.group(2)), sub_id))
+            self.writes.append(('sub-issue', m.group(1), int(m.group(2)), sub_id))
+            return {'id': sub_id}
         m = re.fullmatch(r'repos/[^/]+/[^/]+/issues/(\d+)', path)
         if m:
             issue = self.issues[m.group(1)]
