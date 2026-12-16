@@ -270,8 +270,8 @@ class Move(Board):
             gp.mutate_field(self.config, 5, 'Waiting for', 'approve', '')
 
     def test_up_next_needs_a_verified_reply(self):
-        self.board.add_issue(5, 'Your turn', assignees=['dev'])
-        self.board.add_issue(6, 'Your turn')
+        self.board.add_issue(5, 'Your turn', driver='Bot', assignees=['dev'])
+        self.board.add_issue(6, 'Your turn', driver='Bot')
         gate = self.board.comment(5, 'bot', '🤖 gate\n<!-- gate stage=Plan head=a branch=b plan=p -->')
         with self.assertRaisesRegex(ValueError, 'owner-controlled'):
             gp.mutate_field(self.config, 5, 'Status', 'Up next', '')
@@ -313,10 +313,21 @@ class Move(Board):
         gp.mutate_field(self.config, 6, 'Status', 'Canceled', 'closed as not planned')
         self.assertEqual(self.board.value(6, 'Status'), 'Canceled')
 
-    def test_done_from_the_pr_stage_needs_a_merged_pr(self):
+    def test_done_from_the_pr_stage_needs_a_merged_pr_unless_board_sync_reconciles_manual_close(self):
         self.board.add_issue(5, 'In review', links=[(9, 'OPEN')])
         with self.assertRaisesRegex(ValueError, 'merged linked PR'):
             gp.mutate_field(self.config, 5, 'Status', 'Done', 'done')
+        # M4: manually closed In review issue without merged PR can be reconciled by board-sync.
+        self.board.add_issue(6, 'In review', state='CLOSED', links=[(10, 'CLOSED')])
+        gp.mutate_field(self.config, 6, 'Status', 'Done', '🤖 closed\n<!-- sync closed -->')
+        self.assertEqual(self.board.value(6, 'Status'), 'Done')
+
+    def test_human_driver_cannot_be_moved_into_bot_execution_by_automation(self):
+        self.board.add_issue(15, 'Ready', driver='Human')
+        with self.assertRaisesRegex(ValueError, 'Driver = Human'):
+            gp.mutate_field(self.config, 15, 'Status', 'In progress', '')
+        with self.assertRaisesRegex(ValueError, 'Driver = Human'):
+            gp.mutate_field(self.config, 15, 'Status', 'Up next', '')
 
     def test_readback_retries_index_lag_without_repeating_the_write(self):
         self.board.add_issue(5, 'Backlog', driver='Bot')

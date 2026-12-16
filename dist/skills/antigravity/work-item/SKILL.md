@@ -76,9 +76,13 @@ Frontier Pipeline.
    - **Single-plan only:** if `plan-author` reports the item needs epic
      decomposition (multiple distinct workstreams), do **not** run `run-epic`
      unattended — commit what you have, push `{branch}`, and post an
-     **Escalation** gate proposing the split (recommending keeping/promoting
-     this issue as a `Type: Epic`, `Driver = Human` container with child
-     sub-issues linked via `gh-project.py link-subissue`).
+     **Escalation** gate proposing the 2–3 leaf child issues and asking the
+     owner to keep/promote this parent as `Type: Epic`, `Driver = Human`. On
+     owner `approve` of a split Escalation, create only the approved leaf child
+     issues, link them under this parent with `gh-project.py link-subissue
+     <parent> <child>`, release the claim, and end the session cleanly (the
+     owner sets `Type: Epic` and `Driver = Human` on the parent; bots never
+     mutate `Driver`).
    - Commit `plan.md`, `model.docent.json`, `review.md`, and `state.json` on
      `{branch}` and push `{branch}` (fast-forward only).
    - **Gate check:**
@@ -149,10 +153,12 @@ On `revise:`, redo the research the reply asks for.
 
 Run `pull-request` (Author role), including the `approved-versus-shipped`
 summary and recorded deviations when a model exists. It links the leaf item
-(`Closes #N`; plus `Part of #<epic>` when it belongs to a parent Epic — never
-`Closes #<epic>`), moves it to `In review`, labels the PR for review, and posts
-the sweep-owned babysit claim so the PR sweep takes over. Then release the item
-claim.
+using a repository-aware closing reference (`Closes #N` when same-repo, or
+`Closes <owner>/<repo>#N` when the leaf lives in another repo) plus
+`Part of #<epic>` (qualified if cross-repo) when it belongs to a parent Epic —
+never `Closes #<epic>`. It moves the leaf item to `In review`, labels the PR
+for review, and posts the sweep-owned babysit claim so the PR sweep takes over.
+Then release the item claim.
 
 ## Stop conditions
 

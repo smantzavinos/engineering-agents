@@ -129,7 +129,7 @@ FIX_LOOP_CAP = int(ENV.get("PR_FIX_LOOP_CAP", "2"))
 HUMAN_CHECKS = {c.strip().casefold() for c in ENV.get("PR_HUMAN_CHECKS", "").split(",") if c.strip()}
 # Label vocabulary: `review-bot:` / `fix-bot:` = a bot acts next; `needs-human:` = a person acts next.
 REVIEW_QUEUED, REVIEW_RUNNING = "review-bot:queued", "review-bot:running"
-FIX_QUEUED, FIX_OWNS = "fix-bot:queued", "fix-bot:owns-branch"
+FIX_QUEUED, FIX_OWNS, FIX_PAUSED = "fix-bot:queued", "fix-bot:owns-branch", "fix-bot:paused"
 HUMAN_MERGE, HUMAN_DECISION = "needs-human:merge", "needs-human:decision"
 STATE_LABELS = [REVIEW_QUEUED, REVIEW_RUNNING, FIX_QUEUED, HUMAN_MERGE, HUMAN_DECISION]
 LABEL_PRIORITY = [REVIEW_RUNNING, FIX_QUEUED, HUMAN_MERGE, HUMAN_DECISION, REVIEW_QUEUED]
@@ -161,9 +161,14 @@ def state_label(labels, unlabeled=UNLABELED):
 def opted_in(label, labels, last_v, comments, mine, mention_review, mention_babysit):
     """Whether the sweep may act on this PR (labels, verdicts, claims, prior dispatches, or an explicit command).
 
+    `fix-bot:paused` is a durable human takeover / opt-out: it overrides every label, historical verdict,
+    prior dispatch, sweep claim, and command until a person removes it.
+
     Under PR_SWEEP_UNLABELED=ignore (default), a PR with none of these has never opted in and must not trigger
     automatic babysit rounds (Copilot reviews, botcap, CI, conflicts, cancelled-check alerts). Drift mode
     (PR_SWEEP_UNLABELED=review) already maps an unlabeled PR to `review-bot:queued`, so `label` is non-None."""
+    if FIX_PAUSED in labels:
+        return False
     return bool(label is not None or FIX_OWNS in labels or last_v is not None or sweep_owned(comments)
                 or mine or mention_review or mention_babysit)
 

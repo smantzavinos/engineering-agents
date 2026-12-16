@@ -145,15 +145,18 @@ class Intake(Sync):
         self.board.add_issue(6)  # a person added it without a Status
 
     def test_bot_created_go_to_backlog_bot_and_human_issues_go_to_inbox_human(self):
-        self.board.add_issue(7, on_board=False, issue_type='Epic',
+        self.board.add_issue(7, on_board=False, issue_type='Epic', author='bot',
                              body='epic\n<!-- bot-created source=o/r#1 -->')
+        self.board.add_issue(8, on_board=False, author='stranger',
+                             body='spoofed\n<!-- bot-created source=o/r#1 -->')
         self.run_step(lambda ctx: (bs.intake(ctx, 'backlog'), bs.intake(ctx, 'inbox')))
         self.assertEqual((self.board.value(3, 'Status'), self.board.value(3, 'Driver')), ('Backlog', 'Bot'))
         self.assertEqual((self.board.value(4, 'Status'), self.board.value(4, 'Driver')), ('Inbox', 'Human'))
         self.assertEqual((self.board.value(5, 'Status'), self.board.value(5, 'Driver')), ('Inbox', 'Human'))
         self.assertEqual((self.board.value(6, 'Status'), self.board.value(6, 'Driver')), ('Inbox', 'Human'))
-        # Epics stay Driver = Human in Inbox even if tagged bot-created.
+        # Epics and untrusted authors stay Driver = Human in Inbox even if tagged bot-created.
         self.assertEqual((self.board.value(7, 'Status'), self.board.value(7, 'Driver')), ('Inbox', 'Human'))
+        self.assertEqual((self.board.value(8, 'Status'), self.board.value(8, 'Driver')), ('Inbox', 'Human'))
         self.assertNotIn(('add', 1), self.board.writes)
         self.assertNotIn(('add', 2), self.board.writes)  # archived: still on the board
 
@@ -239,7 +242,7 @@ class CloseProposals(Sync):
         return self.board.comment(n, 'bot', f'🤖 **Possibly done: close this issue?**\n\n<!-- close-proposal {attrs} -->')
 
     def test_close_reply_closes_completed_to_done(self):
-        self.board.add_issue(1, 'Ready', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Ready', driver='Bot', labels=[gp.PROPOSE_LABEL])
         self.proposal(1)
         self.board.comment(1, OWNER, '/devbot close')
         _, out, _ = self.run_step(bs.reconcile)
@@ -250,7 +253,7 @@ class CloseProposals(Sync):
         self.assert_bot_comments()
 
     def test_keep_dismisses_and_a_stranger_is_ignored(self):
-        self.board.add_issue(1, 'Backlog', labels=[gp.PROPOSE_LABEL])
+        self.board.add_issue(1, 'Backlog', driver='Bot', labels=[gp.PROPOSE_LABEL])
         self.proposal(1)
         self.board.comment(1, 'mallory', '/devbot close')
         self.run_step(bs.reconcile)
@@ -263,14 +266,36 @@ class CloseProposals(Sync):
         self.run_step(bs.reconcile)
         self.assertEqual(len(self.board.bodies(1)), 2, 'a dismissed proposal is not handled again')
 
+    def test_keep_on_triage_proposal_returns_your_turn_card_to_backlog(self):
+        self.board.add_issue(1, 'Your turn', driver='Bot', labels=[gp.PROPOSE_LABEL])
+        self.board.comment(1, 'bot', '🤖 **Possibly done: duplicate?**\n\n'
+                           '<!-- close-proposal reason=duplicate dup=3 pr=- -->\n<!-- triage outcome=clarify -->')
+        self.board.comment(1, OWNER, '/devbot keep')
+        self.run_step(bs.reconcile)
+        self.assertEqual(self.board.issues['1']['state'], 'open')
+        self.assertEqual(self.board.value(1, 'Status'), 'Backlog')
+        self.assertNotIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues['1']['labels']})
+
     def test_auto_close_duplicate_after_the_deadline_is_not_planned_and_canceled(self):
-        self.board.add_issue(1, 'Your turn')  # unlabelled triage proposal on a Your turn card
+        self.board.add_issue(1, 'Your turn', driver='Bot')  # unlabelled triage proposal on a Your turn card
         self.proposal(1, deadline=PAST, reason='duplicate', dup='3', pr='-')
         _, out, _ = self.run_step(bs.reconcile)
         self.assertIn(('issue', 1, 'closed', 'not_planned'), self.board.writes)
         self.assertEqual(self.board.value(1, 'Status'), 'Canceled')
         self.assertIn('auto-closed as a duplicate of #3', out)
         self.assertIn('<!-- sync closed auto=1 -->', self.board.bodies(1)[-1])
+
+    def test_close_proposal_never_closes_human_epic_or_parked_later_cards(self):
+        self.board.add_issue(1, 'Ready', driver='Human', labels=[gp.PROPOSE_LABEL])
+        self.proposal(1, deadline=PAST)
+        self.board.add_issue(2, 'Ready', driver='Bot', issue_type='Epic', labels=[gp.PROPOSE_LABEL])
+        self.proposal(2, deadline=PAST)
+        self.board.add_issue(3, 'Later', driver='Bot', labels=[gp.PROPOSE_LABEL])
+        self.proposal(3, deadline=PAST)
+        self.run_step(bs.reconcile)
+        for n in ('1', '2', '3'):
+            self.assertEqual(self.board.issues[n]['state'], 'open')
+            self.assertNotIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues[n]['labels']})
 
     def test_no_auto_close_before_the_deadline_or_after_a_plain_reply(self):
         self.board.add_issue(1, 'Backlog', labels=[gp.PROPOSE_LABEL])
@@ -311,10 +336,11 @@ class LinkPrs(Sync):
         self.assertEqual(len(self.board.bodies(1)), 1)
         self.assert_bot_comments()
 
-    def test_merged_closing_pr_proposes_closing_with_a_deadline_and_skips_epics(self):
-        self.board.add_issue(1, 'Ready')
-        self.board.add_issue(2, 'Backlog', issue_type='Epic')
-        self.board.prs = [self.pr(9, state='MERGED', body='Fixes #1 and Fixes #2')]
+    def test_merged_closing_pr_proposes_closing_for_bot_leaf_and_skips_human_and_epics(self):
+        self.board.add_issue(1, 'Ready', driver='Bot')
+        self.board.add_issue(2, 'Backlog', driver='Human', issue_type='Epic')
+        self.board.add_issue(3, 'Ready', driver='Human')
+        self.board.prs = [self.pr(9, state='MERGED', body='Fixes #1 and Fixes #2 and Fixes #3')]
         _, out, _ = self.run_step(bs.reconcile)
         body = self.board.bodies(1)[0]
         self.assertRegex(body, r'<!-- close-proposal reason=fixed dup=- pr=9 auto_close_after=\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ -->')
@@ -322,16 +348,17 @@ class LinkPrs(Sync):
         self.assertIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues['1']['labels']})
         self.assertIn(gp.PROPOSE_LABEL, self.board.labels)
         self.assertIn('proposed closing it', out)
-        # Epic gets only a plain pr-link, never a close proposal.
-        self.assertIn('<!-- pr-link pr=9 -->', self.board.bodies(2)[0])
-        self.assertNotIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues['2']['labels']})
+        # Epic and Human leaf get only a plain pr-link, never a close proposal.
+        for n in (2, 3):
+            self.assertIn('<!-- pr-link pr=9 -->', self.board.bodies(n)[0])
+            self.assertNotIn(gp.PROPOSE_LABEL, {lab['name'] for lab in self.board.issues[str(n)]['labels']})
         marker = self.board.comments['1'][0]
         self.assertGreater(time.mktime(time.strptime(bs.AUTO_CLOSE.search(marker['body']).group(1), '%Y-%m-%dT%H:%M:%SZ')),
                            time.time() + 47 * 3600 - 86400)  # roughly 48 h out (timezone-insensitive bound)
 
     def test_title_mention_proposal_has_no_deadline_and_inbox_bots_and_closed_prs_are_ignored(self):
-        self.board.add_issue(1, 'Backlog')
-        self.board.add_issue(2, 'Inbox')
+        self.board.add_issue(1, 'Backlog', driver='Bot')
+        self.board.add_issue(2, 'Inbox', driver='Human')
         self.board.prs = [self.pr(9, state='MERGED', title='part of #1 and #2'), self.pr(10, body='#1', author='dependabot[bot]'),
                           self.pr(11, state='CLOSED', body='#1')]
         self.run_step(bs.reconcile)

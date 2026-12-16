@@ -85,7 +85,7 @@ stateDiagram-v2
   [*] --> Backlog: T1b A (approved bot follow-up)
   Backlog --> Ready: T2 C (Driver=Bot)
   Backlog --> Turn: T3 C (Driver=Bot)
-  Turn --> Ready: T4 H+C
+  Turn --> Backlog: T4 H+C
   Turn --> Icebox: T5 H
   Turn --> Canceled: T7 H
   Backlog --> Icebox: T5 H
@@ -134,10 +134,11 @@ stateDiagram-v2
 
 Rules:
 
-- **Dual-mode isolation (`Driver`).** Unattended bots (`triage`, `work`) act only on `Driver = Bot` leaf items. `Driver = Human` items can freely occupy `In progress` and `In review` without consuming bot WIP slots or triggering orphan detection. Developers opt human PRs into `pr-sweep` via labels (`review-bot:queued`, `fix-bot:queued`) or comments (`/devbot review`, `/devbot fix`).
+- **Dual-mode isolation (`Driver`) and human takeover.** Unattended bots (`triage`, `work`) act only on open `Driver = Bot` leaf items. `Driver = Human` items can freely occupy `In progress` and `In review` without consuming bot WIP slots or triggering orphan detection. Developers opt human PRs into `pr-sweep` via labels (`review-bot:queued`, `fix-bot:queued`) or comments (`/devbot review`, `/devbot fix`). To take over a bot-opened PR cleanly, set `Driver = Human`, add the durable opt-out label `fix-bot:paused`, and remove `fix-bot:owns-branch` — `pr-sweep` skips any PR carrying `fix-bot:paused` regardless of historical verdicts, claims, or dispatches until a person removes the label.
 - **Container guard (Epics & Sub-issues).** Any issue with `Type: Epic` or open sub-issues is a container: it stays `Driver = Human`, is refused bot transitions (`Ready`, `Up next`, `In progress`, `In review` when `Driver = Bot`), is skipped by bot dispatchers with a one-time warning comment if misconfigured as `Driver = Bot`, and never receives automatic close proposals.
-- **Triage may move** accepted `Driver = Bot` leaf items `Backlog` → `Ready` or `Your turn` and fill empty fields, and may post a close proposal that closes the item after 48 hours without an owner reply (T7b). `Inbox → Backlog`, `Driver`, `Icebox` (`Later`), and `Canceled` stay human decisions.
-- **`Up next` stays human-controlled.** `Ready` is the shaped pool; `Up next` is the committed queue and the only gate on *what* gets worked.
+- **Triage may move** accepted `Driver = Bot` leaf items `Backlog` → `Ready` or `Your turn` and fill empty fields, and may post a close proposal that closes the item after 48 hours without an owner reply (T7b, `Driver = Bot` leaf items only). `Inbox → Backlog`, `Driver`, `Icebox` (`Later`), and `Canceled` stay human decisions.
+- **`Up next` stays human-controlled for scheduling new work.** `Ready` is the shaped pool; `Up next` is the committed queue and the only gate on *what* gets worked. The one guarded exception is resuming *previously authorized* work: when a person replies `approve`, `revise:`, or `unblock:` while all bot WIP slots are full, the dispatcher queues that item in `Up next` with `--ack-reply <comment-id>`.
+- **Intake approval boundary.** `board-sync` trusts `<!-- bot-created -->` only on leaf issues authored by an owner or configured bot login (never arbitrary external authors) and never routes Epics/containers to `Backlog + Driver = Bot`. `BOARD_SYNC_INTAKE=all` is a legacy single-mode override and must not be enabled on dual-mode boards.
 - **Agents create no items without explicit owner approval** ("Finish in task" in `owner-policy.md`). Work that belongs to the item is done in the item; only genuine out-of-scope defects and 2–3-way epic splits are proposed, on the item or PR, for the human to approve in one comment.
 
 ---
@@ -515,10 +516,11 @@ ends:
 Triage writes one file per batch with a per-item `outcomes` map
 (`{"12": "ready"}`) in place of `outcome`. `notify` is `true` when the owner
 must act (a gate was posted, triage needs clarification or a decision, a failure).
-Inbox means untriaged: a successful pass must move the item out. Historical
-`left` markers/results are read for compatibility only, never emitted. Plain
-owner replies re-trigger clarification; automated migration comments must not
-replace the last triage marker or hide an already-pending owner answer.
+Accepted `Driver = Bot` leaf items in `Backlog` await triage: a successful pass
+must move the item out to `Ready` or `Your turn`. Historical `left`
+markers/results are read for compatibility and recovery, never emitted.
+Clarification answers use `<handle> answer: …`; automated migration comments
+must not replace the last triage marker or hide an already-pending answer.
 
 **Failures.** A dispatch fails when its process is gone with no result file,
 or its result says `failed`. The dispatcher keeps the item where it is and

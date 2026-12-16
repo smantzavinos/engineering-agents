@@ -68,14 +68,16 @@ gaps found by the design scan and the review findings of every severity.
   one only for (a) a genuine defect outside this item's problem that cannot
   be fixed in this PR without changing an unrelated module's behaviour, or
   (b) an epic-sized item, where the Plan/Escalation gate proposes a split into
-  2–3 child leaf items with one-line goals and recommends keeping or promoting
-  the parent issue as a `Type: Epic` (`Driver = Human`) container, linking the
-  approved child issues under it as native GitHub Sub-issues (`gh-project.py
-  link-subissue`). Never create an Epic with `<!-- bot-created -->`. Before
-  proposing, search open issues (`gh issue list --search <key words>`) and
-  propose extending a matching one instead. Proposals go in the next gate, or
-  in the PR body under `## Proposed new issues (need your OK)`; nothing is
-  filed until the owner approves.
+  2–3 child leaf items with one-line goals and asks the owner to keep/promote
+  the parent issue as a `Type: Epic` (`Driver = Human`) container. Once the
+  owner approves (and converts/parks the parent as `Driver = Human`), the
+  session creates only the approved leaf child issues, links them under the
+  parent via native GitHub Sub-issues (`gh-project.py link-subissue <parent>
+  <child>`), and stops without mutating `Driver`. Never create an Epic with
+  `<!-- bot-created -->`. Before proposing, search open issues (`gh issue list
+  --search <key words>`) and propose extending a matching one instead.
+  Proposals go in the next gate, or in the PR body under `## Proposed new
+  issues (need your OK)`; nothing is filed until the owner approves.
 - **Review Minors** are fixed in the same round when small (rename, doc,
   test, roughly under 30 lines); otherwise dropped with one line under
   `## Considered and not done` in the PR body. Minors are never filed and

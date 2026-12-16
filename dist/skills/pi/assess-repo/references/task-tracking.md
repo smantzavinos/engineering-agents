@@ -133,9 +133,9 @@ Use native **GitHub Sub-issues** (`Epic → optional Story/Feature → leaf Sub-
 
 - **Epic marker:** Organization Issue Type `Epic` (always `Driver = Human`).
 - **Container rule:** Any issue with `Type: Epic` or one or more open sub-issues is a **container**. Unattended bots never execute containers, never set `Driver = Bot` on them, and never auto-close them from child PRs.
-- **PR linking:** Child PRs write `Closes #<leaf>` (or `Closes <owner/repo>#<leaf>` across repos) and `Part of #<epic>` — never `Closes #<epic>`.
+- **PR linking (repository-aware):** Child PRs write `Closes #<leaf>` when the leaf issue lives in the PR's own repository, or `Closes <owner>/<repo>#<leaf>` when the leaf lives in another repository (e.g. a root PR closing a submodule issue). Add `Part of #<epic>` (qualified as `Part of <owner>/<repo>#<epic>` if the Epic lives in another repo) — never `Closes #<epic>`.
 - **Parent context:** Agents triaging or planning a sub-issue read its parent Epic and sibling titles first.
-- **Splitting an oversized item:** Keep or promote the parent issue as a `Type: Epic` (`Driver = Human`) container and link owner-approved child leaf issues under it via `scripts/gh-project.py link-subissue <parent> <child>`.
+- **Splitting an oversized item:** Keep or promote the parent issue as a `Type: Epic` (`Driver = Human`) container (owner operation), create only the approved leaf child issues, and link them under the parent via `scripts/gh-project.py link-subissue <parent> <child>`.
 
 How items move between these states, and which transitions a human, an agent, or a scheduled job makes, is defined in Delivery Pipeline (delivery-pipeline.md).
 
@@ -519,8 +519,8 @@ Details: `docs/engineering/task_tracking.md`
 Rules:
 - Issues are canonical backlog items.
 - Stable IDs are GitHub issue numbers, referenced as `#123`.
-- Owner-approved agent proposals are created as issues with Status `Inbox`.
-- `Up next` is human-controlled through the GitHub Project Status field.
+- Owner-approved agent leaf proposals are created with `<!-- bot-created -->` and routed to `Backlog` (`Driver = Bot`); ordinary human issues start in `Inbox` (`Driver = Human`).
+- `Up next` is human-controlled through the GitHub Project Status field (except guarded `--ack-reply` resumes of previously authorized work when bot WIP is full).
 - Only owner-list discoveries (contradiction, irreversible/external, spend, security, FROZEN change, safety) require stopping and asking.
 ```
 
@@ -552,8 +552,8 @@ This repo uses GitHub Issues as canonical backlog items and the `<Project Name>`
 |-----------|--------------|
 | Create backlog item | `gh issue create --title ... --body-file ... --label ...` |
 | Assign/discover stable ID | Use the issue number returned by `gh issue create` |
-| Add to Inbox | Add issue to project and set `Status = Inbox` |
-| List Inbox | Query project items with `Status = Inbox` or list issues with repo's inbox label fallback |
+| Add to Backlog/Inbox | Board sync adds `<!-- bot-created -->` leaf issues (authored by owner/bot) to `Backlog` (`Driver = Bot`), and all other issues & Epics to `Inbox` (`Driver = Human`) |
+| List Backlog (`Driver = Bot`) | Query project items with `Status = Backlog` and `Driver = Bot` |
 | List Up next | Query project items with `Status = Up next` |
 | Mark Done | Close issue after merge/completion and set `Status = Done` |
 | Mark Canceled | Comment with reason, close issue, set `Status = Canceled` |
@@ -747,6 +747,7 @@ Document IDs in the repo like this:
 | Project number | `<project-number>` |
 | Project ID | `<project-id>` |
 | Status field | `<status-field-id>` |
+| Driver field | `<driver-field-id>` |
 | Track field | `<track-field-id>` |
 | Priority field | `<priority-field-id>` |
 
@@ -755,6 +756,7 @@ Document IDs in the repo like this:
 | Status | Option ID |
 |--------|-----------|
 | Inbox | `<inbox-option-id>` |
+| Backlog | `<backlog-option-id>` |
 | Ready | `<ready-option-id>` |
 | Up next | `<up-next-option-id>` |
 | In progress | `<in-progress-option-id>` |
@@ -869,7 +871,8 @@ Agents may triage issues and recommend readiness, but moving work into `Up next`
 ## Backlog Hygiene
 
 Repos should periodically review backlog state so captured work remains useful:
-- Triage `Inbox` items into `Ready`, `Your turn`, `Icebox`, or `Canceled`
+- Accept real `Inbox` items into `Backlog` (and close/park non-work)
+- Triage `Backlog` items into `Ready`, `Your turn`, `Later` (`Icebox`), or `Canceled`
 - Keep `Up next` intentionally small and human-approved
 - Move stale low-value items to `Icebox` or `Canceled`
 - Close or update items completed by plans
@@ -924,14 +927,13 @@ GitHub Projects v2 views can be inspected, created, updated, and deleted from th
    - Built-in timestamp fields such as `Updated` return `400 unsupported_ids` when passed in `visible_fields` — omit them from REST calls.
    - `layout` takes lowercase `"table"`, `"board"`, or `"roadmap"`; `sort_by` entries are `[[<field-database-id>, "asc"|"desc"]]`.
 
-3. **Update or delete existing views in place** using GraphQL mutations (`updateProjectV2View` and `deleteProjectV2View`, using GraphQL node IDs):
+3. **Update or delete existing views in place** using GraphQL mutations (`updateProjectV2View` and `deleteProjectV2View`, using the view's GraphQL `viewId` — neither input accepts `projectId`):
 
    ```bash
    gh api graphql --input - <<'EOF'
    {
-     "query": "mutation($projectId:ID!,$viewId:ID!,$name:String,$filter:String,$visible:[ID!]){updateProjectV2View(input:{projectId:$projectId,viewId:$viewId,name:$name,filter:$filter,configuration:{visibleFieldIds:$visible}}){projectV2View{number name filter}}}",
+     "query": "mutation($viewId:ID!,$name:String,$filter:String,$visible:[ID!]){updateProjectV2View(input:{viewId:$viewId,name:$name,filter:$filter,configuration:{visibleFieldIds:$visible}}){projectV2View{number name filter}}}",
      "variables": {
-       "projectId": "<project-node-id>",
        "viewId": "<view-node-id>",
        "name": "Your turn",
        "filter": "status:\"Your turn\"",
@@ -941,7 +943,7 @@ GitHub Projects v2 views can be inspected, created, updated, and deleted from th
    EOF
    ```
 
-   Use `deleteProjectV2View(input:{projectId:$projectId,viewId:$viewId})` to remove obsolete views.
+   Use `deleteProjectV2View(input:{viewId:$viewId})` to remove obsolete views.
 
 4. **UI-only view settings (API limitations):**
    - **Hierarchy / nested sub-issues toggle** (`View → Show hierarchy` on a table view) is not exposed by either REST or GraphQL and must be flipped once in the GitHub UI.

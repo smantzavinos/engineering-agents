@@ -303,6 +303,11 @@ def open_questions_text(comments):
     return ", ".join(c.get("html_url") or f"comment {c['id']}" for c in open_questions(comments)) or "none"
 
 
+def is_open(item):
+    """True when the issue is open (defaults to OPEN when a minimal fixture omits state)."""
+    return (item.get("state") or "OPEN").upper() == "OPEN"
+
+
 def is_bot_driven(item):
     """True when this card is driven by bots (Driver = Bot). Defaults to Human when unset."""
     return (item.get("driver") or "Human") == "Bot"
@@ -319,14 +324,20 @@ def is_container(item):
 
 
 def needs_triage(item, comments, owners=OWNERS):
-    """Accepted Driver = Bot leaf card in Backlog with no triage marker yet, or Your turn waiting for an answer
-    (kind answer) with a `<handle> answer:` reply after the question (every instruction is a command; a plain
-    comment is context, not an answer)."""
-    if not is_bot_driven(item) or is_container(item):
+    """Open accepted Driver = Bot leaf card in Backlog (untriaged, or returning after clarify/left/new answer —
+    only an already-finished `outcome=ready` with no newer answer is skipped), or Your turn waiting for an answer
+    (kind answer) with a `<handle> answer:` reply after the question."""
+    if not is_open(item) or not is_bot_driven(item) or is_container(item):
         return False
-    marks = [c["id"] for c in comments if by_agent(c) and TRIAGE_RE.search(c.get("body") or "")]
+    marks = [(c["id"], m.group(1).lower()) for c in comments
+             if by_agent(c) for m in [TRIAGE_RE.search(c.get("body") or "")] if m]
     if item["status"] == "Backlog":
-        return not marks
+        if not marks:
+            return True
+        last_id, last_outcome = marks[-1]
+        if last_outcome != "ready":
+            return True  # answered clarify, historical left, or incomplete move back to Backlog
+        return any(c["id"] > last_id and (parse_reply(c, owners=owners) or ("",))[0] == "answer" for c in comments)
     if item["status"] == "Your turn" and not in_pr_stage(item):
         kind, anchor = wait_kind(comments)
         if kind != "answer":
@@ -336,15 +347,16 @@ def needs_triage(item, comments, owners=OWNERS):
 
 
 def pickup_order(items, tracks=TRACKS):
-    """Up next Driver = Bot leaf items eligible for pickup: Priority, then oldest (lowest number) first."""
+    """Open Up next Driver = Bot leaf items eligible for pickup: Priority, then oldest (lowest number) first."""
     ups = [i for i in items
-           if is_bot_driven(i) and not is_container(i) and i["status"] == "Up next" and (i.get("track") or "") in tracks]
+           if is_open(i) and is_bot_driven(i) and not is_container(i)
+           and i["status"] == "Up next" and (i.get("track") or "") in tracks]
     return sorted(ups, key=lambda i: (PRIORITY_ORDER.get(i.get("priority") or "", 9), i["number"]))
 
 
 def free_slots(items, wip=WIP):
     return max(0, wip - sum(1 for i in items
-                            if is_bot_driven(i) and not is_container(i) and i["status"] == "In progress"))
+                            if is_open(i) and is_bot_driven(i) and not is_container(i) and i["status"] == "In progress"))
 
 
 def next_step(stage, verb):
@@ -824,21 +836,22 @@ def job_triage(items, recs, reported):
         return [c for c in cache[n] if c["id"] > last and (parse_reply(c, owners=who) or ("",))[0] == "answer"]
 
     for i in items:
-        if is_bot_driven(i) and is_container(i) and i["status"] == "Backlog":
+        if is_open(i) and is_bot_driven(i) and is_container(i) and i["status"] == "Backlog":
             key = f"container:{i['number']}:triage"
             if key not in reported:
                 reported.add(key)
                 out.append(f"#{i['number']}: skipped by triage — Epics/containers stay Driver = Human")
                 try:
                     comment_on(i["number"],
-                               "**Needs your attention: Epics and issues with open sub-issues stay `Driver = Human`.**\n\n"
+                               "**Needs your help: Epics and issues with open sub-issues stay `Driver = Human`.**\n\n"
                                "- Bots only triage and execute leaf issues; set `Driver = Human` on this container.\n\n"
                                "<!-- dispatcher container-guard -->")
                 except Exception as e:  # noqa: BLE001
                     out.append(f"#{i['number']}: could not post container warning: {e}")
 
     due = [i for i in items
-           if is_bot_driven(i) and not is_container(i) and i["status"] in ("Backlog", "Your turn") and due_item(i)]
+           if is_open(i) and is_bot_driven(i) and not is_container(i)
+           and i["status"] in ("Backlog", "Your turn") and due_item(i)]
     # A triage close proposal must carry the label board sync answers close/keep through: set here, not by the prompt.
     for i in items:
         n = i["number"]
@@ -892,7 +905,7 @@ def dispatch_work(recs, item, reason, reply=None, reply_verb=None, stage=None, g
     try:
         wt = worktree(n, reason)
         if item["status"] != "In progress":
-            move(n, "In progress")
+            move(n, "In progress", expect=item["status"])
             if item["status"] == "Your turn":
                 set_waiting_for(n, None)
         rec["pid"], rec["tag"] = spawn("work", n, item["title"], {
@@ -1047,21 +1060,22 @@ def job_work(items, recs, reported):
 
     # 0. Container guard: warn once if an Epic or issue with open sub-issues was given Driver = Bot.
     for i in items:
-        if is_bot_driven(i) and is_container(i) and i["status"] in ("Up next", "In progress"):
+        if is_open(i) and is_bot_driven(i) and is_container(i) and i["status"] in ("Up next", "In progress"):
             n = i["number"]
             key = f"container:{n}:work"
             if key not in reported:
                 reported.add(key)
                 out.append(f"#{n}: skipped by work dispatcher — Epics/containers stay Driver = Human")
                 guarded(n, lambda n=n: comment_on(
-                    n, "**Needs your attention: Epics and issues with open sub-issues stay `Driver = Human`.**\n\n"
+                    n, "**Needs your help: Epics and issues with open sub-issues stay `Driver = Human`.**\n\n"
                     "- Bots only execute leaf issues; set `Driver = Human` on this container.\n\n"
                     "<!-- dispatcher container-guard -->"))
 
-    # 1. In progress items nobody is working (Driver = Bot leaf cards only — Human cards & Epics are never touched):
+    # 1. Open In progress items nobody is working (Driver = Bot leaf cards only — Human cards & Epics are untouched):
     #    a person's hand-off, a retry of a failed session (bounded), or a card that needs the owner (Your turn).
     for i in (i for i in items
-              if is_bot_driven(i) and not is_container(i) and i["status"] == "In progress" and i["number"] not in running):
+              if is_open(i) and is_bot_driven(i) and not is_container(i)
+              and i["status"] == "In progress" and i["number"] not in running):
         n = i["number"]
         if last.get(n) == "Your turn" and guarded(n, lambda i=i, prev=last[n]: handoff(i, prev)) is not False:
             continue
@@ -1094,7 +1108,7 @@ def job_work(items, recs, reported):
     #    bot the card is queued in Up next. A comment the bot cannot act on gets one explanation.
     for i in sorted(items, key=lambda i: i["number"]):
         n = i["number"]
-        if (n in running or not is_bot_driven(i) or is_container(i)
+        if (n in running or not is_open(i) or not is_bot_driven(i) or is_container(i)
                 or i["status"] != "Your turn" or in_pr_stage(i)):
             continue
 
@@ -1127,7 +1141,8 @@ def job_work(items, recs, reported):
     # 3. Up next (Driver = Bot leaf cards): first the cards queued by a reply or handed off by a person, then new
     #    pickups. An item whose pickup keeps failing goes to the owner (Unblock) after MAX_FAILS.
     queued = sorted((i for i in items
-                     if is_bot_driven(i) and not is_container(i) and i["status"] == "Up next" and i["number"] not in running),
+                     if is_open(i) and is_bot_driven(i) and not is_container(i)
+                     and i["status"] == "Up next" and i["number"] not in running),
                     key=lambda i: (PRIORITY_ORDER.get(i.get("priority") or "", 9), i["number"]))
     special = set()
     for i in queued:
@@ -1170,13 +1185,13 @@ def job_work(items, recs, reported):
             slots -= 1
             coding += 1
 
-    # 4. T17: a merged PR closed the issue (Closes #N) but the tracker still shows the PR stage.
+    # 4. T17: a merged PR closed the issue (Closes #N) but the tracker still shows the PR stage (Bot-driven cards;
+    #    board-sync reconciles Human-driven closed cards).
     for i in items:
-        if in_pr_stage(i) and i.get("state") == "CLOSED":
+        if is_bot_driven(i) and in_pr_stage(i) and i.get("state") == "CLOSED":
             was = i["status"]
-            guarded(i["number"], lambda i=i: move(i["number"], "Done", "Closed by its merged PR."))
-            if was == "Your turn":
-                guarded(i["number"], lambda i=i: set_waiting_for(i["number"], None))
+            guarded(i["number"], lambda i=i, was=was: try_move(
+                i["number"], "Done", "Closed by its merged PR.", expect=was))
             i["status"] = "Done"
 
     # 4b. The PR stage follows the PR labels: a person's turn (decide, merge) or the review/fix bots'.

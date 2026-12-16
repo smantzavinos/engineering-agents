@@ -55,10 +55,10 @@
 <text x="298" y="142" class="sub" text-anchor="start">Leaf</text>
 <path d="M18 166H341" fill="none" stroke="var(--rule)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
 <text x="18" y="191" class="bold" text-anchor="start">Bots only work on leaf issues.</text>
-<text x="18" y="218" class="sub" text-anchor="start">Root PR:</text>
-<text x="77" y="218" class="code blue" text-anchor="start">Closes #&lt;leaf></text>
-<text x="185" y="218" class="sub" text-anchor="start">+</text>
-<text x="203" y="218" class="code blue" text-anchor="start">Part of #&lt;epic></text>
+<text x="18" y="218" class="sub" text-anchor="start">PR:</text>
+<text x="44" y="218" class="code blue" text-anchor="start">Closes [repo]#&lt;leaf></text>
+<text x="184" y="218" class="sub" text-anchor="start">+</text>
+<text x="198" y="218" class="code blue" text-anchor="start">Part of #&lt;epic></text>
 </g>
 <g aria-label="Open intake and lead review">
 <rect x="370" y="1" width="357" height="243" rx="14" fill="var(--panel)" stroke="var(--rule)" class="frame"/>
@@ -186,7 +186,7 @@
 <text x="36" y="1206" class="tag blue" text-anchor="start">PHASE 4   ·   REVIEW</text>
 <text x="36" y="1234" class="status" text-anchor="start">In review</text>
 <text x="36" y="1261" class="bold" text-anchor="start">Review bot ↔ Fix bot</text>
-<text x="36" y="1282" class="sub" text-anchor="start">Up to five rounds of changes.</text>
+<text x="36" y="1282" class="sub" text-anchor="start">Up to 5 bot reviews (2 fix loops).</text>
 <text x="36" y="1303" class="sub" text-anchor="start">The owner makes the final call.</text>
 </g>
 <rect x="453" y="688" width="242" height="134" rx="11" fill="var(--panel)" stroke="var(--gold)" stroke-opacity=".4"/>
@@ -237,8 +237,8 @@
 <g aria-label="Switching drivers and views" transform="translate(0 296)">
 <rect x="1" y="1464" width="726" height="79" rx="12" fill="var(--panel)" stroke="var(--rule)" />
 <text x="17" y="1490" class="bold" text-anchor="start">Switch anytime</text>
-<text x="148" y="1490" class="sub" text-anchor="start">Driver: Human ↔ Bot. Taking over a bot PR? Remove the label</text>
-<text x="501" y="1490" class="code" text-anchor="start">fix-bot:owns-branch</text>
+<text x="148" y="1490" class="sub" text-anchor="start">Driver: Human ↔ Bot. Taking over a bot PR? Add</text>
+<text x="442" y="1490" class="code" text-anchor="start">fix-bot:paused</text>
 <path d="M17 1503H711" fill="none" stroke="var(--rule)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" />
 <text x="17" y="1528" class="bold" text-anchor="start">Same columns</text>
 <text x="148" y="1528" class="sub" text-anchor="start">GitHub &amp; Enzyme:  Inbox  ·  Human Board  ·  Bot Pipeline  ·  Your Turn  ·  Epics</text>

@@ -92,7 +92,7 @@ BOARD_OPTION = {
 }
 # Legacy emoji-prefixed Status option names accepted on read so `gh-project.py fields` renames them in place.
 LEGACY_STATUS_OPTION = {
-    '🧑 Backlog': 'Backlog', '🤖 Inbox': 'Inbox', '🧑 📋 Ready to schedule': 'Ready',
+    '🧑 Backlog': 'Backlog', '🤖 Inbox': 'Inbox', '🧑 📋 Ready to schedule': 'Ready', 'Ready to schedule': 'Ready',
     '🤖 Up next': 'Up next', '🤖 In progress': 'In progress', '🧑 Your turn': 'Your turn',
     '🤖 In review': 'In review',
 }
@@ -166,11 +166,13 @@ WORKFLOW_LABELS = [
     ('review-bot:queued', BOT_COLOR, 'Automation: the review bot will check the latest commit. No action needed.'),
     ('review-bot:running', BOT_COLOR, 'Automation: the review bot is checking the latest commit. No action needed.'),
     ('fix-bot:queued', BOT_COLOR, 'Automation: the review found issues; the fix bot will fix them. No action needed.'),
-    ('fix-bot:owns-branch', BOT_COLOR, "Automation pushes to this branch. Don't push by hand; remove this label to take over."),
+    ('fix-bot:owns-branch', BOT_COLOR, "Automation pushes to this branch. Don't push by hand; add 'fix-bot:paused' and remove this label to take over."),
+    ('fix-bot:paused', HUMAN_COLOR, 'Human took over this branch. Automation will not run fix/review rounds or push until this label is removed.'),
     ('needs-human:merge', HUMAN_COLOR, 'Review passed, checks green. Merge the PR.'),
     ('needs-human:decision', HUMAN_COLOR, 'A person must decide. The latest bot comment says what, with a recommendation.'),
     ('needs-human:discussion', HUMAN_COLOR, 'Bots paused for a live discussion. Remove the label to resume.'),
     (PROPOSE_LABEL, HUMAN_COLOR, "Bot proposes closing this issue. Reply '{handle} close' or '{handle} keep'."),
+    ('blocked', 'd93f0b', 'Human-driven work is externally blocked (stays in In progress, not Your turn).'),
 ]
 # Pre-rename name -> current name. Renaming a label keeps it on every issue and PR.
 LEGACY_LABELS = {'pr:ready-review': 'review-bot:queued', 'pr:in-review': 'review-bot:running',
@@ -786,6 +788,8 @@ def mutate_field(config, number, field, value, comment, expect=None, ack_reply=N
     if ack_reply is not None and field == 'Status' and value == 'Up next':
         verify_ack_reply(config, number, ack_reply)
     current_val = values.get(field, 'Inbox' if field == 'Status' else '')
+    if field == 'Status' and value in ('Up next', 'In progress') and item.get('driver') != 'Bot':
+        raise ValueError(f'Driver = Human card cannot be moved into {value!r} by automation')
     if (field == 'Status' and value in ('Ready', 'Up next', 'In progress', 'In review')
             and item.get('driver') == 'Bot' and is_container(item)):
         raise ValueError('Container issues (Type: Epic or issues with open sub-issues) stay Driver = Human and '
@@ -801,7 +805,9 @@ def mutate_field(config, number, field, value, comment, expect=None, ack_reply=N
     if field == 'Status' and value == 'Canceled' and not cancel_allowed(config, number):
         raise ValueError('Canceled requires the latest reply (owner, assignee or responder) to be an explicit reject, '
                          'or the issue closed as not planned')
-    if field == 'Status' and value == 'Done' and in_pr_stage(item) and item['state'] != 'CLOSED':
+    if (field == 'Status' and value == 'Done' and in_pr_stage(item)
+            and item['state'] != 'CLOSED'
+            and not (item['state'] == 'CLOSED_WITHOUT_MERGE' and '<!-- sync closed' in (comment or ''))):
         raise ValueError('In review -> Done requires a merged linked PR closing the issue')
     if comment:
         post_comment(config, number, comment)  # audit first: no unexplained transition
@@ -1037,7 +1043,7 @@ _OLD_BY_NAME = {name.lower(): old for old, (names, _) in OLD_PERSON_STATUSES.ite
 # The marker a bot comment must carry so a reply is read after it (see wait_kind). An approval needs stage and
 # head, so none is ever invented for it.
 MIGRATION_MARKERS = {'unblock': '<!-- blocked reason=migration -->', 'answer': '<!-- triage outcome=clarify -->'}
-MIGRATION_NOTE = 'moved to 🧑 Your turn (board simplification); nothing else changed'
+MIGRATION_NOTE = 'moved to Your turn (board simplification); nothing else changed'
 MIGRATION_WHO = {'approve': 'Needs your approval', 'decide': 'Needs your decision', 'merge': 'Review passed'}
 MIGRATION_ASKS = {'unblock': 'the bot was already waiting for you to unblock it',
                   'answer': 'the bot was already waiting for your answers'}

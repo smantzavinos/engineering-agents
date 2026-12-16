@@ -175,7 +175,7 @@ def issue_reason(c, item, owners, listened, handles, labels=(), kind=None, propo
     `item` is the board card (internal status, open PRs); `kind` is what a card in Your turn waits for
     ('answer' | 'approve' | 'unblock' | None, gh-project.py wait_kind): triage reads `answer`, the work dispatcher
     the other kinds. Gate replies (approve, revise, discuss, reject) count from owners only."""
-    status, prs, h = item['status'], item.get('prs') or [], handles[0]
+    status, prs, h = item['status'], list(item.get('prs') or []) + list(item.get('workspace_prs') or []), handles[0]
     driver = item.get('driver') or 'Human'
     board = lambda s: gp.board_value('Status', s)  # noqa: E731
     who = login(c)
@@ -189,9 +189,9 @@ def issue_reason(c, item, owners, listened, handles, labels=(), kind=None, propo
             return None  # people talking to each other
         return (f'I only take instructions on this item from the owners ({names(owners)}), its assignees and '
                 "the board's listed responders.", 'Ask one of them to make the request here.')
-    if driver != 'Bot' and status not in ('In review', 'Your turn'):
+    if driver != 'Bot':
         if not addressed:
-            return None  # developers collaborate freely on Human-driven cards
+            return None  # developers collaborate freely on Human-driven cards in every column
         return ('This card has `Driver = Human`, so no bot acts on it.',
                 f'Set `Driver = Bot` on an accepted leaf issue in {board("Backlog")} to hand it to the pipeline.')
     if status == 'Backlog' and driver == 'Bot':

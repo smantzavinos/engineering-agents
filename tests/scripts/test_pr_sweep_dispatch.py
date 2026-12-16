@@ -425,5 +425,19 @@ class BoardRepositories(unittest.TestCase):
         self.assertEqual(states, [d.PIPELINE_STATE, d.PIPELINE_STATE / 'repositories' / 'o__b'])
 
 
+    def test_fix_bot_paused_overrides_every_opt_in_signal(self):
+        # C6: durable human takeover label must disable PR sweep even with labels, verdicts, claims, or commands.
+        claim = [{"body": "fix-bot: owns this branch; session=babysit-pr-1 last-active=2026-01-01T00:00:00Z"}]
+        self.assertFalse(d.opted_in(
+            "review-bot:queued",
+            ["review-bot:queued", "fix-bot:owns-branch", "fix-bot:paused"],
+            ("FIX", "deadbeef", {"id": 1}),
+            claim,
+            [{"kind": "babysit"}],
+            {"id": 2},
+            {"id": 3},
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()

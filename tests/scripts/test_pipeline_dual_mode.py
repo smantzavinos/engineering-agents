@@ -52,16 +52,24 @@ class DualModePureDecisions(unittest.TestCase):
         self.assertFalse(pd.needs_triage(item(4, "Backlog", driver="Bot",
                                               sub_issues={"total": 2, "completed": 1}), []))
         self.assertTrue(pd.needs_triage(item(5, "Backlog", driver="Bot"), []))
-        # Already triaged in Backlog -> not due again
+        # Already triaged as ready in Backlog with no newer answer -> not due again
         triaged = [{"id": 1, "user": {"login": "bot"}, "body": "🤖 ok\n<!-- triage outcome=ready -->"}]
         self.assertFalse(pd.needs_triage(item(5, "Backlog", driver="Bot"), triaged))
-        # Answered Your turn -> due for Driver=Bot leaf only
-        answered = [
+        # C1: Backlog card with prior clarify/left marker (e.g., returned from Your turn when batch overflowed) IS due!
+        clarified = [
             {"id": 1, "user": {"login": "bot"}, "body": "🤖 ask\n<!-- triage outcome=clarify -->"},
             {"id": 2, "user": {"login": "owner"}, "body": "/devbot answer: 1A"},
         ]
-        self.assertTrue(pd.needs_triage(item(6, "Your turn", driver="Bot"), answered, owners=("owner",)))
-        self.assertFalse(pd.needs_triage(item(7, "Your turn", driver="Human"), answered, owners=("owner",)))
+        self.assertTrue(pd.needs_triage(item(5, "Backlog", driver="Bot"), clarified, owners=("owner",)))
+        left_mark = [{"id": 1, "user": {"login": "bot"}, "body": "🤖 left\n<!-- triage outcome=left -->"}]
+        self.assertTrue(pd.needs_triage(item(5, "Backlog", driver="Bot"), left_mark))
+        # C4: CLOSED issues are never due for triage or pickup.
+        closed_item = {**item(8, "Backlog", driver="Bot"), "state": "CLOSED"}
+        self.assertFalse(pd.needs_triage(closed_item, []))
+        self.assertEqual(pd.pickup_order([{**item(9, "Up next", driver="Bot"), "state": "CLOSED"}]), [])
+        # Answered Your turn -> due for Driver=Bot leaf only
+        self.assertTrue(pd.needs_triage(item(6, "Your turn", driver="Bot"), clarified, owners=("owner",)))
+        self.assertFalse(pd.needs_triage(item(7, "Your turn", driver="Human"), clarified, owners=("owner",)))
 
     def test_free_slots_and_pickup_order_ignore_human_cards_and_containers(self):
         items = [

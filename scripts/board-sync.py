@@ -271,9 +271,22 @@ def ingest(ctx, limit=None, only=None):
         (n.get('content') or {}).get('number') for n in nodes
         if ((n.get('content') or {}).get('repository') or {}).get('nameWithOwner') == repo}
     everything = config.get('intake') == 'all'
-    open_issues = ctx.gh('issue', 'list', '-R', repo, '--state', 'open', '--limit', '1000', '--json', 'id,number,body') or []
-    todo = sorted(((i, backlog if (everything or BOT_CREATED.search(i.get('body') or '')) and backlog else inbox,
-                    bool(everything or BOT_CREATED.search(i.get('body') or '')))
+    trusted_authors = {u.lower() for u in (*config.get('owners', ()), *gp.bot_logins(config))}
+    open_issues = ctx.gh('issue', 'list', '-R', repo, '--state', 'open', '--limit', '1000',
+                         '--json', 'id,number,body,author') or []
+
+    def is_approved_bot_intake(issue):
+        if everything:
+            return True
+        if not BOT_CREATED.search(issue.get('body') or ''):
+            return False
+        author_login = ((issue.get('author') or {}).get('login') or '').lower()
+        # Only trust `<!-- bot-created -->` when filed by an owner or configured bot login (or when a minimal
+        # fixture omits author). Untrusted authors land in Inbox + Driver = Human.
+        return not author_login or author_login in trusted_authors
+
+    todo = sorted(((i, backlog if is_approved_bot_intake(i) and backlog else inbox,
+                    bool(is_approved_bot_intake(i)))
                    for i in open_issues if i['number'] not in have),
                   key=lambda triple: (not triple[2], triple[0]['number']))
     if only:
@@ -414,6 +427,14 @@ def close_replies(ctx, issues, by_number, moved):
     unlabelled = [i['number'] for i in issues
                   if i['state'] == 'OPEN' and i['status'] == 'Your turn' and i['number'] not in labelled]
     for n in [*sorted(labelled), *unlabelled]:
+        item = by_number.get(n)
+        # Revalidate eligibility before acting on any close proposal: never close or auto-close cards that are
+        # off-board / parked in Later, switched to Driver = Human, or promoted to an Epic/container.
+        if (not item or item['status'] in ('Done', 'Canceled', gp.PARKED_STATUS)
+                or item.get('driver', 'Human') != 'Bot' or item.get('is_container')):
+            if n in labelled:
+                set_label(ctx, n, gp.PROPOSE_LABEL, False)
+            continue
         comments = gp.comments_of(config, n)
         people = ctx.people(gp.issue_of(config, n))
         marker, verb = owner_reply(comments, people, config['handles'], logins)
@@ -423,8 +444,7 @@ def close_replies(ctx, issues, by_number, moved):
             continue
         if n not in labelled:
             set_label(ctx, n, gp.PROPOSE_LABEL, True)
-        item = by_number.get(n)
-        if verb in ('approve', 'reject') and (item or {}).get('status') == 'Your turn':
+        if verb in ('approve', 'reject') and item.get('status') == 'Your turn':
             verb = None  # belongs to the card's approval step; only close/keep answer the proposal there
         verb = CLOSE_VERB.get(verb) if verb else None
         attrs = close_proposal_attrs(marker)
@@ -450,9 +470,14 @@ def close_replies(ctx, issues, by_number, moved):
         else:
             pr = attrs['pr'] or '-'
             ctx.say(f'#{n}: keep reply received -> close proposal dismissed', loud=True)
-            post_comment(ctx, n, '🤖 **No action needed: kept open**\n\n'
-                         + (f'- PR #{pr} is not proposed again\n\n' if attrs['pr'] else '')
-                         + f'<!-- close-proposal dismissed pr={pr} -->')
+            dismiss = ('🤖 **No action needed: kept open**\n\n'
+                       + (f'- PR #{pr} is not proposed again\n\n' if attrs['pr'] else '')
+                       + f'<!-- close-proposal dismissed pr={pr} -->')
+            # A triage close proposal in Your turn returns to Backlog so triage reassesses the kept-open card.
+            if item.get('status') == 'Your turn' and gp.wait_kind(comments, (), logins)[0] == 'answer':
+                move(ctx, n, 'Backlog', dismiss, moved)
+            else:
+                post_comment(ctx, n, dismiss)
             set_label(ctx, n, gp.PROPOSE_LABEL, False)
 
 
@@ -627,7 +652,8 @@ def link_prs(ctx, issues):
                 kind = 'closing' if n in closing else 'title' if n in in_title else 'mention'
                 merged = pr['state'] == 'MERGED'
                 state_word = 'merged' if merged else 'draft' if pr.get('isDraft') else 'open'
-                if (merged and kind in ('closing', 'title') and not issue.get('is_container')
+                if (merged and kind in ('closing', 'title') and issue.get('driver', 'Human') == 'Bot'
+                        and not issue.get('is_container')
                         and issue['status'] not in ('In progress', 'Your turn')):
                     auto = kind == 'closing'  # a closing keyword is high confidence: closes after 48 h unanswered
                     deadline = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(time.time() + AUTO_CLOSE_HOURS * 3600))
@@ -774,7 +800,11 @@ def digest(ctx, weekly=None):
             continue
         n = issue['number']
         line = f'#{n} {issue["title"][:70]} ({age_days(issue.get("updatedAt"))}d) https://github.com/{ctx.repo}/issues/{n}'
-        kind = gp.wait_kind(gp.comments_of(config, n), (), logins)[0]
+        comments = gp.comments_of(config, n)
+        pr_labels = [{lbl['name'] for lbl in gp.issue_of(config, pr).get('labels') or []} for pr in issue.get('prs') or []]
+        kind, replied = gp.bot_turn(config, comments, pr_labels, lambda n=n: gp.issue_of(config, n))
+        if kind in ('decide', 'merge') or replied:
+            continue  # PR waits are listed once below; answered cards ("Bot's turn") no longer wait on a person
         if kind in waiting:
             waiting[kind].append(line)
         elif not issue.get('prs'):  # a card with a PR is listed from the PR labels below

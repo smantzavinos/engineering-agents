@@ -66,13 +66,14 @@ class FakeBoard:
 
     def add_issue(self, number, status=None, title='t', state='OPEN', body='', links=(), values=None, archived=False,
                   labels=(), assignees=(), on_board=True, state_reason=None, repo=None,
-                  driver=None, issue_type=None, parent=None, sub_issues=None) -> Any:
+                  driver=None, issue_type=None, parent=None, sub_issues=None, author=None) -> Any:
         repo = repo or self.repo
         node_id = f'I_{repo}_{number}'
         issue_db_id = 10000 + int(number)
         self.issues[str(number)] = {'id': issue_db_id, 'number': number, 'node_id': node_id,
                                     'state': state.lower() if state != 'CLOSED_WITHOUT_MERGE' else 'closed',
                                     'state_reason': state_reason, 'body': body, 'title': title,
+                                    'author': {'login': author} if author else None,
                                     'issue_type': issue_type, 'sub_issues': sub_issues,
                                     'labels': [{'name': name} for name in labels],
                                     'assignees': [{'login': a} for a in assignees]}
@@ -265,7 +266,8 @@ class FakeBoard:
                     for i in self.issues.values() if i['state'] == 'open' and i.get('recent')]
         if rest[:2] == ['issue', 'list']:
             label = (flags.get('--label') or [None])[0]
-            out = [{'id': i['node_id'], 'number': i['number'], 'body': i['body']} for i in self.issues.values()
+            out = [{'id': i['node_id'], 'number': i['number'], 'body': i['body'], 'author': i.get('author')}
+                   for i in self.issues.values()
                    if i['state'] == 'open' and (label is None or label in {lab['name'] for lab in i['labels']})]
             return sorted(out, key=lambda i: -i['number'])
         if rest[:2] == ['pr', 'list']:

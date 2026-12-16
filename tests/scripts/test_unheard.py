@@ -84,6 +84,9 @@ class IssueReasons(unittest.TestCase):
         why, todo = reason(c(1, '/devbot approve', OWNER), 'In progress', driver='Human')
         self.assertIn('Driver = Human', why)
         self.assertIn('Driver = Bot', todo)
+        # M6: even in In review or Your turn, ordinary human comments on Driver = Human cards stay silent.
+        self.assertIsNone(reason(c(1, 'looks great, merging soon'), 'In review', driver='Human'))
+        self.assertIsNone(reason(c(1, 'will look tomorrow'), 'Your turn', driver='Human'))
 
     def test_answers_without_the_command_are_explained(self):
         why, todo = reason(c(1, 'yes to all'), 'Your turn', kind='answer')
