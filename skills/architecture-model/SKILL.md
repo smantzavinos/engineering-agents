@@ -51,6 +51,7 @@ Follow the repo's `guidelines` doc (when named in the path file) plus these shar
 - **Component descriptions:** Every component's `subtitle` states in **one concise sentence or phrase** what it is responsible for. When an element is `modified`, add **one additional concise sentence** stating how its responsibilities are changing (in `changeSummary` when supported by the installed `docent`, or as the opening line of `details`).
 - **Views & disclosure:** Prefer one canonical `engineering` view (plus `product` when user-facing), using container collapse (`"collapsed": "all"`) and per-step `"expanded"` instead of duplicate container-level views or duplicate container-level relationships.
 - **Tours:** Small single-area plans use one `review` tour. Multi-container plans may define **multiple focused tours** selectable by reviewer (for example, a container-level `overview` tour showing ownership boundaries plus focused area tours such as `frontend`, `engine`, `api`), whose union covers every review item, scenario, and requirement.
+- **Narrate the system, never the diagram UI:** View subtitles, `focus` bullets, and tour step `body` text explain the architecture and domain — never diagram mechanics or viewer controls (never write *"containers start collapsed"*, *"expanding X shows…"*, *"click ▸"*, or *"pick a tour in Tours ▾"*).
 
 ## Pattern states
 

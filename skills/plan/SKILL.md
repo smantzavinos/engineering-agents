@@ -43,7 +43,7 @@ Launch role `helper` for scouting and `researcher` for external research ([Launc
 **The tour(s):**
 - For small single-area plans, write one tour (`id: "review"`) in reviewer order: what changes for the user, the main flows, the patterns in use, each proposed pattern and bespoke element, what is removed, then the risks.
 - For cross-container / multi-area plans, prefer **multiple focused tours** so each reviewer can inspect their slice without noise — for example, a container-level `overview` tour (containers collapsed, teaching ownership boundaries and cross-container flows) plus focused area tours (`frontend`, `engine`, `api`, etc.) using per-step `"expanded"`. The union of authored tours must cover every review item, scenario, and requirement.
-- Keep narration to one to three sentences a step, stating nothing that isn't in the model or `plan.md`. Keep tours focused on architecture, boundaries, patterns, and risks; let `sequences[]` carry step-by-step runtime/data flow (and animated **▶ Flow** playback in the viewer).
+- Keep narration to one to three sentences a step, stating nothing that isn't in the model or `plan.md`. Narrate **the system**, never diagram mechanics or viewer controls (never say *"containers start collapsed"*, *"expanding X shows"*, *"click ▸"*, or *"pick a tour"* in view subtitles, focus bullets, or tour bodies). Keep tours focused on architecture, boundaries, patterns, and risks; let `sequences[]` carry step-by-step runtime/data flow (and animated **▶ Flow** playback in the viewer).
 
 **Before handoff:** `docent validate --strict` prints `0 error(s), 0 warning(s)`. Then open the tour pages and rendered sequence(s) and read them as the human will.
 
