@@ -82,7 +82,7 @@ Check for presence AND quality of:
 **Architecture model (required before a plan with a model can be approved):**
 - [ ] The diagram tool runs (`docent --version`) and has `validate`, `code`, `diff` and `profile`
 - [ ] The agent guide names one path file, and it is committed
-- [ ] The path file has `profile`, `catalog`, `rules`, `leftOut` and `noTag`, and no `kinds`. `leftOut` covers tests, docs, generated files and the plans directory
+- [ ] The path file has `profile`, `catalog`, `rules`, `leftOut` and `noTag` (plus optional `guidelines` for repo-specific Docent modeling standards), and no `kinds`. `leftOut` covers tests, docs, generated files and the plans directory
 - [ ] The catalog docs and the profile exist, are committed, and hold the same pattern ids
 - [ ] In the resolved profile (`docent profile <profile>`): every pattern has `code` (its golden example) and `catalog` (its doc section), and every element kind that is a container, code, data or a product concept has a `category`
 - [ ] Every pattern's golden example resolves (`docent code <profile> --root .` exits 0). This passes a pattern that names none, so the line above matters

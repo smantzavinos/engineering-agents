@@ -13,15 +13,16 @@ Write what a strong engineer needs to build this in one session without guessing
 ## Inputs
 - the agreed scope in your task, or `epic.md` and this child's entry, with the plans, models and ledgers of the children it depends on. A dependency that isn't built yet is represented by its approved plan: plan against that, and expect a scout to check the plan once the code is integrated;
 - `PROTOTYPE.md` and the prototype diff (when starting from a prototype), or the work item / documented scope;
-- the project's path file, its catalog docs and profile (`architecture-model` → The files);
+- the project's path file, its catalog docs, optional modeling `guidelines`, and profile (`architecture-model` → The files);
 - the repo's docs and rules, and the code that will change.
 
 Launch role `helper` for scouting and `researcher` for external research ([Launching a role](references/launching-a-role.md)); read the critical paths yourself.
 
 ## The model
 `model.docent.json` beside `plan.md`, written as `docent guide` says, against the project's profile: set the model's `profile` to the profile's path relative to the model, so that `validate` and the checks judge it by the same one.
-- **What it shows:** every element the work adds, changes or removes, and the unchanged context one hop from them. Include an `engineering` view always, and a `product` view whenever the user sees a difference (product concepts and the engineering elements that implement each via `implementedBy`; omit `product` only for purely internal refactors with no user-facing concept change).
+- **What it shows:** every element the work adds, changes or removes, and the unchanged context one hop from them. Include one canonical `engineering` view always (using collapsed container defaults and per-step `"expanded"` in tours rather than parallel container-only views or duplicate container-level edges), and a `product` view whenever the user sees a difference (product concepts and the engineering elements that implement each via `implementedBy`; omit `product` only for purely internal refactors with no user-facing concept change).
 - **Each element** has a change state. Each new or modified one that lives in code has a pattern state; reused context names its pattern when the catalog has one, and otherwise says `pattern: null`. Each new, modified or removed one has a code reference, at least to its path.
+- **Naming & descriptions:** Give every element an unambiguous, pattern-specific title matching its catalog entry's `In a plan model` naming convention — favor specificity over brevity and never borrow a suffix belonging to another pattern (e.g., never call an RPC servicer `...Service`). Write every component's `subtitle` as one concise sentence or phrase stating its responsibility; for every `modified` element, add one concise sentence stating how its responsibilities are changing (`changeSummary`, or the opening line of `details`).
 - **Choosing a pattern:** start from the chooser table of the catalog area. Read the entry and its golden example before you draw the element, and draw it as the entry's "In a plan model" says.
 - **Relationships:** each data relationship says who enforces it.
 - **Contracts:** every interface two elements build against, as named clauses. The access rule is the clause named `access`.
@@ -40,7 +41,10 @@ Launch role `helper` for scouting and `researcher` for external research ([Launc
 - *A one-off:* mark it bespoke with a one-line reason. First search the code for `@pattern bespoke` doing the same job. If there is one, this is the second use: propose a pattern that covers both, add the earlier code to the model as a reused element with a code reference, and plan its retag. That edit is allowed outside the claim.
 - *A shape that will be reused:* propose a pattern. At plan time you write its `proposedPatterns` entry in the model, and in `plan.md` → Design what it goes through, what it protects against and its numbered requirements, with the element that will be its golden example. The implementer writes the catalog entry, the profile entry and any rule, in the form the catalog contract gives; list those files under Changes outside the model. The human approves the proposal with the plan.
 
-**The tour:** one tour, id `review`, in the order a reviewer should look: what changes for the user, the main flows, the patterns in use, each proposed pattern and bespoke element, what is removed, then the risks. Every scenario is walked by a step that actually shows it. One to three sentences a step, stating nothing that isn't in the model or `plan.md`. Keep the tour focused on architecture, patterns, and risks; let `sequences[]` carry the step-by-step runtime/data flow (and animated **▶ Flow** playback in the viewer).
+**The tour(s):**
+- For small single-area plans, write one tour (`id: "review"`) in reviewer order: what changes for the user, the main flows, the patterns in use, each proposed pattern and bespoke element, what is removed, then the risks.
+- For cross-container / multi-area plans, prefer **multiple focused tours** so each reviewer can inspect their slice without noise — for example, a container-level `overview` tour (containers collapsed, teaching ownership boundaries and cross-container flows) plus focused area tours (`frontend`, `engine`, `api`, etc.) using per-step `"expanded"`. The union of authored tours must cover every review item, scenario, and requirement.
+- Keep narration to one to three sentences a step, stating nothing that isn't in the model or `plan.md`. Narrate **the system**, never diagram mechanics or viewer controls (never say *"containers start collapsed"*, *"expanding X shows"*, *"click ▸"*, or *"pick a tour"* in view subtitles, focus bullets, or tour bodies). Keep tours focused on architecture, boundaries, patterns, and risks; let `sequences[]` carry step-by-step runtime/data flow (and animated **▶ Flow** playback in the viewer).
 
 **Before handoff:** `docent validate --strict` prints `0 error(s), 0 warning(s)`. Then open the tour pages and rendered sequence(s) and read them as the human will.
 

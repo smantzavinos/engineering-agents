@@ -14,7 +14,7 @@ This skill holds the rules every role shares. `plan`, `implement`, `review`, `sc
 
 | File | Holds |
 |---|---|
-| The **path file**, named in the project's agent guide | Where the catalog docs, the profile and the rules live, and what the checks leave out. Format, and what a catalog entry holds: [references/pattern-catalog.md](references/pattern-catalog.md) |
+| The **path file**, named in the project's agent guide | Where the catalog docs, optional modeling `guidelines`, the profile and the rules live, and what the checks leave out. Format, and what a catalog entry holds: [references/pattern-catalog.md](references/pattern-catalog.md) |
 | `plan.md` | Why, what proves it, and the approval lines |
 | `model.docent.json`, beside `plan.md` | What is built and how the pieces connect. Committed |
 | `review.md`, beside `plan.md` | The ledger: findings, gate evidence, deviations |
@@ -37,13 +37,22 @@ Diagrams and tour pages are generated when needed and never committed. After the
 | Each scenario's id and title | Model, so a tour step can name it |
 | Execution plan: wave DAG (`steps[]`), non-diagram `artifacts[]`, verification `tests[]` (unit names, E2E preconditions/numbered `steps[]`/evidence), and `gates[]` | Model `plan` (viewed in Plan tab & `#tour=plan`; `plan.artifacts[]` unions with `plan.md` → Changes outside the model) |
 | Inline human/agent review threads during planning | Model `comments[]` (edited in `docent view` or via `docent comments`; never mixed into authored `notes[]`) |
-| Changes with no place in the picture (when not listed in `model.plan.artifacts[]`): migrations, configuration, dependency bumps, build and CI, docs, test infrastructure, catalog, rule and profile files | `model.plan.artifacts[]` and/or `plan.md` → Changes outside the model |
+| Changes with no place in the picture (when not listed in `model.plan.artifacts[]`): migrations, configuration, dependency bumps, build and CI, docs, test infrastructure, catalog, guidelines, rule and profile files | `model.plan.artifacts[]` and/or `plan.md` → Changes outside the model |
 | Why: decisions, rejected alternatives, departures from the prototype | `plan.md` → Design |
 | Risks with no place in the picture: rollout, schedule, environment | `plan.md` → Risks |
 | Approval lines, claims, budget, autonomy, handoff, and any scenario/gate narrative not already in `model.plan` | `plan.md` |
 | The order to look in, and what to notice | Tour narration, one to three sentences a step. It states nothing new |
 
 Nothing is stated twice. No notes file beside the model.
+
+## Naming, descriptions, and tours
+
+Follow the repo's `guidelines` doc (when named in the path file) plus these shared defaults:
+- **Component naming:** Every element title must clearly indicate the pattern used and favor unambiguous specificity over brevity, even if longer. Follow the pattern entry's `In a plan model` naming convention and never reuse a suffix that denotes a different pattern (e.g., never call an RPC servicer `...Service` when `Service` denotes a different pattern).
+- **Component descriptions:** Every component's `subtitle` states in **one concise sentence or phrase** what it is responsible for. When an element is `modified`, add **one additional concise sentence** stating how its responsibilities are changing (in `changeSummary` when supported by the installed `docent`, or as the opening line of `details`).
+- **Views & disclosure:** Prefer one canonical `engineering` view (plus `product` when user-facing), using container collapse (`"collapsed": "all"`) and per-step `"expanded"` instead of duplicate container-level views or duplicate container-level relationships.
+- **Tours:** Small single-area plans use one `review` tour. Multi-container plans may define **multiple focused tours** selectable by reviewer (for example, a container-level `overview` tour showing ownership boundaries plus focused area tours such as `frontend`, `engine`, `api`), whose union covers every review item, scenario, and requirement.
+- **Narrate the system, never the diagram UI:** View subtitles, `focus` bullets, and tour step `body` text explain the architecture and domain — never diagram mechanics or viewer controls (never write *"containers start collapsed"*, *"expanding X shows…"*, *"click ▸"*, or *"pick a tour in Tours ▾"*).
 
 ## Pattern states
 
@@ -87,7 +96,7 @@ A deviation is a difference from the approved model in what check 3 compares. It
 
 | Class | What changed | What happens |
 |---|---|---|
-| **Detail** | Nothing compared: internals, private names, file layout, code references, tests, a changed file outside the model that the plan didn't list and that is not a catalog, rule, profile or path file | Build it, note it in the ledger under `Details`, update the references |
+| **Detail** | Nothing compared: internals, private names, file layout, code references, tests, a changed file outside the model that the plan didn't list and that is not a catalog, guidelines, rule, profile or path file | Build it, note it in the ledger under `Details`, update the references |
 | **Model change** | Anything compared that is not on the re-approval list | Update the model in the same commit as the code, and record it under Deviations. The code reviewer judges each, and may raise one to re-approval |
 | **Re-approval** | Anything on the list below | Stop for the human |
 
@@ -95,7 +104,7 @@ A deviation is a difference from the approved model in what check 3 compares. It
 - a data element, a container or a product element added or removed, or one whose kind changes into or out of those. One whose change state becomes `removed` is removed;
 - enforcement on a data relationship or tie moved down the order `platform`, `platform-correlated`, `derived`, `our-code`, `nothing`; or a new one enforced by `our-code` or `nothing`;
 - a contract or a clause removed, or the `access` clause added or changed;
-- a catalog, rule, profile or path file changed that the approved `plan.md` → Changes outside the model (or `model.plan.artifacts[]`) doesn't list;
+- a catalog, guidelines, rule, profile or path file changed that the approved `plan.md` → Changes outside the model (or `model.plan.artifacts[]`) doesn't list;
 - a scenario removed, or one that can't be delivered as approved;
 - an approved `plan.tests[]` entry dropped, its `verifies[]` narrowed, its `layer` downgraded (e.g. `e2e` → `unit`), its required `evidence[]` dropped, or its approved E2E/integration `steps[]` removed.
 
@@ -134,7 +143,7 @@ docent comments <plan>/model.docent.json --fail-on-open # open inline review com
 docent requirements <plan>/model.docent.json --changes # durable requirement delta & approved file targets
 docent tests <plan>/model.docent.json                  # planned unit/E2E test scripts, requirement ancestry & evidence
 docent view <plan>/model.docent.json --tour            # Design tour, Plan tour (#tour=plan), Trace tab & inline comments
-docent tour <plan>/model.docent.json --out <dir>       # Design & Plan tours as static pages (--tour plan for plan only)
+docent tour <plan>/model.docent.json --out <dir>       # Design & Plan tours as static pages (--tour <id> for one tour)
 docent render <plan>/model.docent.json --all           # SVGs for all views and sequences (seq-<id>.svg)
 docent render <plan>/model.docent.json --sequence <id> # one sequence diagram SVG
 docent diff <plan>/model.docent.json --base <commit> --out <file>   # a tour of only what differs
@@ -151,5 +160,5 @@ node <skill>/tools/model-check.mjs all --model <plan>/model.docent.json --projec
 ## Don't
 - State anything in two homes.
 - Write a tag the model doesn't agree with, or leave the model behind the code.
-- Change a catalog, rule, profile or path file the approved plan doesn't list.
+- Change a catalog, guidelines, rule, profile or path file the approved plan doesn't list.
 - Loosen a rule, a tag or the model to make a check pass.
