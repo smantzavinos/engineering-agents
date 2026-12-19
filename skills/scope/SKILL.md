@@ -55,7 +55,7 @@ Relay the human's feedback at any point by continuing the same `plan-author`.
 
 ## Approval gate
 When the review is clean, generate the tour pages in a directory outside the repo (`docent tour <model> --out <dir>`) and give the human:
-- the command that opens the **Design tour**, **Plan tour** (`#tour=plan`), **Trace** tab (requirement tree → design → tests), **Plan** tab (E2E test scripts), and inline review comments in the viewer (`docent view <model> --tour`), plus the path of the static pages;
+- the command that opens the **Design tour(s)** (listing any focused tours such as Overview / Frontend / Engine alongside the **Plan tour** `#tour=plan`), **Trace** tab (requirement tree → design → tests), **Plan** tab (E2E test scripts), and inline review comments in the viewer (`docent view <model> --tour`), plus the path of the static pages;
 - the link to `plan.md`;
 - a short list, read from the model (`docent requirements --changes` and `docent tests`): durable requirement changes, planned unit/E2E tests & E2E scripts, scenarios, sequence diagrams, each proposed pattern, each bespoke element with its reason, and any open question notes.
 

@@ -12,6 +12,7 @@ The project's agent guide names one **path file** (JSON). Paths and globs are fr
 |---|---|
 | `profile` | The catalog profile: one diagram-tool (`docent`) profile file |
 | `catalog` | The catalog docs, including any older doc an entry links for its rules |
+| `guidelines` | Optional. Path or paths to the repo's Docent modeling & authoring guidelines doc (e.g., `docs/2_architecture/patterns/modeling.md`). `plan` and `review` read it when present |
 | `rules` | Where the conformance rules live. It may match nothing yet |
 | `leftOut` | Paths the model-to-code check leaves out: tests, docs, generated files, the plans directory |
 | `noTag` | File types that cannot carry a comment. Setting it replaces the default (JSON files), so include them |
@@ -43,7 +44,7 @@ In this order:
 3. **Requirements**, numbered `R1`, `R2`, …. Each names what checks it: a test, the reviewer, or a rule with the rule's path. A rule's row says what the rule proves; code review skips only that.
 4. **Conventions**, numbered `C1`, `C2`, …, kept apart from the requirements.
 5. **Tests a new one needs**, with the test files a new definition adds a case to.
-6. **In a plan model:** the element kind, its relationships and who enforces each, its contract clause, and the patterns it usually comes with.
+6. **In a plan model:** the element kind, its unambiguous model title convention (suffix/shape and cross-pattern collisions to avoid, e.g., `<Thing>RpcServicer` rather than `<Thing>Service`), its relationships and who enforces each, its contract clause, and the patterns it usually comes with.
 
 ## An entry states the rule, not the state of the code
 
@@ -112,4 +113,4 @@ The human approves every entry and every change to one. An entry is a draft unti
 
 - A plan uses approved entries. A draft a plan needs is approved first, in a commit before the plan's approval.
 - A plan that needs a new shape proposes the pattern, and the human approves it with the plan.
-- After a plan is approved, a change to the catalog, the profile or the path file stops that plan's build for re-approval. Change the catalog before the approval, or in a plan that proposes the change.
+- After a plan is approved, a change to the catalog, the guidelines, the profile or the path file stops that plan's build for re-approval. Change them before the approval, or in a plan that proposes the change.

@@ -589,6 +589,16 @@ describe('approved versus shipped', () => {
 		assert.equal(checkApproved(diffOf(), { categories, project, projectPath: 'project.json', changedPaths: ['project.json'], outsideModel: ['project.json'] }).verdict, 'pass');
 	});
 
+	it('a repo modeling guidelines file outside catalog is guarded the same way', () => {
+		const withGuidelines = { ...project, guidelines: 'docs/architecture/modeling.md' };
+		const r = checkApproved(diffOf(), { categories, project: withGuidelines, changedPaths: ['docs/architecture/modeling.md'] });
+		assert.equal(r.verdict, 're-approval');
+		assert.deepEqual(r.paths, [{ path: 'docs/architecture/modeling.md', kind: 'guidelines' }]);
+		assert.equal(checkApproved(diffOf(), { categories, project: withGuidelines, changedPaths: ['docs/architecture/modeling.md'], outsideModel: ['docs/architecture/modeling.md'] }).verdict, 'pass');
+		const multi = { ...project, guidelines: ['docs/a.md', 'docs/b.md'] };
+		assert.deepEqual(checkApproved(diffOf(), { categories, project: multi, changedPaths: ['docs/b.md'] }).paths, [{ path: 'docs/b.md', kind: 'guidelines' }]);
+	});
+
 	it('takes data relationship kinds from the profile', () => {
 		assert.deepEqual([...dataRelationshipKinds({ extends: 'default', relationshipKinds: { stores: { category: 'data' }, reads: { category: 'runtime' } } })].sort(), ['pins', 'references', 'stores', 'writes']);
 		assert.deepEqual([...dataRelationshipKinds({ relationshipKinds: { stores: { enforcementRequired: true } } })], ['stores']);

@@ -57,6 +57,7 @@
 //   {
 //     "profile": "docs/patterns/profile.docent.json",
 //     "catalog": ["docs/patterns/**"],          catalog docs
+//     "guidelines": "docs/patterns/modeling.md", optional: repo-specific Docent modeling guidelines (string or string[])
 //     "rules":   ["rules/patterns/**"],         conformance rules
 //     "leftOut": ["**/*.test.ts", "docs/**"],   paths the model-to-code check leaves out
 //     "noTag":   ["**/*.json"],                 file types that cannot carry a comment
@@ -622,10 +623,21 @@ export function checkApproved(diff, options = {}) {
 		differences.push(reg);
 	}
 
-	// catalog, rule and profile files changed that the approved plan does not list
+	// catalog, guidelines, rule and profile files changed that the approved plan does not list
+	const guidelines = typeof project.guidelines === 'string' ? [project.guidelines] : (project.guidelines ?? []);
 	const paths = [];
 	for (const p of changedPaths) {
-		const kind = matchAny(p, project.catalog) ? 'catalog' : matchAny(p, project.rules) ? 'rule' : project.profile && matchAny(p, [project.profile]) ? 'profile' : projectPath === p ? 'path' : undefined;
+		const kind = matchAny(p, project.catalog)
+			? 'catalog'
+			: matchAny(p, guidelines)
+				? 'guidelines'
+				: matchAny(p, project.rules)
+					? 'rule'
+					: project.profile && matchAny(p, [project.profile])
+						? 'profile'
+						: projectPath === p
+							? 'path'
+							: undefined;
 		if (kind && !matchAny(p, outsideModel)) paths.push({ path: p, kind });
 	}
 

@@ -48,7 +48,7 @@ Write each entry as the contract lays it out. In practice, work in this order:
 
    Tag the golden example. Never weaken a requirement to make one fit.
 4. **The shape:** the code block, cut down from the golden example, and a wrong example from a real mistake where there is one.
-5. **Tests a new one needs,** and **In a plan model.**
+5. **Tests a new one needs,** and **In a plan model** (including the pattern's unambiguous model title convention and any cross-pattern naming collisions to avoid).
 6. **The diagram:** a small `docent` model per entry, beside the docs, using the catalog profile. What a plan adds is drawn as new, the shared code as reused with its code reference, and the connector labels carry the requirement numbers.
 
 Then, per area: the shared rules stated once, the **chooser table**, what isn't covered, and the held-back shapes.
